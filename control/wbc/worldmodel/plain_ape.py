@@ -32,10 +32,16 @@ SPECIES = dict(
                 r=dict(arm=(.055, .050), fore=(.054, .036), thigh=(.076, .056), shank=(.052, .037), chest=(.130, .130), belly=(.125, .120), pelvis=(.112, .108), neck=.088),
                 head=dict(size=1.0, crest=0., ear=.7), speed=.95, stride=1.0, duty=(.66, .64), lag=.58,
                 thigh_deg=(45, 27, 7), knee_deg=(55, 74, 88), arm_deg=(-3, -19, -26), elbow_deg=(31, 24, 23), trunk_deg=22, arm_weight=.3),
-    gorilla=dict(arm=.43, fore=.345, hand=.29, thigh=.365, shank=.30, foot=.29, trunk=.60, shoulders=.42, hips=.24, track=(.235, .115),
+    # lengths, angles, timing and trunk movement of the two males in gorilla_check.py; radii as before
+    gorilla=dict(arm=.405, fore=.336, hand=.29, grip=.62, ankle=.40, land=((.40, .05, -.22), (.41, .084, -.22)), thigh=.371, shank=.294, foot=.265, trunk=.72, shoulders=.41, hips=.245, track=(.235, .115), lift=(.13, .10),
                  r=dict(arm=(.095, .085), fore=(.088, .060), thigh=(.115, .085), shank=(.078, .056), chest=(.235, .205), belly=(.235, .210), pelvis=(.185, .165), neck=.165),
-                 head=dict(size=1.42, crest=1., ear=.45), speed=.85, stride=1.12, duty=(.674, .65), lag=.525,
-                 thigh_deg=(32, 5, -15), knee_deg=(13, 27, 38), arm_deg=(23, 2, -20), elbow_deg=(8, 0, 4), trunk_deg=15, arm_weight=1.))
+                 head=dict(size=1.42, crest=1., ear=.45, at=(.065, .012)), speed=.66, stride=1.03, duty=(.674, .65), lag=.53,
+                 thigh_deg=(26, 2, -16), knee_deg=(6, 12, 28), arm_deg=(26, 2, -19), elbow_deg=(2, -1, 3), trunk_deg=14.5, arm_weight=1.,
+                 sway=dict(bob_hip=(.012, .33), bob_shoulder=(.008, .31), sway_hip=(.045, .97), sway_shoulder=(.038, .42), roll_hip=(1.8, .46), roll_shoulder=(5., .98),
+                           yaw_hip=(5.7, .44), yaw_shoulder=(3.9, .42))))
+# trunk movement as (size, moment of its peak in shares of a stride after the left foot lands): bob and sway in trunk lengths, roll (left side up) and
+# yaw (left side back) in degrees. Assumed for chimp and bonobo.
+SWAY = dict(bob_hip=(.012, .1), bob_shoulder=(.012, .1), sway_hip=(.035, .2), sway_shoulder=(.035, .2), roll_hip=(2.5, .2), roll_shoulder=(2.5, .2), yaw_hip=(4., 0.), yaw_shoulder=(4., 0.))
 R = np.radians
 
 
@@ -62,32 +68,41 @@ def two_bone(x, z, l1, l2, side):
     return up, lo, over
 
 
+def carried(s, part, half, c):
+    """How far the trunk's own movement carries the left hip or shoulder forward and up at moment c of the stride, metres."""
+    m = s['sway']
+    w = lambda k, n=1: m[k + part][0] * np.cos(2 * np.pi * n * (c - m[k + part][1]))
+    return -half * np.sin(R(w('yaw_'))), half * np.sin(R(w('roll_'))) + s['trunk'] * w('bob_', 2)
+
+
 def limbs(s, q, ph):
     """Sagittal solution of one hind limb and one fore limb at their own cycle phases ph (0 = touchdown)."""
     h, pitch, stride, foot_at, hand_at, rise, tilt0, tilt1, reach, ride = q
     df, dh = s['duty']
     # foot: ball planted at x = 0 of the stance, heel rises from 45 % of stance; ankle sits behind and above the ball
-    ball, ah = .55 * s['foot'], .30 * s['foot']
+    ball, ah = .55 * s['foot'], s.get('ankle', .30) * s['foot']
     st = ph < dh
     u = np.where(st, ph / dh, (ph - dh) / (1 - dh))
     x = np.where(st, foot_at + dh * stride * (.5 - u), swing(u, foot_at - dh * stride / 2, foot_at + dh * stride / 2, (1 - dh) * stride))
-    z = np.where(st, 0, .30 * s['foot'] * np.sin(np.pi * u)**2)
+    z = np.where(st, 0, s.get('lift', (.30, .34))[0] * s['foot'] * np.sin(np.pi * u)**2)
     heel = np.where(st, rise * smooth((u - .4) / .75), rise * smooth(.8) * (1 - smooth(u / .8)))
     ank = np.stack([x - ball * np.cos(heel) + ah * np.sin(heel), z + ah * np.cos(heel) + ball * np.sin(heel)], -1)
-    thigh, shank, o1 = two_bone(ank[..., 0], ank[..., 1] - h, s['thigh'], s['shank'], 1)
+    fx, fz = carried(s, 'hip', s['hips'] / 2, ph) if 'sway' in s else (0, 0)
+    thigh, shank, o1 = two_bone(ank[..., 0] - fx, ank[..., 1] - h - fz, s['thigh'], s['shank'], 1)
     # hand: knuckles planted, the back of the hand tips over them
     st = ph < df
     u = np.where(st, ph / df, (ph - df) / (1 - df))
     xh = np.where(st, hand_at + df * stride * (.5 - u), swing(u, hand_at - df * stride / 2, hand_at + df * stride / 2, (1 - df) * stride))
-    zh = np.where(st, 0, .34 * s['hand'] * np.sin(np.pi * u)**2)
+    zh = np.where(st, 0, s.get('lift', (.30, .34))[1] * s['hand'] * np.sin(np.pi * u)**2)
     tilt = np.where(st, tilt0 + (tilt1 - tilt0) * u, tilt1 + (tilt0 - tilt1) * smooth(u) - .7 * np.sin(np.pi * u)**2)
-    back = .47 * s['hand']
+    back = s.get('grip', .47) * s['hand']
     wr = np.stack([xh - back * np.sin(tilt), zh + back * np.cos(tilt)], -1)
     # the shoulder blade slides with the arm, forward at touchdown and back at liftoff, and the shoulder rides up over the planted arm
     slide = reach * np.where(st, np.cos(np.pi * u), -np.cos(np.pi * u))
     sh = np.array([s['trunk'] * np.cos(pitch), h + s['trunk'] * np.sin(pitch)])
     up = ride * np.where(st, np.sin(np.pi * u), 0)
-    arm, fore, o2 = two_bone(wr[..., 0] - slide, wr[..., 1] - sh[1] - up, s['arm'], s['fore'], -1)
+    fx, fz = carried(s, 'shoulder', s['shoulders'] / 2, ph + s['lag']) if 'sway' in s else (0, 0)
+    arm, fore, o2 = two_bone(wr[..., 0] - slide - fx, wr[..., 1] - sh[1] - up - fz, s['arm'], s['fore'], -1)
     return dict(thigh=thigh, shank=shank, heel=heel, ankle=ank, arm=arm, fore=fore, tilt=tilt, wrist=wr, slide=slide, ride=up, knuckle=np.stack([xh, zh], -1), ball=np.stack([x, z], -1), over=o1 + o2)
 
 
@@ -95,8 +110,14 @@ def fit(s):
     leg, arm = s['thigh'] + s['shank'], s['arm'] + s['fore']
     q0 = np.array([.95 * leg + .06, R(s['trunk_deg']), s['stride'], .05, -.05, R(55), R(15), R(-25), .03, .02])
     lo = np.array([.6 * leg, R(4), .72 * s['stride'], -.25, -.35, R(25), R(-5), R(-60), 0, 0])
-    hi = np.array([leg + .08, R(32), 1.15 * s['stride'], .35, .25, R(75), R(35), R(5), .16 * s['trunk'], .12 * s['trunk']])
+    hi = np.array([leg + (s['ankle'] * s['foot'] if 'ankle' in s else .08), R(32), 1.15 * s['stride'], .35, .25, R(75), R(35), R(5), .16 * s['trunk'], .12 * s['trunk']])
     t = np.array([0., .33, .645])
+
+    def near(q):  # measured: ball of the foot ahead of the hip and knuckles ahead of the shoulder, m, at 2, 33 and 60 % of the stride
+        if 'land' not in s:
+            return []
+        k = limbs(s, q, np.array([.02, .33, .60]))
+        return [(k['ball'][:, 0] - s['land'][0]) / .02, (k['knuckle'][:, 0] - s['land'][1]) / .02]
 
     def res(q):
         k = limbs(s, q, t)
@@ -104,7 +125,7 @@ def fit(s):
         d = lambda a, b: (np.degrees(a) - np.array(b)) / 8
         return np.concatenate([d(k['thigh'], s['thigh_deg']), d(k['thigh'] - k['shank'], s['knee_deg']),
                                s['arm_weight'] * d(k['arm'], s['arm_deg']), s['arm_weight'] * d(k['fore'] - k['arm'], s['elbow_deg']),
-                               [(np.degrees(q[1]) - s['trunk_deg']) / 6, (q[2] / s['stride'] - 1) / .08], g['over'] * 200, (q - q0) * .05])
+                               [(np.degrees(q[1]) - s['trunk_deg']) / 6, (q[2] / s['stride'] - 1) / .08], g['over'] * 200, (q - q0) * .05, *near(q)])
     q = least_squares(res, np.clip(q0, lo + 1e-6, hi - 1e-6), bounds=(lo, hi)).x
     k = limbs(s, q, t)
     deg = lambda a: [int(round(v)) for v in np.degrees(a)]
@@ -127,19 +148,26 @@ def skeleton(s, q, t):
     c = t / T
     x0 = s['speed'] * t
     J, extra = {}, {}
-    # small trunk movements (assumed): twice-a-stride bob, once-a-stride sway, roll and yaw
-    bob, sway = .012 * s['trunk'] * math.cos(4 * math.pi * (c - .1)), .035 * s['trunk'] * math.sin(2 * math.pi * (c + .05))
-    roll, yaw = R(2.5) * math.sin(2 * math.pi * (c + .05)), R(4) * math.cos(2 * math.pi * c)
-    B = rot('z', yaw) @ rot('y', -pitch) @ rot('x', roll)
-    mid = np.array([x0, sway, h + bob])
-    top = mid + B @ [s['trunk'], 0, 0]
+    m = {k: a * math.cos(2 * math.pi * (2 if k.startswith('bob') else 1) * (c - p)) for k, (a, p) in s.get('sway', SWAY).items()}
+    frame = lambda j: rot('z', R(m['yaw_' + j])) @ rot('y', -pitch) @ rot('x', R(m['roll_' + j]))
+    Bh, Bs = frame('hip'), frame('shoulder')
+    mid = np.array([x0, m['sway_hip'] * s['trunk'], h + m['bob_hip'] * s['trunk']])
+    top = np.array([x0 + s['trunk'] * math.cos(pitch), m['sway_shoulder'] * s['trunk'], h + s['trunk'] * math.sin(pitch) + m['bob_shoulder'] * s['trunk']])
+    ax = (top - mid) / np.linalg.norm(top - mid)  # the trunk's own frame lies along the line from hips to shoulders, rolled half-way
+    y = (Bh + Bs)[:, 1]
+    y = y - ax * (y @ ax)
+    y /= np.linalg.norm(y)
+    B, turn = np.stack([ax, y, np.cross(ax, y)], 1), np.eye(3)
+    if 'sway' not in s:  # no measurements: the trunk turns as one piece
+        B = Bs = Bh
+        top, turn = mid + B @ [s['trunk'], 0, 0], rot('z', R(m['yaw_hip']) * .3)
     for side, sg, off in (('l', 1, 0.), ('r', -1, .5)):
         k = limbs(s, q, np.array([(c - off) % 1]))
         a = limbs(s, q, np.array([(c - off - s['lag']) % 1]))
-        hip = mid + B @ [0, sg * s['hips'] / 2, 0]
+        hip = mid + Bh @ [0, sg * s['hips'] / 2, 0]
         ball = np.array([x0 + k['ball'][0, 0], sg * s['track'][1], k['ball'][0, 1]])
         ank = np.array([x0 + k['ankle'][0, 0], sg * s['track'][1], k['ankle'][0, 1]])
-        sh = top + B @ [0, sg * s['shoulders'] / 2, -.10 * s['trunk']] + [a['slide'][0], 0, .10 * s['trunk'] + a['ride'][0]]
+        sh = top + Bs @ [0, sg * s['shoulders'] / 2, -.10 * s['trunk']] + [a['slide'][0], 0, .10 * s['trunk'] + a['ride'][0]]
         front = s['trunk'] * math.cos(pitch)
         kn = np.array([x0 + front + a['knuckle'][0, 0], sg * s['track'][0], a['knuckle'][0, 1]])
         wr = np.array([x0 + front + a['wrist'][0, 0], sg * (s['track'][0] + .01), a['wrist'][0, 1]])
@@ -160,8 +188,9 @@ def skeleton(s, q, t):
         J.update({f'{side}_hip': hip, f'{side}_knee': knee, f'{side}_ankle': ank, f'{side}_toe': ball, f'{side}_shoulder': sh, f'{side}_elbow': elb, f'{side}_wrist': wr, f'{side}_hand': kn})
         extra[side] = dict(heel=k['heel'][0], tilt=a['tilt'][0])
     hs = s['head']['size']
+    hx, hz = s['head'].get('at', (.125, .055))
     J['neck'] = top + B @ [.05 * s['trunk'], 0, .10 * s['trunk']]
-    J['head'] = J['neck'] + rot('z', yaw * .3) @ (np.array([.125, 0, .055]) * hs + [0, 0, .01 * math.cos(4 * math.pi * (c - .05))])
+    J['head'] = J['neck'] + turn @ (np.array([hx, 0, hz]) * hs + [0, 0, .01 * math.cos(4 * math.pi * (c - .05))])
     return J, extra, B, mid, top
 
 

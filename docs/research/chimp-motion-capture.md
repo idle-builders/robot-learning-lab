@@ -335,3 +335,25 @@ thing ("no pale rump", "saddle") paints it.
   gorilla has a longer trunk and shorter limbs than ours. Either is possible: the painter's habit, or our gorilla (trunk from one CT skeleton, widths assumed) is off.
 - Sharpness: dropping the add-on in the second pass gives slightly crisper fur (detail 24 against 21; Cosmos 103), but keeps the shape less closely. The
   Refine-Details add-on does not help: no gain at full HD, smoother, more plastic skin at 4K, 13 min per clip.
+
+### Our gorilla against real walking gorillas (`gorilla_check.py`, 2026-12-26)
+
+Data: Ito & Ogihara, Zenodo 21784326 (CC BY 4.0, credit required): joint positions at 60 Hz, 3 adults, 16 walks of exactly one stride each, on a 15 cm wide
+beam. Our gorilla is now built from the two males (GT, MT). Lengths as shares of thigh + shank:
+
+| | real female / male / male | ours before | ours now |
+|---|---|---|---|
+| hip to shoulder | 1.24 / 1.10 / 1.06 | 0.90 | 1.08 |
+| upper arm | 0.62 / 0.62 / 0.60 | 0.65 | 0.61 |
+| wrist to knuckles | 0.28 / 0.27 / 0.27 | 0.21 | 0.27 |
+| hip height | 1.02 / 1.11 / 1.14 | 1.07 | 1.10 |
+| largest knee bend, degrees | 60 / 54 / 35 | 81 | 59 |
+| largest elbow bend, degrees | 27 / 22 / 24 | 59 | 25 |
+
+Side-view distance between our joints and the real males' over the stride, hips aligned and scaled to the same leg: 11.1 cm before, **6.7 cm now; the two real
+males are 6.4 cm apart**. Trunk bob, sway, roll and yaw now come from the data too (sway perhaps affected by the beam). Still off: the knee
+bends 31 degrees under load against 9-15, and the trunk rises 11 degrees against 13-16. Hand and foot track width stay assumed: the beam forced the animals to walk narrow.
+
+So the painter's longer-trunked gorilla was right and our CT reading was wrong. **The chimp and bonobo trunks were read off CT the same way (0.89 and 0.87) and
+are not corrected.** Their swing also folds too much: chimp knee 88 and elbow 71 degrees at most, against 71 and 35 in the published curves.
+
