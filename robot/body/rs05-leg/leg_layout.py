@@ -22,7 +22,8 @@ HALF = 0.5 * (FACE - BACK)
 # joint -> axis (y, z), drum centre x, output direction along x, the cable socket's direction (deg from +y toward +z) on each
 # side, a dowel's direction. The socket: 37 deg from a back hole on one side, 53 on the other, so the sides differ by 16.
 DRUMS = {
-    "hip_pitch": dict(axis=(2.0, 226.0), x=44.0, out=1, socket_deg=dict(R=-7.0, L=-23.0), dowel_deg=90.0),    # to the back, a little down
+    # 2.5 mm further out than the first RS05 leg: the yaw link's disc behind it is trimmed by the pelvis wall it swings past
+    "hip_pitch": dict(axis=(2.0, 226.0), x=46.5, out=1, socket_deg=dict(R=-22.0, L=-38.0), dowel_deg=90.0),    # to the back and down, beside the thigh
     "knee": dict(axis=(4.0, 123.0), x=53.0, out=1, socket_deg=dict(R=160.0, L=144.0), dowel_deg=-90.0),       # to the front, up under the thigh's cheek
     # z 69 (main 61): the foot servo's case corner rises to z 42 at the foot's -20 deg roll, and the boot goes over it
     "ankle_pitch": dict(axis=(4.0, 69.0), x=53.0, out=-1, socket_deg=dict(R=32.0, L=48.0), dowel_deg=90.0),   # up to the back
@@ -43,7 +44,7 @@ BOLT_R = 7.0                                                   # every servo hor
 YAW_FLOOR = [(12.3, 266.8), (18.0, 266.8), (18.0, 254.8), (20.0, 254.8), (28.0, 253.2), (36.0, 251.7), (44.0, 249.9), (47.0, 249.0)]
 
 JOINTS = {                                                     # origins that differ from main's body
-    "hip_pitch": (44.0, 2.0, 226.0), "hip_roll": (56.0, -12.0, 185.0), "knee": (53.0, 4.0, 123.0),
+    "hip_pitch": (46.5, 2.0, 226.0), "hip_roll": (56.0, -12.0, 185.0), "knee": (53.0, 4.0, 123.0),
     "ankle_pitch": (53.0, 4.0, 69.0), "ankle_roll": (42.0, -1.65, 19.0),
 }
 

@@ -38,16 +38,21 @@ RUN = 1.5                                                              # to a pa
 # ------------------------------------------------------------------------------------------------ the plates
 PLATE_T = 5.5                  # a drum plate beyond the 1.5 mm it stands off a turning face
 OUT_T = RUN + PLATE_T          # output face to a hub plate's outer face
+Y_OUT_T = dict(hip_pitch=RUN + 8.0, ankle_pitch=RUN + 6.5)     # the Ys': a roll servo's stall twists the plate's end where its horn arm stands
 BACK_T = 6.5                   # back face to a disc's outer face
-HIP_FLAT = 21.0                # and the disc is flat there this far in front of and behind the axis
-HIP_BACK_T = 4.5               # the hip's: the pelvis wall and the midline cell pass it over the yaw
+HIP_BACK_T = 9.0               # the hip's; its plate stands PAD_H off the drum outside a pad, so the corner under the saddle has room for a round
+PAD_H, HIP_PAD_R, HIP_ROOT_R = 1.2, 22.4, 5.0
 HUB_R = 19.0                   # a hub plate's end round the output: M4 circle 12 + tube 3 + 4 mm
 PAD_R = 14.7                   # the pad on the flange (r 15), clear of the ring
 DISC_R = 24.0                  # a back disc: M3 circle 19.25 + tube 2.25 + 2.5 mm
 ARM_T, ARM_R = 4.0, 11.0       # a servo arm: thickness, end round its axis (bolt circle 7 + tube 2.25 + 1.75)
-SADDLE_HALF = 18.5             # the hip saddle's half width over the drum
+SADDLE_HALF = 26.5             # half width of the hip saddle: its sides run down in front of and behind the drum; flat, the front one is the bed (up +y)
+SLOT_HALF, SLOT_X = 12.0, 41.0  # the slot over the drum's crown: half width, its lateral end
+SADDLE_LOW = 8.0               # down to this far over the drum's axis: over the cable socket's window on both sides
 NECK_R, NECK_TOP = 16.0, 264.8          # the neck round the yaw screws' pockets, up under the chassis' yaw mount
 YAW_HUB_R = 11.0
+YAW_SWING_R = 46.8             # nothing of the yaw link further from its axis: the pelvis wall starts at r 48
+ROOT_R = 3.0                   # inner corners that carry a twist: a Y's arm roots, the hip saddle's underside at its plate (1 mm: local ratio 1.24, 0.88)
 EDGE_R = (0.4, 1.0)            # rounds of the bodies' edges (convex, concave)
 CORNER_R = (2.0, 2.0)          # 2D corner rounds (convex, concave)
 
@@ -136,10 +141,10 @@ def drum_back(S, joint):
     S.add("case", "M3", [(x, *p) for p in L.terminals(joint, "back")], (-float(L.DRUMS[joint]["out"]), 0.0, 0.0), (4.0,), 12.0, f"{joint} RS05 case", 10.0)
 
 
-def finish(body, S, level, keep=lambda m: False, extra=(), convex_first=False):
+def finish(body, S, level, keep=lambda m: False, extra=(), concave=EDGE_R[1]):
     from design_kit import connector as KC, rounding as R
     if level != "draft":
-        body = R.round_body(body, EDGE_R[0], EDGE_R[1], keep=keep, what=S.name, convex_first=convex_first)
+        body = R.round_body(body, EDGE_R[0], concave, keep=keep, what=S.name)
     return KC.largest(KC.cut_all(body, [*S.cuts, *extra]))
 
 
@@ -151,19 +156,26 @@ def side_plate(grip, y0, y1, z0, z1, r=6.0):
     return (hull([grip, (y0 + r, z1, r), (y1 - r, z1, r)]) + R.rect(y0, y1, *sorted((z0, z1)))).clean()
 
 
-def servo_y(joint, servo, plate_x, edge, head):
+def servo_y(joint, servo, plate_x, edge, head, foot):
     """The two Y connectors: a plate in the slab plate_x from the hub on a drum's output down to a level foot at z `edge` (over the servo's
-    sweep), and an arm from each end of the foot (z edge..head) to the servo's horn and idler, lying on their faces. Arms and plate share
-    the slab's outer face, the foot and the ends. Returns the unrounded body."""
+    sweep), and an arm from each end to the servo's horn and idler, lying on their faces. In the slab an arm runs from z `foot` (below the
+    plate, beside the servo's case) to `head`; the plate's ends stand upright 8 mm further. Arms and plate share the slab's outer face and
+    the ends. Returns the unrounded body."""
     from design_kit import rounding as R
     d = L.DRUMS[joint]
     (ax, az_), hy, iy = servo["axis"], servo["horn_y"], servo["idler_y"]
     (x0, x1), xf = sorted(plate_x), L.faces(joint)[0]
     far, near = (x1, x0) if abs(x1 - xf) > abs(x0 - xf) else (x0, x1)          # the slab's outer and inner face
-    plate = R.extrude(side_plate((*d["axis"], HUB_R), hy - ARM_T, iy + ARM_T, edge, head + 2.0).faces()[0], "x", x0, x1)
+    plate = R.extrude(side_plate((*d["axis"], HUB_R), hy - ARM_T, iy + ARM_T, edge, head + 8.0).faces()[0], "x", x0, x1)
     pad = R.extrude(R.circle(d["axis"], PAD_R).faces()[0], "x", *sorted((xf, 0.5 * (x0 + x1))))
-    arm = hull([(ax, az_, ARM_R), (far, edge, 0.0), (far, head, 0.0), (near, edge, 0.0)]).faces()[0]
+    arm = hull([(ax, az_, ARM_R), (far, foot, 0.0), (far, head, 0.0)]).faces()[0]
     return R.fuse(plate, pad, R.extrude(arm, "y", hy - ARM_T, hy), R.extrude(arm, "y", iy, iy + ARM_T))
+
+
+def y_roots(joint):
+    """Concave radii of a Y: 1 mm round the hub's pad (it stands 1.5 mm), ROOT_R at the arms."""
+    zc = L.DRUMS[joint]["axis"][1]
+    return lambda m: EDGE_R[1] if abs(m[2] - zc) < 1.0 else ROOT_R
 
 
 def servo_holes(S, servo, group):
@@ -182,9 +194,9 @@ def pitch_roll(level="final"):
     S = Screws("pitch_roll")
     x = L.faces("hip_pitch")[0]
     edge = L.ROLL["axis"][1] + np.sqrt(L.ROLL["corner_r"] ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2) + RUN
-    body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + OUT_T), edge, edge + 12.0)
+    body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + Y_OUT_T["hip_pitch"]), edge, edge + 12.0, edge - 9.0)
     drum_output(S, "hip_pitch")
-    return dict(body=finish(body, S, level, extra=servo_holes(S, L.ROLL, "roll")), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll")), screws=S.rows)
 
 
 def ankle(level="final"):
@@ -194,9 +206,9 @@ def ankle(level="final"):
     ax, z = L.FOOT["axis"]
     r = np.hypot(ax - L.FOOT["case_x"][0], L.FOOT["case_z"][1] - z)
     edge = z + r + RUN
-    body = servo_y("ankle_pitch", L.FOOT, (x - RUN, x - OUT_T), edge, edge + 14.0)
+    body = servo_y("ankle_pitch", L.FOOT, (x - RUN, x - Y_OUT_T["ankle_pitch"]), edge, edge + 12.0, edge - 6.0)
     drum_output(S, "ankle_pitch")
-    return dict(body=finish(body, S, level, extra=servo_holes(S, L.FOOT, "roll")), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("ankle_pitch"), extra=servo_holes(S, L.FOOT, "roll")), screws=S.rows)
 
 
 def shin(level="final"):
@@ -262,18 +274,26 @@ def hip_yaw(level="final"):
     xs = 39.0
     top, low = floor(xs), floor(x0) - 0.1
     prism = R.extrude(R.polygon([(x0 - 5.0, 190.0), (xf + 5.0, 190.0), (xf + 5.0, top), (xs, top), (x0, low), (x0 - 5.0, low)]).faces()[0], "y", c[0] - 40.0, c[0] + 40.0)
-    block = R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1] + 16.4, 262.0)     # its underside level at the sides, no knife edge on the drum's round
+    block = R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1] + SADDLE_LOW, 262.0)
     sec = max((block - R.circle(c, L.CASE_CLEAR_R)).faces(), key=lambda f: f.area)
-    end = R.rounded(R.circle(c, DISC_R) + R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1] + 10.0, 262.0), *CORNER_R, skip=[(c[0] + s_ * SADDLE_HALF, 262.0) for s_ in (-1, 1)]) & R.rect(c[0] - HIP_FLAT, c[0] + HIP_FLAT, 150.0, 300.0)     # one outline: disc and saddle end
-    body = KC.boolean("common", KC.unify(KC.boolean("fuse", R.extrude(sec, "x", x, xf - 0.5), [R.extrude(end.faces()[0], "x", x0, x)])), [prism])
-    # the neck: up from inside the saddle to under the chassis' yaw mount
-    neck = KC.cyl((yx, yy, c[1] + L.CASE_CLEAR_R + 0.8), (yx, yy, NECK_TOP), NECK_R)
+    end = (R.circle(c, SADDLE_HALF) + R.rect(c[0] - SADDLE_HALF, c[0] + SADDLE_HALF, c[1], 262.0)).clean()       # disc and saddle end as one plate, its sides upright
+    body = KC.boolean("common", KC.unify(KC.boolean("fuse", R.extrude(sec, "x", x - PAD_H, xf - 0.5), [R.extrude(end.faces()[0], "x", x0, x - PAD_H)])), [prism])
+    # over the drum's crown the torso leaves under a millimetre toward the disc: open there, the two sides carry
+    slot = R.rounded(R.rect(x - PAD_H, SLOT_X, c[0] - SLOT_HALF, c[0] + SLOT_HALF), 5.0, 1.0, skip=[(x - PAD_H, c[0] + s_ * SLOT_HALF) for s_ in (-1, 1)])
+    body = KC.boolean("cut", body, [R.extrude(slot, "z", c[1] + 5.0, 270.0)])
+    # the neck stands on the saddle's level top, up to under the chassis' yaw mount
+    neck = KC.cyl((yx, yy, top), (yx, yy, NECK_TOP), NECK_R)
     hub = KC.cyl((yx, yy, NECK_TOP - 4.0), (yx, yy, hz), YAW_HUB_R)
-    body = KC.unify(KC.largest(KC.boolean("fuse", KC.largest(body), [neck, hub])))
+    body = KC.boolean("common", KC.largest(KC.boolean("fuse", KC.largest(body), [neck, hub])), [KC.cyl((yx, yy, 150.0), (yx, yy, 300.0), YAW_SWING_R)])
+    body = KC.unify(KC.largest(body))
     S.add("yaw_horn", "M3", [(px, py, hz) for px, py in L.bolt4((yx, yy))], (0, 0, -1), (4.0, 4.0), 12.0, "yaw servo horn", 2.5)
     drum_back(S, "hip_pitch")
-    seat = lambda m: abs(m[0] - x) < 0.1 and np.hypot(m[1] - c[0], m[2] - c[1]) < DISC_R + 1.5  # the drum's corner stands here  # noqa: E731
-    return dict(body=finish(body, S, level, keep=seat, convex_first=True, extra=[cyl((yx, yy, hz), (0, 0, -1), ROCKER_R, -1, 40)]), screws=S.rows)
+    if level != "draft":
+        under = lambda m: HIP_ROOT_R if abs(m[2] - c[1] - SADDLE_LOW) < 0.1 else 1.0 if abs(m[0] - x + PAD_H) < 0.1 else 0.5  # noqa: E731
+        body = R.round_body(body, EDGE_R[0], under, what="hip_yaw")
+    pad = R.extrude((R.circle(c, HIP_PAD_R) & R.rect(c[0] - SADDLE_HALF + 0.5, c[0] + SADDLE_HALF - 0.5, 150.0, 300.0)).faces()[0], "x", x - PAD_H - 0.5, x)
+    body = KC.largest(KC.boolean("fuse", body, [pad]))
+    return dict(body=finish(body, S, "draft", extra=[cyl((yx, yy, hz), (0, 0, -1), ROCKER_R, -1, 40)]), screws=S.rows)
 
 
 PARTS = {"hip_yaw": hip_yaw, "pitch_roll": pitch_roll, "thigh": thigh, "shin": shin, "ankle": ankle}

@@ -80,11 +80,10 @@ def scene(level):
     sk = json.loads((ROOT / "robot/body/skeleton/foot-roll-servo.json").read_text())["transforms"]
     d = json.loads(L.DEFS.read_text())["motors"]["ST3215"]
     members = step_members(d["step"])
-    turn = np.eye(4); turn[:2, :2] = -np.eye(2); turn[:2, 3] = 2 * L.FOOT_TURN
     for m, link in (("case", "foot"), ("horn", "ankle"), ("idler", "ankle")):
         idx = d["case_exterior"] if m == "case" else d["members"][m]
         q = trimesh.util.concatenate([members[i] for i in idx]); T = np.array(sk[f"R|{m}"])
-        q.apply_transform(turn @ T if T[0, 3] > 60 or m == "case" and T[0, 3] < 42 else T)
+        q.apply_transform(T)
         out.append((f"foot servo {m}", link, q))
     out.append(("yaw servo", "torso", trimesh.util.concatenate(step_members("artifacts/robot/body/inputs/parts/lower__R_yaw_servo_case_reference.step"))
                 if (inp / "lower__R_yaw_servo_case_reference.step").exists() else trimesh.creation.box(bounds=[[23.9, -10.4, 276.25], [69.1, 14.4, 312.0]])))

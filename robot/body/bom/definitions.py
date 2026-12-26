@@ -123,11 +123,33 @@ class Definitions:
                     self.find("study_declared_twice", f, sid, f"also declared in {self.studies[sid]['file']}")
                 else:
                     self.studies[sid] = dict(doc["study"], file=f, definition=doc["definition"])
+        self._replace()
         seen = {}
         for st in self.steps:
             if st["id"] in seen:
                 self.find("step_declared_twice", st["file"], st["id"], f"also in {seen[st['id']]}")
             seen.setdefault(st["id"], st["file"])
+
+    def _replace(self):
+        """Take out what a definition's `replaces` names from the other files: part patterns, steps (and point their followers here)."""
+        for f in self.files:
+            r = f["doc"].get("replaces")
+            if not r:
+                continue
+            globs, steps = r.get("parts", []), r.get("steps", {})
+            out = []
+            for e in self.entries:
+                if e["file"] != f["file"]:
+                    keep = [m for m in names_of(e["match"]) if not any(fnmatch.fnmatchcase(m, g) for g in globs)]
+                    if not keep:
+                        continue
+                    e = dict(e, match=keep)
+                out.append(e)
+            self.entries = out
+            self.steps = [st for st in self.steps if st["file"] == f["file"] or st["id"] not in steps]
+            for st in self.steps:
+                if st.get("after") and st["file"] != f["file"]:
+                    st["after"] = list(dict.fromkeys(steps.get(a, a) for a in st["after"]))
 
     def find(self, kind, file, entry, what, **kw):
         self.findings.append(dict(kind=kind, file=file, entry=entry, what=what, **kw))

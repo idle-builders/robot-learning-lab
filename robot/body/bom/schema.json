@@ -25,6 +25,25 @@
   "doc": {
    "type": "string"
   },
+  "replaces": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "What this definition stands in for in the other definitions of the body (a section redesigned on a parallel body): parts: name globs taken out of their entries; steps: {their step id: the step here that takes its place in every `after`}, taken out of their assembly.",
+   "properties": {
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "steps": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   }
+  },
   "joints": {
    "type": "array",
    "description": "The joints this definition owns and their ranges: the single source of every joint range of the body (owner 2026-11-23). Builders write manifest joints[].range_deg / controls[].range_deg from it, the checks sweep it and the design dashboard moves the CAD over it (robot/body/bom/bom_config.py). Each joint is declared in exactly one definition; the BOM tool reports a joint declared twice, an empty range, a manifest joint without a declaration and a manifest range that differs. Guide: robot/body/bom/README.md 'Configured values'.",
