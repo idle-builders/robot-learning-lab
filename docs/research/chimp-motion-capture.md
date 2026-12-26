@@ -400,3 +400,23 @@ These are medians over a clip; single joints are still more than 25 % off in 7-1
 The lowest picture score did not paint best for the gorilla, so judge a picture by its painted clip. Outlying: the bonobo's far hand sometimes stretches into a flat paddle (bo12).
 Recipe for a new ape or movement: plain ape -> many clips from text -> `ape_pick.py` -> `plain_ape.py --start --fit` -> `ltx.sh paint` -> `ape_pose_check.py`; drop the first 8 frames.
 
+## 8. Movements beyond the knuckle walk (2026-12-26, `control/wbc/worldmodel/moves.py`)
+
+**How often (wild chimps, waking time, Hunt 1991):** sitting 62 %, lying 12, arm-hanging 4.4, climbing 0.9, squatting 0.7, standing upright 0.3. In trees, gorillas climb up and down in 35 % of
+their locomotion, chimps in 56 (King 2024). Upright walking is about 1 % of locomotion in chimps and bonobos, 6 in lowland gorillas.
+
+| movement | who | measured | assumed |
+|---|---|---|---|
+| upright walk | all | chimp: 0.72 s, 0.80 m, duty 0.64, trunk 30-35 degrees forward, pelvis turning 41 degrees in all (Demes 2015, Thompson 2015, Johnson 2021); gorilla: 1.4 s, duty 0.70 (Saunders); bonobo: duty 0.58-0.75, trunk 70 degrees (D'Aout 2004) | bonobo cycle, gorilla stride and trunk, arm swing |
+| chest beat | gorilla | 13.7 beats/s, 3-27 beats (Wright 2021) | rising and dropping |
+| climb | all | cycle 1.6 / 1.25 / 1.3-2.7 s, duty 0.63 / 0.65 / 0.69-0.71, touchdown order of chimp and gorilla, trunk nearly parallel to a 6-10 cm pole (Neufuss 2017, 2018; Isler 2003) | bonobo order, distance to the pole |
+| squat jump | bonobo | 0.72-0.78 m high, 0.74 s in the air, push of 0.45 s, arms overhead at take-off (Scholz 2006) | landing depth |
+| look around, sit down, carry on three limbs | all | order and posture only (Kimura 1993, Hunt 1992, Watson 2009) | all timing |
+| gallop | all | nothing: no footfall timing, duty or flight is published for any ape (searched 2026-12-26) | everything; order as in a transverse gallop |
+
+Brachiation, somersaults, wrestling and getting up have no usable kinematics either. Not built yet: arm hanging, descending rump-first, sitting variants (the most frequent posture),
+bipedal reaching.
+
+**Set rules (owner, 2026-12-26):** every clip differs in place, ape, fur, movement and camera; the camera is always a few degrees elsewhere; some places are zoo or indoor. `variety.py` deals
+these out of separate shuffled decks. The ape model finds elbows and knees within 3-6 % on the plain apes from the side, low, front, rear and raised cameras, so it can check all of them.
+

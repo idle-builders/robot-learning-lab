@@ -2,6 +2,8 @@
 
     .venv-pose/bin/python control/wbc/worldmodel/variety.py plan SET DIR      DIR/plan.json and DIR/looks.sh: LOOKS text clips per planned clip, for ltx.sh look
     .venv-pose/bin/python control/wbc/worldmodel/variety.py refs SET DIR      DIR/ref/CLIP: the plain ape around the clip's first pose, the scorer's reference (laptop)
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py pick SET DIR POSE scores DIR/looks/CLIP_*.mp4 with the ape model in folder POSE; first pictures to DIR/first
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py check SET DIR POSE  the painted DIR/painted/CLIP.mp4 against our joints: DIR/check.json, and which to keep
     .venv-pose/bin/python control/wbc/worldmodel/variety.py paint SET DIR     DIR/render.sh and DIR/paint.sh from the scores in DIR/pick/CLIP.json
 
 Owner's rule (2026-12-26): every clip differs in place, ape, fur colour, movement and camera at once, the camera always a few degrees elsewhere, some places zoo or
@@ -90,6 +92,71 @@ def plan(which):
     return out
 
 
+def boxes(mask, scale=1):
+    import numpy as np
+    out = []
+    for m in mask:
+        y, x = np.where(m)
+        out.append([x.min(), y.min(), x.max(), y.max()])
+    return np.array(out, float) * scale
+
+
+def find(names, pose, here):
+    subprocess.run(['bash', here / 'ape_pose.sh', pose, *names], check=True, stdout=subprocess.DEVNULL)
+
+
+def pick(P, d, pose, here):
+    import imageio.v3 as iio
+    import numpy as np
+    names = []
+    for p in P:
+        r = d / 'ref' / p['clip'] / p['ape']
+        iio.imwrite(pose / f'in/ref-{p["clip"]}.mp4', np.load(r / 'natural.npy'), fps=24, codec='libx264', quality=10, macro_block_size=8)
+        np.save(pose / f'in/ref-{p["clip"]}.npy', boxes(np.load(r / 'truth.npz')['mask']))
+        names.append(f'ref-{p["clip"]}')
+        for f in sorted((d / 'looks').glob(f'{p["clip"]}_?.mp4')) + sorted((d / 'looks').glob(f'{p["clip"]}[ab].mp4')):
+            (pose / 'in' / f.name).write_bytes(f.read_bytes())
+            names.append(f.stem)
+    find(names, pose, here)
+    for k in ('pick', 'first'):
+        (d / k).mkdir(exist_ok=True)
+    for p in P:
+        c = p['clip']
+        found = [pose / f'out/{n}.npz' for n in names if n.startswith(c)]
+        j = d / f'pick/{c}.json'
+        subprocess.run([sys.executable, here / 'ape_pick.py', '--plain', pose / f'out/ref-{c}.npz', '--truth', d / 'ref' / c / p['ape'] / 'truth.npz', '--json', j, '--found', *found], check=True, stdout=subprocess.DEVNULL)
+        q = json.loads(j.read_text())[0]
+        im = iio.imread(d / f'looks/{q["clip"]}.mp4')[q['frame']]
+        iio.imwrite(d / f'first/{c}.png', im[:, ::-1] if q['mirror'] else im)
+        print(f'{c:12} {p["move"]:13} {p["view"]:6} {q["score"]:5.1f} %')
+
+
+def check(P, d, pose, here):
+    import numpy as np
+    from ape_pose_check import compare
+    names = []
+    for p in P:
+        c = p['clip']
+        b = boxes(np.load(d / f'painted/{c}.npz')['mask'])
+        for k, scale in ((f'{c}_plain', 1), (c, 2)):
+            (pose / f'in/{k}.mp4').write_bytes((d / f'painted/{k}.mp4').read_bytes())
+            np.save(pose / f'in/{k}.npy', b * scale)
+            names.append(k)
+    find(names, pose, here)
+    out = []
+    for p in P:
+        c = p['clip']
+        a, b = (compare(d / f'painted/{c}.npz', pose / f'out/{k}.npz', 8) for k in (f'{c}_plain', c))
+        shift = {g: float(np.linalg.norm(np.median(np.concatenate([b[k] - a[k] for k in b if k.endswith(g)]), 0))) for g in ('neck', 'shoulder', 'hip', 'elbow', 'wrist', 'knee', 'ankle')}
+        err = {g: float(np.median(np.concatenate([np.linalg.norm(b[k], axis=1) for k in b if k.endswith(g)]))) for g in ('elbow', 'knee')}
+        extra = float(np.mean([np.linalg.norm(b[k], axis=1) > 25 for k in b if k[:2] in ('l_', 'r_')]) - np.mean([np.linalg.norm(a[k], axis=1) > 25 for k in a if k[:2] in ('l_', 'r_')]))
+        keep = max(shift.values()) < 12 and max(err.values()) < 15 and extra < .15
+        out.append(dict(clip=c, move=p['move'], view=p['view'], keep=bool(keep), shift=shift, limb_error=err, lost=extra))
+        print(f'{c:12} {p["move"]:13} {p["view"]:6} {"keep" if keep else "DROP"}  largest shift {max(shift.values()):4.0f} % ({max(shift, key=shift.get)})  elbow {err["elbow"]:4.1f} knee {err["knee"]:4.1f} %  joints lost {extra:+.0%}')
+    (d / 'check.json').write_text(json.dumps(out, indent=1))
+    print(sum(o['keep'] for o in out), 'of', len(out), 'kept')
+
+
 def main():
     what, which, d = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     d.mkdir(parents=True, exist_ok=True)
@@ -108,6 +175,8 @@ def main():
                 subprocess.run([sys.executable, here / 'plain_ape.py', '--species', p['ape'], '--move', p['move'], '--out', d / 'ref' / p['clip'], '--format', 'ltx', '--frames', str(max(3, round(p['window'] * 24))),
                                 f'--yaw={p["yaw"]}', '--up', str(p['up']), '--scene', p['scene']], check=True)
         return
+    if what in ('pick', 'check'):
+        return dict(pick=pick, check=check)[what](P, d, Path(sys.argv[4]), here)
     render, paint = [], []
     for i, p in enumerate(P):
         n, q = p['clip'], json.loads((d / 'pick' / f'{p["clip"]}.json').read_text())[0]
