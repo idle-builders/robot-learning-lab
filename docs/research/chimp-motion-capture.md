@@ -220,8 +220,19 @@ No source shows a 3D animal repainted with its limbs measured, so that was our f
 
   The joint finders are nearly as wrong on the unpainted render, so their numbers do not show the painter moving the joints.
 - `flow_shift` must be the maker's 16; 3 burns the colours.
-- Not answered yet: guidance let go part-way, and a guide with only the ape in it. Both ran, but the clips were lost when the rental
-  ended before they were copied; `pod.py wait` now copies every minute. Colab had no A100, H100 or G4 for the rerun.
+- **How much guidance (same prompt and seed, second rental $1.54):** the guide is dropped once the noise level falls below a limit
+  (of 1000), so it places the limbs and the text paints the surface.
+
+  | guide | dropped below | look (agent's reading of stills) | overlap | outline, mean % | joints, RTMPose median % |
+  |---|---|---|---|---|---|
+  | ape only | 900 | natural forest and light; thin rump, smeared hands | 0.64 | 7.2 | 13.9 |
+  | ape and scene | 900 | pole trees, grass domes | 0.69 | 5.5 | 11.0 |
+  | ape and scene | 750 | the same, thinner coat | 0.84 | 2.4 | 7.8 |
+  | ape and scene | never (older prompt) | game | 0.89 | 1.6 | 6.6 |
+
+  The simple rendered scenery causes much of the game look; leaving it out gives a natural forest. Dropping the guide at 900 is too
+  early: drawn over the clip, the exact outline shows an arm in another place in some frames, so the 3D joints no longer label it.
+  At 750 the limbs stay on the outline. Not tested: ape only at 750. The thin rump and bare back come from the 3D chimp's own shape.
 
 Apes used, from Objaverse 1.0 on Hugging Face (CC BY, credit required): "Gorilla+motions" by Kapi777 (`b50cab27`, 24 movements),
 "Chimp Rig" by lazybryan (`9fd4896d`; the same mesh is listed by another uploader, so its origin is uncertain), "Simio Monkey dancing" by
