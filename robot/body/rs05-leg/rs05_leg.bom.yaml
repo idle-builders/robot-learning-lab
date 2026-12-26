@@ -397,9 +397,21 @@ parts:
   make_buy: context
   quantity: 1
   contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -923,9 +935,21 @@ parts:
   make_buy: context
   quantity: 1
   contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1288,9 +1312,21 @@ parts:
   make_buy: context
   quantity: 1
   contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1814,9 +1850,21 @@ parts:
   make_buy: context
   quantity: 1
   contains:
+  - line: sleeve:4.5x3.1x3
+    name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
+    quantity: 4
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 4.5
+      inner_dia_mm: 3.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 358802411763)
+    part_number: unknown
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
-    quantity: 8
+    quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
@@ -1976,21 +2024,6 @@ assembly:
     - right_leg:rs-hip-drum
     status: designer
     derived: from the inner side through the disc
-  - id: right_leg:rs-roll-servo
-    subassembly: right_leg
-    part:
-    - R_roll_STS3250_case
-    - R_roll_STS3250_horn
-    - R_roll_STS3250_shaft
-    - R_roll_STS3250_idler
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - right_leg:rs-hip-drum-screws
-    status: designer
-    derived: held between the hip Y's arms while they close
   - id: right_leg:rs-pitch-roll
     subassembly: right_leg
     part:
@@ -2009,9 +2042,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:rs-roll-servo
+    - right_leg:rs-hip-drum-screws
     status: designer
-    derived: onto the hip drum's output, the arms over the servo's horn and idler
+    derived: onto the hip drum's output
   - id: right_leg:rs-pitch-roll-output-screws
     subassembly: right_leg
     screw:
@@ -2026,6 +2059,21 @@ assembly:
     - right_leg:rs-pitch-roll
     status: designer
     derived: from outside
+  - id: right_leg:rs-roll-servo
+    subassembly: right_leg
+    part:
+    - R_roll_STS3250_case
+    - R_roll_STS3250_horn
+    - R_roll_STS3250_shaft
+    - R_roll_STS3250_idler
+    direction:
+    - 0.707
+    - 0.0
+    - 0.707
+    after:
+    - right_leg:rs-pitch-roll-output-screws
+    status: designer
+    derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: right_leg:rs-roll-horn-screws
     subassembly: right_leg
     screw:
@@ -2035,7 +2083,7 @@ assembly:
     - R_rs05_pitch_roll_roll_horn_3_M3x8
     direction: screw axis
     after:
-    - right_leg:rs-pitch-roll-output-screws
+    - right_leg:rs-roll-servo
     status: designer
     derived: from the front
   - id: right_leg:rs-roll-idler-screws
@@ -2056,13 +2104,13 @@ assembly:
     - R_rs05_thigh
     - R_rs05_thigh_steel_sleeves
     direction:
+    - 0.0
+    - 0.0
     - 1.0
-    - 0.0
-    - 0.0
     after:
     - right_leg:rs-roll-idler-screws
     status: designer
-    derived: the U round the roll servo's case from the inner side
+    derived: the U round the roll servo's case from below, its pads beside the case's ribs
   - id: right_leg:rs-thigh-front-screws
     subassembly: right_leg
     screw:
@@ -2160,21 +2208,6 @@ assembly:
     - right_leg:rs-ankle-drum
     status: designer
     derived: from outside through the plate
-  - id: right_leg:rs-foot-servo
-    subassembly: right_leg
-    part:
-    - R_foot_roll_ST3215_case
-    - R_foot_roll_ST3215_shaft
-    - R_foot_roll_ST3215_horn
-    - R_foot_roll_ST3215_idler
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - right_leg:rs-ankle-drum-screws
-    status: designer
-    derived: held under the ankle drum between the ankle Y's arms
   - id: right_leg:rs-ankle
     subassembly: right_leg
     part:
@@ -2193,9 +2226,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:rs-foot-servo
+    - right_leg:rs-ankle-drum-screws
     status: designer
-    derived: onto the ankle's output, the arms over the servo's horn and idler
+    derived: onto the ankle's output
   - id: right_leg:rs-ankle-output-screws
     subassembly: right_leg
     screw:
@@ -2210,6 +2243,21 @@ assembly:
     - right_leg:rs-ankle
     status: designer
     derived: from the inner side
+  - id: right_leg:rs-foot-servo
+    subassembly: right_leg
+    part:
+    - R_foot_roll_ST3215_case
+    - R_foot_roll_ST3215_shaft
+    - R_foot_roll_ST3215_horn
+    - R_foot_roll_ST3215_idler
+    direction:
+    - -0.707
+    - 0.0
+    - 0.707
+    after:
+    - right_leg:rs-ankle-output-screws
+    status: designer
+    derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: right_leg:rs-foot-roll-horn-screws
     subassembly: right_leg
     screw:
@@ -2219,7 +2267,7 @@ assembly:
     - R_rs05_ankle_roll_horn_3_M3x8
     direction: screw axis
     after:
-    - right_leg:rs-ankle-output-screws
+    - right_leg:rs-foot-servo
     status: designer
     derived: from the front
   - id: right_leg:rs-foot-roll-idler-screws
@@ -2284,21 +2332,6 @@ assembly:
     - left_leg:rs-hip-drum
     status: designer
     derived: from the inner side through the disc
-  - id: left_leg:rs-roll-servo
-    subassembly: left_leg
-    part:
-    - L_roll_STS3250_case
-    - L_roll_STS3250_horn
-    - L_roll_STS3250_shaft
-    - L_roll_STS3250_idler
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - left_leg:rs-hip-drum-screws
-    status: designer
-    derived: held between the hip Y's arms while they close
   - id: left_leg:rs-pitch-roll
     subassembly: left_leg
     part:
@@ -2317,9 +2350,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:rs-roll-servo
+    - left_leg:rs-hip-drum-screws
     status: designer
-    derived: onto the hip drum's output, the arms over the servo's horn and idler
+    derived: onto the hip drum's output
   - id: left_leg:rs-pitch-roll-output-screws
     subassembly: left_leg
     screw:
@@ -2334,6 +2367,21 @@ assembly:
     - left_leg:rs-pitch-roll
     status: designer
     derived: from outside
+  - id: left_leg:rs-roll-servo
+    subassembly: left_leg
+    part:
+    - L_roll_STS3250_case
+    - L_roll_STS3250_horn
+    - L_roll_STS3250_shaft
+    - L_roll_STS3250_idler
+    direction:
+    - -0.707
+    - 0.0
+    - 0.707
+    after:
+    - left_leg:rs-pitch-roll-output-screws
+    status: designer
+    derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: left_leg:rs-roll-horn-screws
     subassembly: left_leg
     screw:
@@ -2343,7 +2391,7 @@ assembly:
     - L_rs05_pitch_roll_roll_horn_3_M3x8
     direction: screw axis
     after:
-    - left_leg:rs-pitch-roll-output-screws
+    - left_leg:rs-roll-servo
     status: designer
     derived: from the front
   - id: left_leg:rs-roll-idler-screws
@@ -2364,13 +2412,13 @@ assembly:
     - L_rs05_thigh
     - L_rs05_thigh_steel_sleeves
     direction:
-    - -1.0
     - 0.0
     - 0.0
+    - 1.0
     after:
     - left_leg:rs-roll-idler-screws
     status: designer
-    derived: the U round the roll servo's case from the inner side
+    derived: the U round the roll servo's case from below, its pads beside the case's ribs
   - id: left_leg:rs-thigh-front-screws
     subassembly: left_leg
     screw:
@@ -2468,21 +2516,6 @@ assembly:
     - left_leg:rs-ankle-drum
     status: designer
     derived: from outside through the plate
-  - id: left_leg:rs-foot-servo
-    subassembly: left_leg
-    part:
-    - L_foot_roll_ST3215_case
-    - L_foot_roll_ST3215_shaft
-    - L_foot_roll_ST3215_horn
-    - L_foot_roll_ST3215_idler
-    direction:
-    - 0.0
-    - 0.0
-    - 1.0
-    after:
-    - left_leg:rs-ankle-drum-screws
-    status: designer
-    derived: held under the ankle drum between the ankle Y's arms
   - id: left_leg:rs-ankle
     subassembly: left_leg
     part:
@@ -2501,9 +2534,9 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:rs-foot-servo
+    - left_leg:rs-ankle-drum-screws
     status: designer
-    derived: onto the ankle's output, the arms over the servo's horn and idler
+    derived: onto the ankle's output
   - id: left_leg:rs-ankle-output-screws
     subassembly: left_leg
     screw:
@@ -2518,6 +2551,21 @@ assembly:
     - left_leg:rs-ankle
     status: designer
     derived: from the inner side
+  - id: left_leg:rs-foot-servo
+    subassembly: left_leg
+    part:
+    - L_foot_roll_ST3215_case
+    - L_foot_roll_ST3215_shaft
+    - L_foot_roll_ST3215_horn
+    - L_foot_roll_ST3215_idler
+    direction:
+    - 0.707
+    - 0.0
+    - 0.707
+    after:
+    - left_leg:rs-ankle-output-screws
+    status: designer
+    derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: left_leg:rs-foot-roll-horn-screws
     subassembly: left_leg
     screw:
@@ -2527,7 +2575,7 @@ assembly:
     - L_rs05_ankle_roll_horn_3_M3x8
     direction: screw axis
     after:
-    - left_leg:rs-ankle-output-screws
+    - left_leg:rs-foot-servo
     status: designer
     derived: from the front
   - id: left_leg:rs-foot-roll-idler-screws

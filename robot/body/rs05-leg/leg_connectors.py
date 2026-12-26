@@ -179,14 +179,21 @@ def y_roots(joint):
     return lambda m: EDGE_R[1] if abs(m[2] - zc) < 1.0 else ROOT_R
 
 
-def servo_holes(S, servo, group):
+def servo_holes(S, servo, group, lead):
     """An arm pair's holes on 4 mm tubes: horn 4 x M3 x 8 on two washers (through its 2.5 mm flange and no
-    further: the case turns behind it), idler 4 x M3 x 6."""
+    further: the case turns behind it), idler 4 x M3 x 6 on 3 mm."""
+    from design_kit import rounding as R
     c = servo["axis"]
     S.add(f"{group}_horn", "M3", [(x, servo["horn_y"], z) for x, z in L.bolt4(c)], (0, -1, 0), (4.0,), 8.0, f"{group} servo horn", 2.5, washers=2)
-    S.add(f"{group}_idler", "M3", [(x, servo["idler_y"], z) for x, z in L.bolt4(c)], (0, 1, 0), (4.0,), 6.0, f"{group} servo idler", 2.1)
+    S.add(f"{group}_idler", "M3", [(x, servo["idler_y"], z) for x, z in L.bolt4(c)], (0, 1, 0), (3.0,), 6.0, f"{group} servo idler", 2.1)
     br, by = servo["boss"]
-    return [cyl((c[0], servo["horn_y"], c[1]), (0, -1, 0), ROCKER_R, -1, 40), cyl((c[0], servo["idler_y"], c[1]), (0, 1, 0), br + BOSS_CLEAR, -1, 40)]
+    r, iy = br + BOSS_CLEAR, servo["idler_y"]
+    # the idler's centre boss stands 0.8 mm proud: a groove lets it in along `lead` (x, z: from the arm's rim to the axis) between two screws
+    u = np.array(lead, float) / np.hypot(*lead)
+    groove = R.extrude(R.stadium(c, -u, r, 40.0).clean().faces()[0], "y", iy - 1.0, iy + by - iy + BOSS_CLEAR)
+    # the idler arm's end 3 mm thick, as its tubes (single pockets left 0.3 mm walls to the centre hole)
+    face = cyl((c[0], iy, c[1]), (0, 1, 0), ARM_R + 1.5, 3.0, 40)
+    return [cyl((c[0], servo["horn_y"], c[1]), (0, -1, 0), ROCKER_R, -1, 40), cyl((c[0], iy, c[1]), (0, 1, 0), r, -1, 40), groove, face]
 
 
 # ------------------------------------------------------------------------------------------------ the parts
@@ -198,7 +205,7 @@ def pitch_roll(level="final"):
     edge = L.ROLL["axis"][1] + np.sqrt(L.ROLL["corner_r"] ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2) + RUN
     body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + Y_OUT_T["hip_pitch"]), edge, edge + 12.0, edge - 9.0)
     drum_output(S, "hip_pitch")
-    return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll")), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll", (1, 1))), screws=S.rows)
 
 
 def ankle(level="final"):
@@ -210,7 +217,7 @@ def ankle(level="final"):
     edge = z + r + RUN
     body = servo_y("ankle_pitch", L.FOOT, (x - RUN, x - Y_OUT_T["ankle_pitch"]), edge, edge + 12.0, edge - 6.0)
     drum_output(S, "ankle_pitch")
-    return dict(body=finish(body, S, level, concave=y_roots("ankle_pitch"), extra=servo_holes(S, L.FOOT, "roll")), screws=S.rows)
+    return dict(body=finish(body, S, level, concave=y_roots("ankle_pitch"), extra=servo_holes(S, L.FOOT, "roll", (-1, 1))), screws=S.rows)
 
 
 def shin(level="final"):
