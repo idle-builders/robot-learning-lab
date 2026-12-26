@@ -29,6 +29,7 @@ late() { python3 -I -c "import json,datetime,time,sys; sys.exit(0 if time.time()
 mkdir -p "$dir/looks" "$dir/painted"
 until rr "grep -q ALL /root/looks.log"; do sleep 20; late && break; done
 rr get "/root/out/*.mp4" "$dir/looks/"
+rm -f "$dir/go"
 $py "$here/variety.py" pick "$set" "$dir" "$pose" || { echo "PICK FAILED, POD STILL UP"; exit 1; }
 echo "LOOK AT $dir/sheet.png, then variety.py choose"
 until [ -f "$dir/go" ]; do sleep 5; late && { echo "nobody chose"; break; }; done

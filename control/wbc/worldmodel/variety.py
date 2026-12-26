@@ -159,7 +159,8 @@ def choose(P, d, words):
             im = iio.imread(d / f'looks/{Q[0]["clip"]}.mp4')[Q[0]['frame']]
             iio.imwrite(d / f'first/{c}.png', im[:, ::-1] if Q[0]['mirror'] else im)
     (d / 'left-out.json').write_text(json.dumps([p for p in P if want.get(p['clip']) == '0'], indent=1))
-    (d / 'plan.json').write_text(json.dumps([p for p in P if want.get(p['clip']) != '0'], indent=1))
+    late = json.loads((d / 'late.json').read_text()) if (d / 'late.json').exists() else []  # chosen before, left over from another round
+    (d / 'plan.json').write_text(json.dumps([p for p in P if want.get(p['clip']) != '0'] + late, indent=1))
     (d / 'go').touch()
 
 
