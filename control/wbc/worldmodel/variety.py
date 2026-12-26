@@ -1,76 +1,124 @@
-"""The knuckle-walk set: which ape, camera, place, light and coat every clip has, and the job files for the rented GPU.
+"""The generated training set: which ape, movement, camera, place, light and coat every clip has, and the job files for the rented GPU.
 
-    .venv-pose/bin/python control/wbc/worldmodel/variety.py views DIR     plain walks of one stride per ape and camera, the scorer's reference (laptop)
-    .venv-pose/bin/python control/wbc/worldmodel/variety.py looks DIR     DIR/looks.sh: LOOKS text clips per planned clip, for ltx.sh look
-    .venv-pose/bin/python control/wbc/worldmodel/variety.py paint DIR     DIR/paint.sh from the scores DIR/pick/CLIP.json
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py plan SET DIR      DIR/plan.json and DIR/looks.sh: LOOKS text clips per planned clip, for ltx.sh look
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py refs SET DIR      DIR/ref/CLIP: the plain ape around the clip's first pose, the scorer's reference (laptop)
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py paint SET DIR     DIR/render.sh and DIR/paint.sh from the scores in DIR/pick/CLIP.json
 
-Every clip changes several things at once, so no place or light belongs to one ape or camera. Prompts only name what should be seen.
+Owner's rule (2026-12-26): every clip differs in place, ape, fur colour, movement and camera at once, the camera always a few degrees elsewhere, some places zoo or
+indoor. So values are dealt out of shuffled decks, never tied to each other. Prompts only name what should be seen.
 """
 import json
+import random
 import subprocess
 import sys
 from pathlib import Path
 
-APES, PER_APE, LOOKS = ('chimp', 'bonobo', 'gorilla'), 10, 2
-VIEWS = dict(  # camera turn, height, scene, words
-    side=(20, .35, 'hedge', 'seen exactly from the side, walks on its knuckles from right to left, head in profile facing left'),
-    low=(-5, .15, 'open', 'seen exactly from the side by a camera close to the ground, walks on its knuckles from right to left, head in profile facing left'),
-    front=(50, .35, 'hedge', 'seen at an angle from the front, so that its face, chest and left side show, walks on its knuckles towards the left and a little towards the camera'),
-    rear=(-35, .35, 'open', 'seen at an angle from behind, so that its back, rump and left side show, walks on its knuckles away towards the left'),
-    high=(15, 1.3, 'open', 'seen from the side by a raised camera that looks down on it against the ground, walks on its knuckles from right to left'))
-PLACES = dict(clearing='across short green grass at the edge of a forest', savanna='across short yellow savanna grass, a few acacias far behind', river='along a sandy river bank',
-              track='along a red earth track between low bushes', meadow='across a misty mountain meadow', rocks='across flat grey rock with tufts of grass', lake='along a muddy lake shore, reeds behind',
-              forest='across a forest floor covered with brown leaves, tree trunks behind', park='across the mown lawn of a wildlife park, a few logs behind', clay='across bare cracked clay, dry bushes behind')
-LIGHTS = dict(overcast='Soft overcast light', evening='Low golden evening sun from the side', morning='Hazy early morning light', noon='Bright midday sun with short shadows', rain='Dull light after rain, the ground still damp',
-              dusk='Cool dim light before sunset')
+LOOKS = 2
+# movement: how the first picture is described, how the whole clip is, seconds in which the first pose may lie (None = anywhere in one cycle)
+STAND = 'stands still on all fours on its knuckles'
+DO = dict(
+    knuckle_walk=('walks on its knuckles', 'walks on its knuckles', None),
+    upright_walk=('walks upright on its two hind legs with bent hips and knees, trunk leaning forward, long arms hanging down', 'walks upright on its two hind legs with bent hips and knees, long arms hanging down', None),
+    carry_walk=('walks on three limbs, one hand holding a fruit against its chest', 'walks on three limbs, one hand holding a fruit against its chest', None),
+    gallop=('gallops fast on all fours', 'gallops fast on all fours', None),
+    climb=('climbs up a bare vertical wooden pole, hands and feet on the pole and its body close to it', 'climbs steadily up a bare vertical wooden pole with hands and feet', None),
+    chest_beat=(STAND, 'stands on all fours, rises onto its hind legs, drums on its chest with both hands and drops back onto its knuckles', .15),
+    look_around=(STAND, 'stands on all fours, rises onto its hind legs, looks around and drops back onto its knuckles', .15),
+    sit_down=(STAND, 'stands on all fours, sits down on its rump, rests with its arms on its knees and gets up again', .25),
+    squat_jump=('stands upright on two bent hind legs, arms hanging down', 'crouches deeply, jumps straight up with both arms thrown high and lands on its feet', .15))
+CYCLE = dict(knuckle_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), carry_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), upright_walk=dict(chimp=.72, bonobo=.8, gorilla=1.4),
+             gallop=dict(chimp=.52, bonobo=.52, gorilla=.62), climb=dict(chimp=1.6, bonobo=1.25, gorilla=2.))
+MOVE_SET = dict(chimp='upright_walk look_around carry_walk sit_down sit_down gallop climb climb upright_walk'.split(),
+                bonobo='upright_walk look_around carry_walk sit_down sit_down gallop climb climb squat_jump squat_jump squat_jump'.split(),
+                gorilla='upright_walk look_around carry_walk sit_down sit_down gallop climb climb chest_beat chest_beat chest_beat'.split())
+VIEWS = dict(  # camera turn, height, words
+    side=(12, .35, 'Seen exactly from the side, facing left'),
+    low=(0, .12, 'Seen from the side by a camera close to the ground, facing left'),
+    front=(48, .35, 'Seen at an angle from the front, facing left and a little towards the camera, so that its face, chest and left side show'),
+    rear=(-35, .4, 'Seen at an angle from behind, facing away to the left, so that its back and left side show'),
+    high=(18, 1.2, 'Seen from the side by a raised camera that looks down on it, facing left'))
+OUTSIDE = dict(clearing='on short green grass at the edge of a forest', savanna='on short yellow savanna grass, a few acacias far behind', river='on a sandy river bank', track='on a red earth track between low bushes',
+               meadow='on a misty mountain meadow', rocks='on flat grey rock with tufts of grass', lake='on a muddy lake shore, reeds behind', forest='on a forest floor covered with brown leaves, tree trunks behind',
+               clay='on bare cracked clay, dry bushes behind', gravel='on a gravel plain, hills far behind', zoo_lawn='on the mown lawn of an outdoor zoo enclosure, a concrete wall and a climbing frame behind',
+               zoo_sand='on the raked sand of an outdoor zoo enclosure, artificial rocks and a fence behind')
+INSIDE = dict(zoo_hall='in a large indoor zoo enclosure with a smooth concrete floor and artificial rock walls', ape_house='in an ape house with straw on the floor and pale plaster walls',
+              glass='in a bright zoo hall with wood chips on the floor and a glass front behind', climbing='in an indoor climbing hall with a rubber floor and wooden platforms behind',
+              room='in a bare light room with a grey floor and a plain grey wall', barn='in a wooden barn with a dusty earth floor and plank walls')
+SUN = ('Soft overcast light', 'Low golden evening sun from the side', 'Hazy early morning light', 'Bright midday sun with short shadows', 'Dull light after rain, the ground still damp', 'Cool dim light before sunset')
+LAMP = ('Soft daylight from a skylight', 'Even light from ceiling lamps', 'Low sun through a large window')
 BODY = dict(
-    chimp=('An adult chimpanzee', ('a matte black coat', 'a brownish black coat with a greying lower back', 'a thick shaggy black coat', 'a short sleek black coat and a pale face')),
-    bonobo=('A slender pygmy chimpanzee with a long slim trunk, narrow chest, long legs with bent knees and a small head held low', (
+    chimp=('An adult chimpanzee', ('a matte black coat', 'a brownish black coat with a greying lower back', 'a thick shaggy black coat', 'a short sleek black coat and a pale face', 'a dark brown coat')),
+    bonobo=('A slender pygmy chimpanzee with a long slim trunk, narrow chest, long legs and a small head', (
         'sleek jet black hair and a black face', 'fine black hair, tufts on the cheeks and pink lips', 'short brownish black hair and a dark face', 'long silky black hair parted on the head')),
-    gorilla=('A lean, long-limbed adult gorilla with straight arms and legs, shoulders clearly higher than the hips and much space between belly and ground', (
+    gorilla=('A lean, long-limbed adult gorilla with much space between belly and ground', (
         'charcoal hair with a silver-grey back and a rusty crown', 'dense black hair all over', 'dark grey-brown hair with a silver-grey back', 'black hair with a grey back and a dark brown crown')))
-END = ('Wide full-body shot: the whole animal from head to feet is in the frame with plenty of space around it, hands and feet clearly visible. The background is softly out of focus. '
-       'Real BBC wildlife documentary footage, muted true-to-life colours, 600 mm telephoto lens, the camera moves along with the animal, tack sharp fur, fast shutter.')
+FRAME = 'Wide full-body shot: the whole animal from head to feet is in the frame with plenty of space around it, hands and feet clearly visible. '
+WILD = 'Real BBC wildlife documentary footage, muted true-to-life colours, telephoto lens, background softly out of focus, tack sharp fur, fast shutter.'
+KEPT = 'Real documentary footage filmed in a zoo, muted true-to-life colours, background slightly out of focus, tack sharp fur, fast shutter.'
 
 
-def plan():
+def deck(values, n, rnd):
+    """n values that use every one equally often, in random order without the same one twice in a row where possible."""
     out = []
-    for a, ape in enumerate(APES):
-        for i in range(PER_APE):
-            k = i + a * 3
-            view, place, light = list(VIEWS)[i % 5], list(PLACES)[(k * 3 + i // 5) % 10], list(LIGHTS)[(i + 2 * (i // 5) + 2 * a) % 6]
-            name, coats = BODY[ape]
-            yaw, up, scene, words = VIEWS[view]
-            out.append(dict(clip=f'{ape}{i:02d}', ape=ape, view=view, place=place, light=light, coat=coats[(i + i // 5) % 4], yaw=yaw, up=up, scene=scene,
-                            prompt=f'{name}, with {coats[(i + i // 5) % 4]}, {words}, {PLACES[place]}. {LIGHTS[light]}. {END}'))
+    while len(out) < n:
+        v = list(values)
+        rnd.shuffle(v)
+        if out and v[0] == out[-1]:
+            v.append(v.pop(0))
+        out += v
+    return out[:n]
+
+
+def plan(which):
+    rnd = random.Random(which)
+    clips = [(a, m) for a in BODY for m in (MOVE_SET[a] if which == 'moves' else ['knuckle_walk'] * 10)]
+    rnd.shuffle(clips)
+    n = len(clips)
+    places = deck(list(OUTSIDE), n, rnd)
+    for i, inside in zip(rnd.sample(range(n), n // 3), deck(list(INSIDE), n // 3, rnd)):
+        places[i] = inside
+    views, sun, lamp = deck(list(VIEWS), n, rnd), deck(SUN, n, rnd), deck(LAMP, n, rnd)
+    coats = {a: deck(c, n, rnd) for a, (_, c) in BODY.items()}
+    out = []
+    for i, (ape, move) in enumerate(clips):
+        yaw, up, seen = VIEWS[views[i]]
+        inside = places[i] in INSIDE
+        where, light, coat = (INSIDE if inside else OUTSIDE)[places[i]], lamp[i] if inside else sun[i], coats[ape].pop()
+        words = lambda what: f'{BODY[ape][0]} with {coat} {what} {where}. {seen}. {light}. {FRAME}{KEPT if inside or places[i].startswith("zoo") else WILD}'
+        out.append(dict(clip=f'{which[0]}{i:02d}_{ape}', ape=ape, move=move, view=views[i], place=places[i], light=light, coat=coat, yaw=round(yaw + rnd.uniform(-9, 9), 1), up=round(up + rnd.uniform(-.08, .1), 2),
+                        scene='room' if inside else rnd.choice(('hedge', 'open')), look=words(DO[move][0]), prompt=words(DO[move][1]), window=DO[move][2] or CYCLE[move][ape], cyclic=DO[move][2] is None))
     return out
 
 
 def main():
-    what, d = sys.argv[1], Path(sys.argv[2])
+    what, which, d = sys.argv[1], sys.argv[2], Path(sys.argv[3])
     d.mkdir(parents=True, exist_ok=True)
     here = Path(__file__).resolve().parent
-    if what == 'views':
-        for ape, n in zip(APES, (27, 25, 39)):
-            for v, (yaw, up, scene, _) in VIEWS.items():
-                if not (d / 'views' / v / ape / 'truth.npz').exists():
-                    subprocess.run([sys.executable, here / 'plain_ape.py', '--species', ape, '--out', d / 'views' / v, '--format', 'ltx', '--frames', str(n), f'--yaw={yaw}', '--up', str(up), '--scene', scene], check=True)
-    elif what == 'looks':
-        (d / 'plan.json').write_text(json.dumps(plan(), indent=1))
-        (d / 'looks.sh').write_text('\n'.join(['cd /root'] + [f'bash ltx.sh look {p["clip"]}{"ab"[k]} {300 + 40 * k + i} "{p["prompt"]}"' for k in range(LOOKS) for i, p in enumerate(plan())]) + '\necho ALL\n')
-    else:
-        render, paint = [], []
-        for i, p in enumerate(json.loads((d / 'plan.json').read_text())):
-            q = json.loads((d / 'pick' / f'{p["clip"]}.json').read_text())[0]
-            b = q['box']
-            down = max(0, b[3] - .985)  # our feet stay in the picture
-            n = p['clip']
-            render.append(f'python plain_ape.py --species {p["ape"]} --out l_{n} --format ltx --yaw={p["yaw"]} --up {p["up"]} --scene {p["scene"]} --start {q["start"]:.3f} --fit '
-                          f'{b[0]:.4f} {b[1] - down:.4f} {b[2]:.4f} {b[3] - down:.4f} > /dev/null; cp l_{n}/{p["ape"]}/truth.npz out/{n}.npz; python -c "import numpy as np, imageio.v3 as iio; '
-                          f'iio.imwrite(\'out/{n}_plain.mp4\', np.load(\'l_{n}/{p["ape"]}/natural.npy\'), fps=24, codec=\'libx264\', quality=10, macro_block_size=8)"; rm -r l_{n}; echo {n} plain')
-            paint.append(f'while [ ! -f out/{n}.npz ] || [ ! -s out/{n}_plain.mp4 ] || [ -d l_{n} ]; do sleep 2; done; bash ltx.sh paint {n} out/{n}_plain.mp4 {n}.png "{p["prompt"]}" --seed {i + 1}')
-        (d / 'render.sh').write_text('\n'.join(['cd /root'] + render) + '\necho RENDERED\n')
-        (d / 'paint.sh').write_text('\n'.join(['cd /root'] + paint) + '\necho ALL\n')
+    if what == 'plan':
+        P = plan(which)
+        (d / 'plan.json').write_text(json.dumps(P, indent=1))
+        (d / 'looks.sh').write_text('\n'.join(['cd /root'] + [f'bash ltx.sh look {p["clip"]}_{"ab"[k]} {700 + 60 * k + i} "{p["look"]}"' for k in range(LOOKS) for i, p in enumerate(P)]) + '\necho ALL\n')
+        for p in P:
+            print(f'{p["clip"]:12} {p["move"]:13} {p["view"]:6}{p["yaw"]:6.1f} {p["place"]:10} {p["light"][:28]:28} {p["coat"]}')
+        return
+    P = json.loads((d / 'plan.json').read_text())
+    if what == 'refs':
+        for p in P:
+            if not (d / 'ref' / p['clip'] / p['ape'] / 'truth.npz').exists():
+                subprocess.run([sys.executable, here / 'plain_ape.py', '--species', p['ape'], '--move', p['move'], '--out', d / 'ref' / p['clip'], '--format', 'ltx', '--frames', str(max(3, round(p['window'] * 24))),
+                                f'--yaw={p["yaw"]}', '--up', str(p['up']), '--scene', p['scene']], check=True)
+        return
+    render, paint = [], []
+    for i, p in enumerate(P):
+        n, q = p['clip'], json.loads((d / 'pick' / f'{p["clip"]}.json').read_text())[0]
+        b = q['box']
+        down = max(0, b[3] - .985)  # our feet stay in the picture
+        render.append(f'python plain_ape.py --species {p["ape"]} --move {p["move"]} --out l_{n} --format ltx --yaw={p["yaw"]} --up {p["up"]} --scene {p["scene"]} --start {q["start"] if p["cyclic"] else 0:.3f} --fit '
+                      f'{b[0]:.4f} {b[1] - down:.4f} {b[2]:.4f} {b[3] - down:.4f} > /dev/null; cp l_{n}/{p["ape"]}/truth.npz out/{n}.npz; python -c "import numpy as np, imageio.v3 as iio; '
+                      f'iio.imwrite(\'out/{n}_plain.mp4\', np.load(\'l_{n}/{p["ape"]}/natural.npy\'), fps=24, codec=\'libx264\', quality=10, macro_block_size=8)"; rm -r l_{n}; echo {n} plain')
+        paint.append(f'while [ ! -f out/{n}.npz ] || [ ! -s out/{n}_plain.mp4 ] || [ -d l_{n} ]; do sleep 2; done; bash ltx.sh paint {n} out/{n}_plain.mp4 {n}.png "{p["prompt"]}" --seed {i + 1}')
+    (d / 'render.sh').write_text('\n'.join(['cd /root'] + render) + '\necho RENDERED\n')
+    (d / 'paint.sh').write_text('\n'.join(['cd /root'] + paint) + '\necho ALL\n')
 
 
 if __name__ == '__main__':
