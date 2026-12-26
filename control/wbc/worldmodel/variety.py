@@ -3,6 +3,7 @@
     .venv-pose/bin/python control/wbc/worldmodel/variety.py plan SET DIR      DIR/plan.json and DIR/looks.sh: LOOKS text clips per planned clip, for ltx.sh look
     .venv-pose/bin/python control/wbc/worldmodel/variety.py refs SET DIR      DIR/ref/CLIP: the plain ape around the clip's first pose, the scorer's reference (laptop)
     .venv-pose/bin/python control/wbc/worldmodel/variety.py pick SET DIR POSE scores DIR/looks/CLIP_*.mp4 with the ape model in folder POSE; first pictures to DIR/first
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py choose SET DIR [CLIP=2 CLIP=0 ...]   after a look at DIR/sheet.png: the scorer sees joints, not species
     .venv-pose/bin/python control/wbc/worldmodel/variety.py check SET DIR POSE  the painted DIR/painted/CLIP.mp4 against our joints: DIR/check.json, and which to keep
     .venv-pose/bin/python control/wbc/worldmodel/variety.py paint SET DIR     DIR/render.sh and DIR/paint.sh from the scores in DIR/pick/CLIP.json
 
@@ -15,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-LOOKS = 2
+LOOKS, EVERY = 2, 2  # text clips per planned clip; every how many of their frames is scored
 # movement: how the first picture is described, how the whole clip is, seconds in which the first pose may lie (None = anywhere in one cycle)
 STAND = 'stands still on all fours on its knuckles'
 DO = dict(
@@ -49,8 +50,10 @@ INSIDE = dict(zoo_hall='in a large indoor zoo enclosure with a smooth concrete f
 SUN = ('Soft overcast light', 'Low golden evening sun from the side', 'Hazy early morning light', 'Bright midday sun with short shadows', 'Dull light after rain, the ground still damp', 'Cool dim light before sunset')
 LAMP = ('Soft daylight from a skylight', 'Even light from ceiling lamps', 'Low sun through a large window')
 BODY = dict(
-    chimp=('An adult chimpanzee', ('a matte black coat', 'a brownish black coat with a greying lower back', 'a thick shaggy black coat', 'a short sleek black coat and a pale face', 'a dark brown coat')),
-    bonobo=('A slender pygmy chimpanzee with a long slim trunk, narrow chest, long legs and a small head', (
+    # "chimpanzee" with a grey back or a shaggy coat comes out as a gorilla, "pygmy chimpanzee" alone sometimes with a tail (2026-12-26)
+    chimp=('A common chimpanzee with big bare round ears, a wrinkled pale brown face and a long flat upper lip', ('a black coat', 'a dark brown coat', 'a thin black coat and a dark face', 'a black coat with a brown sheen',
+           'a black coat and a few grey hairs on the chin')),
+    bonobo=('A pygmy chimpanzee, a slender great ape with a long slim trunk, narrow chest, long legs and a small round head', (
         'sleek jet black hair and a black face', 'fine black hair, tufts on the cheeks and pink lips', 'short brownish black hair and a dark face', 'long silky black hair parted on the head')),
     gorilla=('A lean, long-limbed adult gorilla with much space between belly and ground', (
         'charcoal hair with a silver-grey back and a rusty crown', 'dense black hair all over', 'dark grey-brown hair with a silver-grey back', 'black hair with a grey back and a dark brown crown')))
@@ -106,6 +109,7 @@ def find(names, pose, here):
 
 
 def pick(P, d, pose, here):
+    import cv2
     import imageio.v3 as iio
     import numpy as np
     names = []
@@ -115,9 +119,10 @@ def pick(P, d, pose, here):
         np.save(pose / f'in/ref-{p["clip"]}.npy', boxes(np.load(r / 'truth.npz')['mask']))
         names.append(f'ref-{p["clip"]}')
         for f in sorted((d / 'looks').glob(f'{p["clip"]}_?.mp4')) + sorted((d / 'looks').glob(f'{p["clip"]}[ab].mp4')):
-            (pose / 'in' / f.name).write_bytes(f.read_bytes())
+            iio.imwrite(pose / 'in' / f.name, iio.imread(f)[::EVERY], fps=12, codec='libx264', quality=9, macro_block_size=8)
             names.append(f.stem)
     find(names, pose, here)
+    sheet = []
     for k in ('pick', 'first'):
         (d / k).mkdir(exist_ok=True)
     for p in P:
@@ -125,10 +130,37 @@ def pick(P, d, pose, here):
         found = [pose / f'out/{n}.npz' for n in names if n.startswith(c)]
         j = d / f'pick/{c}.json'
         subprocess.run([sys.executable, here / 'ape_pick.py', '--plain', pose / f'out/ref-{c}.npz', '--truth', d / 'ref' / c / p['ape'] / 'truth.npz', '--json', j, '--found', *found], check=True, stdout=subprocess.DEVNULL)
-        q = json.loads(j.read_text())[0]
-        im = iio.imread(d / f'looks/{q["clip"]}.mp4')[q['frame']]
-        iio.imwrite(d / f'first/{c}.png', im[:, ::-1] if q['mirror'] else im)
-        print(f'{c:12} {p["move"]:13} {p["view"]:6} {q["score"]:5.1f} %')
+        Q = json.loads(j.read_text())
+        row = []
+        for q in Q:
+            q['frame'] *= EVERY
+            im = iio.imread(d / f'looks/{q["clip"]}.mp4')[q['frame']]
+            q['png'] = im[:, ::-1] if q['mirror'] else im
+            row.append(cv2.putText(cv2.resize(q['png'], (640, 363)).copy(), f'{q["clip"]} {p["move"]} {q["score"]:.1f}', (8, 26), 0, .7, (255, 255, 0), 2))
+        sheet.append(np.concatenate(row, 1))
+        iio.imwrite(d / f'first/{c}.png', Q[0].pop('png'))
+        [q.pop('png', None) for q in Q]
+        j.write_text(json.dumps(Q, indent=1))
+        print(f'{c:12} {p["move"]:13} {p["view"]:6} {Q[0]["score"]:5.1f} %')
+    if len(sheet) % 2:
+        sheet.append(sheet[0] * 0)
+    iio.imwrite(d / 'sheet.png', np.concatenate([np.concatenate(sheet[i:i + 2], 1) for i in range(0, len(sheet), 2)]))
+
+
+def choose(P, d, words):
+    """After looking at DIR/sheet.png: CLIP=2 takes the second candidate, CLIP=0 leaves the clip out (wrong species, a tail, a second animal)."""
+    import imageio.v3 as iio
+    want = dict(w.split('=') for w in words)
+    for c, k in want.items():
+        j = d / f'pick/{c}.json'
+        if k == '2':
+            Q = json.loads(j.read_text())[::-1]
+            j.write_text(json.dumps(Q, indent=1))
+            im = iio.imread(d / f'looks/{Q[0]["clip"]}.mp4')[Q[0]['frame']]
+            iio.imwrite(d / f'first/{c}.png', im[:, ::-1] if Q[0]['mirror'] else im)
+    (d / 'left-out.json').write_text(json.dumps([p for p in P if want.get(p['clip']) == '0'], indent=1))
+    (d / 'plan.json').write_text(json.dumps([p for p in P if want.get(p['clip']) != '0'], indent=1))
+    (d / 'go').touch()
 
 
 def check(P, d, pose, here):
@@ -175,6 +207,8 @@ def main():
                 subprocess.run([sys.executable, here / 'plain_ape.py', '--species', p['ape'], '--move', p['move'], '--out', d / 'ref' / p['clip'], '--format', 'ltx', '--frames', str(max(3, round(p['window'] * 24))),
                                 f'--yaw={p["yaw"]}', '--up', str(p['up']), '--scene', p['scene']], check=True)
         return
+    if what == 'choose':
+        return choose(P, d, sys.argv[4:])
     if what in ('pick', 'check'):
         return dict(pick=pick, check=check)[what](P, d, Path(sys.argv[4]), here)
     render, paint = [], []

@@ -1,6 +1,6 @@
 #!/bin/bash
 # variety.sh SET DIR POSE: from the text clips of a rented GPU to checked painted clips. The pod must be up and running DIR/looks.sh into /root/looks.log.
-# Copies as it goes and deletes the pod when all clips are here or the pod's time is up.
+# Stops once for a look at the species (variety.py choose). Copies as it goes and deletes the pod when all clips are here or the pod's time is up.
 set -u
 set=$1 dir=$2 pose=$3
 here=$(dirname "$0") py=.venv-pose/bin/python
@@ -29,7 +29,10 @@ late() { python3 -I -c "import json,datetime,time,sys; sys.exit(0 if time.time()
 mkdir -p "$dir/looks" "$dir/painted"
 until rr "grep -q ALL /root/looks.log"; do sleep 20; late && break; done
 rr get "/root/out/*.mp4" "$dir/looks/"
-$py "$here/variety.py" pick "$set" "$dir" "$pose" && $py "$here/variety.py" paint "$set" "$dir" || { echo "PICK FAILED, POD STILL UP"; exit 1; }
+$py "$here/variety.py" pick "$set" "$dir" "$pose" || { echo "PICK FAILED, POD STILL UP"; exit 1; }
+echo "LOOK AT $dir/sheet.png, then variety.py choose"
+until [ -f "$dir/go" ]; do sleep 5; late && { echo "nobody chose"; break; }; done
+$py "$here/variety.py" paint "$set" "$dir" || exit 1
 rr "rm -f /root/out/*"
 rr put "$dir"/first/*.png "$dir/render.sh" "$dir/paint.sh" "$here/plain_ape.py" "$here/moves.py" /root/
 rr bg "bash render.sh > render.log 2>&1 & bash paint.sh > paint.log 2>&1; wait" all.log
