@@ -260,3 +260,28 @@ light saddle like a silverback's. Bodies are now to be built plain from each spe
 
 **Next (owner, 2026-12-26):** only the knuckle walk, for three primates (the knuckle-walkers: chimpanzee, bonobo, gorilla), until it looks
 real. More movements, scenery and coats follow after that.
+
+### Plain chimpanzee, bonobo and gorilla with their own knuckle walk (`plain_ape.py`, 2026-12-26)
+
+**Body.** Smooth rounded cones around the skeleton. Segment lengths and widths: chimp and bonobo from Druelle 2018 (Table 2, widths read off
+Fig. 2, about 3 mm); gorilla bones from bioRxiv 497636 (n = 22) scaled 7 % up to a male, limb thickness from Zihlman 2011 (segment masses at density
+1). Shoulder-to-hip distance is read off CT skeletons (Visible Ape Project), one animal each, roughly. Assumed: head and neck shape, gorilla trunk width, coat 1.5 cm.
+
+**Walk.** Knuckles and feet are planted and the rest is solved, then fitted to joint angles at touchdown, a third of the stride and liftoff:
+chimp and gorilla from Ito 2026 (PMC13781622; the chimp curves are Pontzer 2014), bonobo legs from D'Aout 2001. Footfall timing: gorilla from Ito 2025
+(PMC12575676); chimp and bonobo within published ranges. Degrees, walk / measured:
+
+| | thigh | knee | upper arm | elbow |
+|---|---|---|---|---|
+| chimp | 28 12 5 / 31 15 13 | 13 43 60 / 14 29 63 | -2 -16 -28 / -3 -19 -26 | 30 26 21 / 31 24 23 |
+| bonobo | 56 29 8 / 45 27 7 | 53 78 81 / 55 74 88 | 6 -15 -29 / none, chimp's used | 25 27 15 / none, chimp's used |
+| gorilla | 25 1 -15 / 32 5 -15 | 15 32 38 / 13 27 38 | 20 2 -19 / 23 2 -20 | 8 5 10 / 8 0 4 |
+
+Largest gaps: chimp knee 14 degrees at a third of the stride, bonobo thigh 11 at touchdown. Trunk sway, roll, yaw and bob, and the swing paths, are assumed: no
+source gives them. The chimp's trunk is flatter (7 degrees) than measured (about 14).
+Planted hands and feet move under 0.4 mm between frames; hand and foot of one side stay 8-14 cm apart.
+
+"Gorilla+motions" is listed as CC BY in Objaverse but now as CC BY-NC on Sketchfab, so it is no longer used.
+
+**Second painter:** LTX-2.5 with the Layout-To-Render add-on takes a plain grey 3D animation, 24 fps, 960x544 then 1920x1088, 8k+1 frames, and a realistic first
+picture. Free for a private hobby; a model trained on its output counts as a derivative under its licence. Needs the owner's acceptance of both model pages.
