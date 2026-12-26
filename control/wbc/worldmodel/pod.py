@@ -4,7 +4,8 @@
     python3 -I control/wbc/worldmodel/pod.py run --script repaint.py --data DIR | log | wait --out DIR | fetch --out DIR | delete | status
 
 The pod is deleted by RunPod at its expiry (terminateAfter) and, independently, by a timer inside it; delete ends it
-earlier. wait copies each result as it appears and deletes the pod when the job ends or its time is nearly up. No credential of ours goes onto it. State: .bookkeeping/worldmodel-runpod/pod.json.
+earlier. wait copies each result as it appears and deletes the pod when the job ends or its time is nearly up. No credential of ours goes onto it, except the
+read-only Hugging Face token when --hf-secret names it. State: .bookkeeping/worldmodel-runpod/pod.json.
 """
 import argparse
 import datetime
@@ -65,7 +66,8 @@ def create(a):
     d = api('mutation($i:PodFindAndDeployOnDemandInput){podFindAndDeployOnDemand(input:$i){id costPerHr machine{gpuDisplayName}}}', dict(i=dict(
         cloudType='SECURE', gpuCount=1, gpuTypeId=a.gpu, name='ape0-worldmodel', imageName=IMAGE, containerDiskInGb=250,
         volumeInGb=0, ports='22/tcp', startSsh=True, dockerArgs=inner, terminateAfter=end.strftime('%Y-%m-%dT%H:%M:%S.000Z'),
-        env=[dict(key='PUBLIC_KEY', value=KEY.with_suffix('.pub').read_text().strip())])))['podFindAndDeployOnDemand']
+        env=[dict(key='PUBLIC_KEY', value=KEY.with_suffix('.pub').read_text().strip())]
+        + ([dict(key='HF_TOKEN', value='{{ RUNPOD_SECRET_%s }}' % a.hf_secret)] if a.hf_secret else []))))['podFindAndDeployOnDemand']
     STATE.parent.mkdir(parents=True, exist_ok=True)
     rec = dict(id=d['id'], gpu=d['machine']['gpuDisplayName'], usd_per_h=d['costPerHr'], created=time.time(), expires_utc=end.isoformat(), max_usd=a.max_usd)
     STATE.write_text(json.dumps(rec, indent=1))
@@ -129,9 +131,18 @@ def delete():
     print('deleted, about $', p['usd'])
 
 
+def access(repos):
+    """Whether the pod's Hugging Face token opens these gated models: 200 or 302 = yes, 401 = bad token, 403 = terms not accepted."""
+    for repo in repos:
+        ssh("T=$(tr '\\0' '\\n' < /proc/1/environ | sed -n 's/^HF_TOKEN=//p'); [ -n \"$T\" ] || echo no token; "
+            f"printf 'header = \"authorization: Bearer %s\"\\n' \"$T\" | curl -s -o /dev/null -w '{repo} %{{http_code}}\\n' -K - https://huggingface.co/{repo}/resolve/main/README.md")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('action', choices=('create', 'run', 'log', 'wait', 'fetch', 'delete', 'status'))
+    ap.add_argument('action', choices=('create', 'run', 'log', 'wait', 'fetch', 'access', 'delete', 'status'))
+    ap.add_argument('repos', nargs='*', help='access: gated Hugging Face models')
+    ap.add_argument('--hf-secret', help='name of a RunPod secret holding a read-only Hugging Face token')
     ap.add_argument('--gpu')
     ap.add_argument('--hours', type=float)
     ap.add_argument('--max-usd', type=float)
@@ -149,6 +160,8 @@ def main():
     elif a.action == 'fetch':
         if not fetch(a.out):
             raise SystemExit('Copy failed')
+    elif a.action == 'access':
+        access(a.repos)
     elif a.action == 'wait':
         wait(a.out)
     elif a.action == 'status':

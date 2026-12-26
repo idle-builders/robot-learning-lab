@@ -285,3 +285,32 @@ Planted hands and feet move under 0.4 mm between frames; hand and foot of one si
 
 **Second painter:** LTX-2.5 with the Layout-To-Render add-on takes a plain grey 3D animation, 24 fps, 960x544 then 1920x1088, 8k+1 frames, and a realistic first
 picture. Free for a private hobby; a model trained on its output counts as a derivative under its licence. Needs the owner's acceptance of both model pages.
+
+### Cosmos-like realism reached with LTX-2.5 (2026-12-26, owner's goal; one chimp, one knuckle walk)
+
+**Recipe.** `plain_ape.py --format ltx --fit BOX` renders the plain chimp in rough true colours, with ground marks and a hedge fixed in the world and
+the ape placed where the first frame's ape stands. `ltx.sh paint` (LTX-2.5 distilled + Layout-To-Render) takes that video and one realistic first
+frame, here a mirrored frame of our Flow clip `knuckle-walk-bounce-b`. 97 frames, 24 fps, 1920x1088, 85 s per clip on an RTX PRO 6000 ($2.69/h, about 6 cents).
+Best clip: seed 2. Prompt: "Real wildlife documentary footage, razor sharp, 600 mm telephoto lens following the animal, seen from the side. An adult chimpanzee with a coarse matte black coat, every strand visible, walks on its knuckles from right to left across a grass clearing, looking straight ahead. Bushes and pale tree trunks behind are softly out of focus. Soft hazy daylight, muted true-to-life colours."
+
+| | detail | saturation | contrast | joints, RTMPose median % |
+|---|---|---|---|---|
+| Cosmos 3 Super (benchmark) | 103 | 78 | 46 | - |
+| LTX, Flow photo first, seed 2 | 21 | 87 | 49 | 5.3 |
+| LTX, first frame by Wan | 32 | 114 | 58 | 5.2 |
+| the plain 3D ape itself | - | - | - | 2.8 |
+
+Detail is the variance of the Laplacian at 1280x720. Realism itself was judged by eye (agent; owner's verdict open).
+
+What mattered, in order:
+1. **The first frame sets the look of the whole clip.** Blurred gives soft, over-sharpened gives painted, a photograph gives a photograph.
+2. **World-fixed marks and hedge.** On a flat green screen the chimp walked on a treadmill.
+3. **Colours help, against the agent's expectation (owner's green-screen idea).** With Wan the coloured parts gave the right face and closer joints (5.8 against
+   8.4 % with depth). With LTX, true colours gave cleaner hands than grey.
+4. LTX corrects a first frame that does not match: it turned a head that looked at the camera and changed a young chimp's proportions to ours. The first
+   frames of such a clip therefore do not match the joints (overlap 0.39 at the worst) and must be cut from training data.
+5. Wan adds a pale rump patch by itself, even with a round rump, a dark reference and a negative prompt. It is not the 3D shape, as thought before.
+6. Wan stills: one frame alone comes out like an illustration; five frames of a frozen pose are sharp but look over-processed.
+
+Open: fine detail is still a fifth of Cosmos's; the right elbow is 11 % off against 2 % on the plain ape; the look comes from a Flow picture, so a varied set needs varied first frames.
+Rentals: $1.54, $1.47, $2.24 and $3.60 for the repaint rounds of this day, after $4.38 for the first.

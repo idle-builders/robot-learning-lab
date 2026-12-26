@@ -5,7 +5,9 @@
 The body is a smooth union of rounded cones around the skeleton, so it has no skin, seams or lumps for the painter to copy.
 The walk is solved, not copied: feet and knuckles stay where they land, the trunk moves on at constant speed, and the free
 numbers (hip height, trunk pitch, stride, reach, heel rise, hand tilt, shoulder travel) are fitted to published joint angles. Sources and what is
-assumed: docs/research/chimp-motion-capture.md. Writes DIR/SPECIES/{depth.npy,truth.npz,scene.json,photo.npy} like ape_scene.py.
+assumed: docs/research/chimp-motion-capture.md. Writes DIR/SPECIES/{depth.npy,truth.npz,scene.json,photo.npy} like ape_scene.py, and the
+same walk as a film layout for painters that take pictures, not depth: clay.npy (grey), key.npy (green screen, one colour per body
+part) and natural.npy (rough true colours). Marks on the ground and a hedge stand still in the world, so the forward movement shows.
 """
 import argparse
 import json
@@ -16,7 +18,8 @@ import numpy as np
 import torch
 from scipy.optimize import least_squares
 
-FPS, N, W, H = 16, 81, 832, 480
+CX, CY = .5, .5  # where the camera's axis meets the picture, as shares of its size
+FPS, N, W, H = 16, 81, 832, 480  # Wan; LTX takes 24, 97, 960, 544 (--format ltx)
 JOINTS = 'neck head l_shoulder l_elbow l_wrist l_hand r_shoulder r_elbow r_wrist r_hand l_hip l_knee l_ankle l_toe r_hip r_knee r_ankle r_toe'.split()
 # metres; r = radii along each part including about 1.5 cm of coat; angles in degrees, 0 = segment vertical, + = lower end forward,
 # at touchdown, a third of the stride and liftoff
@@ -168,9 +171,9 @@ def body(s, J, extra, B, mid, top):
     r, tr = s['r'], s['trunk']
     Y = B @ [0, 1, 0]
 
-    def cone(a, b, ra, rb, lat=Y, wide=1., group=None):
+    def cone(a, b, ra, rb, lat=Y, wide=1., group=None, part='trunk'):
         w = wide if isinstance(wide, tuple) else (wide, wide)
-        P.append((np.asarray(a, float), np.asarray(b, float), ra, rb, np.asarray(lat, float), w[0], w[1], group or f'part{len(P)}'))
+        P.append((np.asarray(a, float), np.asarray(b, float), ra, rb, np.asarray(lat, float), w[0], w[1], group or f'part{len(P)}', part))
     at = lambda x, z: mid + B @ [x * tr, 0, z * tr]
     w = lambda k: r[k][0] / r[k][1]
     rump, waist, ribs, top_ = r['pelvis'][1], r['belly'][1], r['chest'][1], r['chest'][1] * .84
@@ -182,40 +185,88 @@ def body(s, J, extra, B, mid, top):
     hs, F = s['head']['size'], rot('z', math.atan2(*(head - neck)[[1, 0]]) * .5)
     at = lambda x, y, z: head + F @ (np.array([x, y, z]) * hs)
     fy = F @ [0, 1, 0]
-    cone(at(-.035, 0, .015), at(.03, 0, .02), .080 * hs, .074 * hs, fy, .98)
-    cone(at(.075, 0, .022), at(.078, 0, .022), .030 * hs, .030 * hs, fy, 1.75)  # brow
-    cone(at(.055, 0, -.03), at(.105, 0, -.055), .056 * hs, .040 * hs, fy, 1.12)  # muzzle
+    cone(at(-.035, 0, .015), at(.03, 0, .02), .080 * hs, .074 * hs, fy, .98, part='head')
+    cone(at(.075, 0, .022), at(.078, 0, .022), .030 * hs, .030 * hs, fy, 1.75, part='face')  # brow
+    cone(at(.055, 0, -.03), at(.105, 0, -.055), .056 * hs, .040 * hs, fy, 1.12, part='face')  # muzzle
     if s['head']['crest']:
-        cone(at(-.05, 0, .075), at(-.01, 0, .085), .045 * hs, .040 * hs, fy, .9)
+        cone(at(-.05, 0, .075), at(-.01, 0, .085), .045 * hs, .040 * hs, fy, .9, part='head')
         cone(top + B @ [-.10 * tr, 0, .16 * tr], at(-.07, 0, .045), r['neck'] * .8, .060 * hs)
     e = s['head']['ear']
     for sg in (1, -1):
-        c = at(-.005, sg * .083, .012)
-        cone(c, c + [0, 0, .016 * e], .024 * e, .026 * e, F @ [.35, sg, 0] / np.hypot(1, .35), .42)
+        c = at(-.012, sg * .086, .008)
+        cone(c, c + [0, 0, .014 * e], .017 * e, .019 * e, F @ [.35, sg, 0] / np.hypot(1, .35), .42, part='face')
     for side, sg in (('l', 1), ('r', -1)):
         j = lambda n: J[f'{side}_{n}']
         cone(top + B @ [-.10 * tr, sg * .25 * s['shoulders'], 0], j('shoulder'), r['chest'][1] * .62, r['arm'][0] * 1.02)
-        cone(j('shoulder'), j('elbow'), r['arm'][0], r['arm'][1], group=side + 'arm')
+        cone(j('shoulder'), j('elbow'), r['arm'][0], r['arm'][1], group=side + 'arm', part=side + 'arm')
         m = j('elbow') + .3 * (j('wrist') - j('elbow'))
-        cone(j('elbow'), m, r['arm'][1], r['fore'][0], group=side + 'arm')
-        cone(m, j('wrist'), r['fore'][0], r['fore'][1], group=side + 'arm')
+        cone(j('elbow'), m, r['arm'][1], r['fore'][0], group=side + 'arm', part=side + 'arm')
+        cone(m, j('wrist'), r['fore'][0], r['fore'][1], group=side + 'arm', part=side + 'arm')
         hl = s['hand']
         kn = j('hand')
-        cone(j('wrist'), j('wrist') + .62 * (kn - j('wrist')), r['fore'][1] * .92, .135 * hl, [0, 1, 0], 1.25)
-        cone(kn + [-.10 * hl, 0, .125 * hl], kn + [.07 * hl, 0, .125 * hl], .125 * hl, .105 * hl, [0, 1, 0], 1.45)  # fist
+        cone(j('wrist'), j('wrist') + .62 * (kn - j('wrist')), r['fore'][1] * .92, .135 * hl, [0, 1, 0], 1.25, part=side + 'hand')
+        cone(kn + [-.10 * hl, 0, .125 * hl], kn + [.07 * hl, 0, .125 * hl], .125 * hl, .105 * hl, [0, 1, 0], 1.45, part=side + 'hand')  # fist
         cone(mid + B @ [.02 * tr, sg * .3 * s['hips'], -.02 * tr], j('hip'), r['pelvis'][1] * .8, r['thigh'][0] * 1.05)
-        cone(j('hip'), j('knee'), r['thigh'][0] * 1.05, r['thigh'][1], group=side + 'leg')
+        cone(j('hip'), j('knee'), r['thigh'][0] * 1.05, r['thigh'][1], group=side + 'leg', part=side + 'leg')
         m = j('knee') + .3 * (j('ankle') - j('knee'))
-        cone(j('knee'), m, r['thigh'][1], r['shank'][0], group=side + 'leg')
-        cone(m, j('ankle'), r['shank'][0], r['shank'][1], group=side + 'leg')
+        cone(j('knee'), m, r['thigh'][1], r['shank'][0], group=side + 'leg', part=side + 'leg')
+        cone(m, j('ankle'), r['shank'][0], r['shank'][1], group=side + 'leg', part=side + 'leg')
         fl, ball, hl_ = s['foot'], j('toe'), extra[side]['heel']
         back = rot('y', hl_)  # heel up turns the foot about the ball
         at_ = lambda x, y, z: ball + back @ (np.array([x, sg * y, z]) * fl)
-        cone(at_(-.62, 0, .13), j('ankle'), .125 * fl, r['shank'][1] * .95)
-        cone(at_(-.60, 0, .125), at_(0, 0, .095), .12 * fl, .095 * fl, [0, 1, 0], 1.45)
-        cone(ball + [0, 0, .09 * fl], ball + np.array([.26, .03 * sg, .06]) * fl, .09 * fl, .055 * fl, [0, 1, 0], 1.7)  # toes stay flat
-        cone(at_(-.22, -.08, .09), ball + np.array([.04, -.25 * sg, .06]) * fl, .075 * fl, .055 * fl, [0, 1, 0], 1.1)  # big toe
+        cone(at_(-.62, 0, .13), j('ankle'), .125 * fl, r['shank'][1] * .95, part=side + 'leg')
+        cone(at_(-.60, 0, .125), at_(0, 0, .095), .12 * fl, .095 * fl, [0, 1, 0], 1.45, part=side + 'foot')
+        cone(ball + [0, 0, .09 * fl], ball + np.array([.26, .03 * sg, .06]) * fl, .09 * fl, .055 * fl, [0, 1, 0], 1.7, part=side + 'foot')  # toes stay flat
+        cone(at_(-.22, -.08, .09), ball + np.array([.04, -.25 * sg, .06]) * fl, .075 * fl, .055 * fl, [0, 1, 0], 1.1, part=side + 'foot')  # big toe
     return P
+
+
+PARTS = 'trunk head larm rarm lhand rhand lleg rleg lfoot rfoot face'.split()
+KEY = dict(trunk=(60, 90, 230), head=(240, 220, 60), larm=(230, 50, 50), rarm=(130, 20, 20), lhand=(240, 60, 220), rhand=(120, 20, 110), lleg=(240, 130, 30),
+           rleg=(130, 60, 10), lfoot=(60, 220, 230), rfoot=(20, 110, 120), face=(250, 170, 130))
+COAT, SKIN = (44, 40, 38), (104, 80, 68)
+NATURAL = {k: SKIN if k in ('lhand', 'rhand', 'lfoot', 'rfoot', 'face') else COAT for k in PARTS}
+
+
+def noise(x, y, seed):
+    """Smooth random field in the world, 0-1."""
+    g = np.random.default_rng(seed).random((64, 64))
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, v = x - i, y - j
+    u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+    at = lambda a, b: g[a % 64, b % 64]
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v
+
+
+def layout(eye, ray, near, ape, part, shade, unit, J):
+    """The frame as a rough film layout in three colourings; ground marks, hedge and trunks are fixed in the world."""
+    ground = np.where(ray[..., 2] < -1e-6, -eye[2] / np.minimum(ray[..., 2], -1e-6), np.inf)
+    wall = -7 * unit * np.sign(eye[1])  # the hedge stands on the far side
+    t = np.where(np.abs(ray[..., 1]) > 1e-6, (wall - eye[1]) / np.where(np.abs(ray[..., 1]) > 1e-6, ray[..., 1], 1), np.inf)
+    t = np.where(t > 0, t, np.inf)
+    back = t < ground
+    X = eye + ray * np.where(np.isfinite(np.minimum(t, ground)), np.minimum(t, ground), 0)[..., None]
+    x, y, z = X[..., 0] / unit, X[..., 1] / unit, X[..., 2] / unit
+    hedge = back & (z < 1.5 + 1.3 * noise(x * .8, x * 0, 1) + .35 * noise(x * 4, z * 0, 2))
+    trunk = back & (noise(x * .9 + 20, x * 0, 3) > .80)
+    marks = .55 * noise(x * 5, y * 5, 4) + .45 * noise(x * 16, y * 16, 5)  # tufts and leaves
+    leaf = .5 * noise(x * 3, z * 3, 6) + .5 * noise(x * 9, z * 9, 7)
+    dark = np.zeros(x.shape)  # soft shadow: tight under planted hands and feet, wide and faint under the body
+    for j, w, a in [(i, .10, .55) for i, n in enumerate(JOINTS) if n[2:] in ('hand', 'toe', 'ankle')] + [(i, .30, .22) for i, n in enumerate(JOINTS) if n[2:] in ('hip', 'shoulder')]:
+        d2 = ((X[..., :2] - J[j][:2])**2).sum(-1) / (w * unit)**2
+        dark = 1 - (1 - dark) * (1 - a * np.exp(-d2) * (np.exp(-J[j][2] / (.12 * unit)) if w < .2 else 1))
+    out = []
+    for g0, g1, h0, h1, tr, sky, cols in (((120,) * 3, (175,) * 3, (75,) * 3, (125,) * 3, (105,) * 3, (205,) * 3, None),
+                                          ((0, 130, 48), (0, 190, 72), (0, 95, 36), (0, 140, 52), (0, 80, 30), (0, 215, 90), KEY),
+                                          ((92, 98, 58), (140, 146, 92), (48, 60, 36), (92, 108, 66), (98, 88, 74), (190, 196, 186), NATURAL)):
+        g0, g1, h0, h1 = (np.array(c, float) for c in (g0, g1, h0, h1))
+        im = (g0 + (g1 - g0) * marks[..., None]) * (1 - dark)[..., None]
+        im = np.where(back[..., None], np.array(sky, float), im)
+        im = np.where(hedge[..., None], h0 + (h1 - h0) * leaf[..., None], im)
+        im = np.where(trunk[..., None], np.array(tr, float), im)
+        body = np.array([cols[k] if cols else (150, 150, 150) for k in PARTS], float)[part] * (.45 + .8 * shade)[..., None]
+        out.append(np.where(ape[..., None], body, im).clip(0, 255).astype(np.uint8))
+    return out
 
 
 class Shape:
@@ -232,8 +283,9 @@ class Shape:
         names = [p[7] for p in P]
         self.groups = [torch.tensor([i for i, n in enumerate(names) if n == g], device=dev) for g in dict.fromkeys(names)]
         self.k = blend
+        self.part = torch.tensor([PARTS.index(p[8]) for p in P], device=dev)
 
-    def __call__(self, p):
+    def cones(self, p):
         v = p[:, None] - self.a
         x = (v * self.ax).sum(-1)
         h = (x / self.L).clamp(0, 1)
@@ -241,7 +293,13 @@ class Shape:
         y, z = (v * self.lat).sum(-1) / w, (v * self.dep).sum(-1)
         # ends are squeezed with the cross-section, so wide parts stay rounded
         d = torch.sqrt((x - h * self.L)**2 + y * y + z * z) - (self.ra + (self.rb - self.ra) * h)
-        d = d * w.clamp(max=1.)
+        return d * w.clamp(max=1.)
+
+    def label(self, p):
+        return self.part[(self.cones(p) + .012 * (self.part >= PARTS.index('lleg')) - .006 * (self.part == 0)).argmin(1)]
+
+    def __call__(self, p):
+        d = self.cones(p)
         d = torch.stack([d[:, g].amin(1) for g in self.groups], 1)
         return -self.k * torch.logsumexp(-d / self.k, 1)
 
@@ -250,7 +308,7 @@ def render(shape, cam, rows, f, near, far, dev):
     """Sphere-traced distance along the view axis (inf where nothing is hit) and the surface normal."""
     c, Rm = cam
     yy, xx = np.mgrid[0:H, 0:W]
-    d = np.stack([(xx + .5 - W / 2) / f, -(yy + .5 - H / 2) / f, -np.ones_like(xx, float)], -1).reshape(-1, 3)
+    d = np.stack([(xx + .5 - W * CX) / f, -(yy + .5 - H * CY) / f, -np.ones_like(xx, float)], -1).reshape(-1, 3)
     x0, x1, y0, y1 = rows
     keep = ((xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)).ravel()
     D = torch.tensor(d[keep] @ Rm.T, dtype=torch.float32, device=dev)
@@ -269,11 +327,12 @@ def render(shape, cam, rows, f, near, far, dev):
         g.append(shape(p + q) - shape(p - q))
     g = torch.stack(g, 1)
     g = g / g.norm(dim=1, keepdim=True).clamp(min=1e-9)
-    z, nor = np.full(H * W, np.inf), np.zeros((H * W, 3))
+    lab = shape.label(p).cpu().numpy()
+    z, nor, part = np.full(H * W, np.inf), np.zeros((H * W, 3)), np.zeros(H * W, int)
     hit, t, g = hit.cpu().numpy(), t.cpu().numpy(), g.cpu().numpy()
     idx = np.flatnonzero(keep)[hit]
-    z[idx], nor[idx] = t[hit], g[hit]
-    return z.reshape(H, W), nor.reshape(H, W, 3)
+    z[idx], nor[idx], part[idx] = t[hit], g[hit], lab[hit]
+    return z.reshape(H, W), nor.reshape(H, W, 3), part.reshape(H, W)
 
 
 def camera(eye, look):
@@ -285,7 +344,20 @@ def camera(eye, look):
 
 def project(cam, p, f):
     q = (np.asarray(p) - cam[0]) @ cam[1]
-    return np.stack([W / 2 + f * q[..., 0] / -q[..., 2], H / 2 - f * q[..., 1] / -q[..., 2]], -1), -q[..., 2]
+    return np.stack([W * CX + f * q[..., 0] / -q[..., 2], H * CY - f * q[..., 1] / -q[..., 2]], -1), -q[..., 2]
+
+
+def frame_box(s, q, t, view, size, f, dev):
+    """Pixel box of the ape at time t for a camera without shift."""
+    sk = skeleton(s, q, t)
+    shape = Shape(body(s, *sk), .021 * size, dev)
+    look = np.array([s['speed'] * t + .30 * s['trunk'] + .1, 0, .52 * size])
+    w = R(-view[0])
+    cam = camera(look + np.array([math.cos(w), math.sin(w), 0]) * 3.4 * size + [0, 0, view[1] * size], look)
+    _, z = project(cam, np.array([sk[0][j] for j in JOINTS]), f)
+    D, *_ = render(shape, cam, (0, W, 0, H), f, z.min() - .6 * size, z.max() + .6 * size, dev)
+    y, x = np.where(np.isfinite(D))
+    return x.min(), y.min(), x.max(), y.max()
 
 
 def main():
@@ -293,20 +365,32 @@ def main():
     ap.add_argument('--species', nargs='+', choices=sorted(SPECIES), default=sorted(SPECIES))
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--yaw', type=float, default=20, help='camera turn from a pure side view, degrees, towards the front')
+    ap.add_argument('--fit', type=float, nargs=4, metavar=('X0', 'Y0', 'X1', 'Y1'), help='place the ape of the first frame in this box, as shares of\n                    the picture (to match a photograph used as first frame)')
+    ap.add_argument('--start', type=float, default=0., help='seconds into the walk at which the clip begins')
+    ap.add_argument('--format', choices=('wan', 'ltx'), default='wan')
     ap.add_argument('--check', action='store_true', help='one pose from side, front, back and above instead of the video')
     a = ap.parse_args()
-    dev = 'mps' if torch.backends.mps.is_available() else 'cpu'
-    f = W * 50 / 36
+    global FPS, N, W, H, CX, CY
+    if a.format == 'ltx':
+        FPS, N, W, H = 24, 97, 960, 544
+    dev = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
     for name in a.species:
         s = SPECIES[name]
         q, report = fit(s)
+        CX, CY, f = .5, .5, W * 50 / 36
         print(name, json.dumps(report), flush=True)
         out = a.out / name
         out.mkdir(parents=True, exist_ok=True)
         size = q[0] + s['trunk'] * math.sin(q[1]) + .25  # about the height of the walking animal
         views = [(-90 + x, .35) for x in (0, 90, -90)] + [(-90, 3.)] if a.check else [(-90 + a.yaw, .35)]
-        times = [0.] if a.check else np.arange(N) / FPS
-        depth, mask, photo, J3, J2, vis = [], [], [], [], [], []
+        times = [a.start] if a.check else a.start + np.arange(N) / FPS
+        depth, mask, photo, J3, J2, vis, looks = [], [], [], [], [], [], []
+        if a.fit:  # one small trial frame gives the ape's box; zoom and shift the picture so that it lands in the wanted one
+            size_, k = frame_box(s, q, times[0], views[0], size, f, dev), a.fit
+            zoom = (k[2] - k[0]) * W / (size_[2] - size_[0])
+            CX = k[0] - ((size_[0] / W - .5) * zoom)
+            CY = k[3] - ((size_[3] / H - .5) * zoom)
+            f *= zoom
         for t in times:
             # the ape faces +x and is seen from its left, so it walks to the left of the picture
             sk = skeleton(s, q, t)
@@ -320,9 +404,9 @@ def main():
                 px, z = project(cam, J, f)
                 m = .30 * size * f / z.min()
                 rows = (px[:, 0].min() - m, px[:, 0].max() + m, px[:, 1].min() - m, px[:, 1].max() + m)
-                D, nor = render(shape, cam, rows, f, z.min() - .6 * size, z.max() + .6 * size, dev)
+                D, nor, part = render(shape, cam, rows, f, z.min() - .6 * size, z.max() + .6 * size, dev)
                 yy, xx = np.mgrid[0:H, 0:W]
-                ray = np.stack([(xx + .5 - W / 2) / f, -(yy + .5 - H / 2) / f, -np.ones_like(xx, float)], -1) @ cam[1].T
+                ray = np.stack([(xx + .5 - W * CX) / f, -(yy + .5 - H * CY) / f, -np.ones_like(xx, float)], -1) @ cam[1].T
                 g = np.where(ray[..., 2] < -1e-6, -eye[2] / np.minimum(ray[..., 2], -1e-6), np.inf)
                 ape = D < g + .02 * size
                 near = np.where(ape, D, g)
@@ -330,6 +414,7 @@ def main():
                 mask.append(ape)
                 light = np.array([.3, .5, .8]) / np.linalg.norm([.3, .5, .8])
                 shade = .35 + .6 * np.clip(nor @ light, 0, 1)
+                looks.append(layout(eye, ray, near, ape, part, shade, size, J))
                 X = eye + ray * np.where(np.isfinite(g), g, 0)[..., None]
                 tile = ((np.floor(X[..., 0] / .25) + np.floor(X[..., 1] / .25)) % 2) * .08 + .62
                 img = np.where(ape, shade, np.where(np.isfinite(g), tile, .9))
@@ -342,9 +427,12 @@ def main():
         photo = np.array(photo)
         if a.check:
             np.save(out / 'views.npy', photo)
+            np.save(out / 'looks.npy', np.array(looks[0]))
             continue
         depth = np.array(depth)
         np.save(out / 'photo.npy', photo)
+        for n, v in zip(('clay', 'key', 'natural'), zip(*looks)):
+            np.save(out / f'{n}.npy', np.array(v))
         np.save(out / 'depth.npy', (depth / depth.max() * 255).round().astype(np.uint8))
         np.savez_compressed(out / 'truth.npz', joints=JOINTS, xyz=np.array(J3), px=np.array(J2), visible=np.array(vis), mask=np.array(mask), fps=FPS)
         (out / 'scene.json').write_text(json.dumps(dict(species=name, **report), indent=1))
