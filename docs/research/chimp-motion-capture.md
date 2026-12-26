@@ -355,5 +355,27 @@ males are 6.4 cm apart**. Trunk bob, sway, roll and yaw now come from the data t
 bends 31 degrees under load against 9-15, and the trunk rises 11 degrees against 13-16. Hand and foot track width stay assumed: the beam forced the animals to walk narrow.
 
 So the painter's longer-trunked gorilla was right and our CT reading was wrong. **The chimp and bonobo trunks were read off CT the same way (0.89 and 0.87) and
-are not corrected.** Their swing also folds too much: chimp knee 88 and elbow 71 degrees at most, against 71 and 35 in the published curves.
+are not corrected.** Their swing also folds too much: chimp knee 88 and elbow 71 degrees at most, against 71 and 35 in the published curves. (Both corrected the same day, below.)
+
+### Chimp and bonobo corrected, and all three checked with an ape-trained pose model (2026-12-26)
+
+**Bodies.** Trunk, acromion to greater trochanter: chimp 557 mm for a leg of 564 (Schoonaert 2007, Druelle 2018), joint centres 1.04 legs in Sellers' CT-based model, so 0.575 m
+(was 0.50); bonobo 595 mm for 542, so 0.595 m (was 0.47). Swing lowered: chimp knee 72 degrees at most (published 71), elbow 47 (published 35). Bonobo knee 102, elbow 40.
+Trunk movement of both is borrowed from the walking gorillas. Repaint: $0.65.
+
+**Pose model.** OpenApePose HRNet-W48 (72 000 photos of six ape species), run only through `ape_pose.sh`, which locks it in. Tested first on the plain apes, whose joints are
+known: elbows and knees 3.5-5.6 % of the shoulder-to-hip distance off, hips 7-8; wrists and ankles 13-17, mostly because it marks hands and feet a little lower. It reads the silverback,
+which the human-trained finder could not. It mixes up left and right.
+
+Painted against plain, so that the finder's own error drops out (two seeds, % of shoulder-to-hip distance, up is +):
+
+| | shoulder | hip | elbow | knee | wrist | ankle |
+|---|---|---|---|---|---|---|
+| chimp | 0, -2 | -5, +3 | -3, 0 | -5, -2 | -8, -7 | -7, -6 |
+| bonobo | **+17, +14** | **+14, +14** | +4, +4 | +2, +2 | -1, -1 | -3, -3 |
+| gorilla | **-16, -12** | -6, -7 | -4, -9 | -9, -9 | -5, -4 | -4, -4 |
+
+So the painter keeps part of the trunk of the first picture (owner saw it in the overlay). The chimp's picture has nearly our body and the clip follows our joints;
+the bonobo's trunk is painted too high and the gorilla's shoulders too low. **Only the chimp clips are fit to carry our joints as labels.** Outline overlap alone had hidden this.
+Next: first pictures that already have our proportions, for example the picture bent so that its joints, as this model finds them, lie on ours.
 
