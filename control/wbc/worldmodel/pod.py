@@ -1,10 +1,10 @@
 """One bounded RunPod GPU for a world-model test: rent, run, fetch, delete. The owner approves each rental and its cap.
 
     python3 -I control/wbc/worldmodel/pod.py create --gpu "NVIDIA B200" --hours 2 --max-usd 18
-    python3 -I control/wbc/worldmodel/pod.py run --script repaint.py --data DIR | log | fetch --out DIR | delete | status
+    python3 -I control/wbc/worldmodel/pod.py run --script repaint.py --data DIR | log | wait --out DIR | fetch --out DIR | delete | status
 
 The pod is deleted by RunPod at its expiry (terminateAfter) and, independently, by a timer inside it; delete ends it
-earlier. No credential of ours goes onto it. State: .bookkeeping/worldmodel-runpod/pod.json.
+earlier. wait copies each result as it appears and deletes the pod when the job ends or its time is nearly up. No credential of ours goes onto it. State: .bookkeeping/worldmodel-runpod/pod.json.
 """
 import argparse
 import datetime
@@ -98,9 +98,40 @@ def run(a):
     print('started, budget', int(left), 's')
 
 
+def fetch(out):
+    p = pod()
+    out.mkdir(parents=True, exist_ok=True)
+    return subprocess.run(['scp', '-q', '-r', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
+                           f"root@{p['ip']}:/root/job/out", f"root@{p['ip']}:/root/job/log.txt", str(out)]).returncode == 0
+
+
+def wait(out):
+    end = datetime.datetime.fromisoformat(pod()['expires_utc']).timestamp() - 240
+    while True:
+        ended = ssh('grep -q "^EXIT" /root/job/log.txt', capture_output=True).returncode == 0
+        got = fetch(out)
+        if ended and got or time.time() > end:
+            print('job ended' if ended else 'time nearly up', '; copied' if got else '; LAST COPY FAILED', sorted(f.name for f in (out / 'out').glob('*')))
+            return delete()
+        time.sleep(60)
+
+
+def delete():
+    p = pod()
+    api('mutation($i:PodTerminateInput!){podTerminate(input:$i)}', dict(i=dict(podId=p['id'])))
+    time.sleep(5)
+    left = [q['id'] for q in api('query{myself{pods{id}}}')['myself']['pods']]
+    if p['id'] in left:
+        raise SystemExit('The pod is still listed; check the RunPod console')
+    p.update(deleted=time.time(), usd=round((time.time() - p['created']) / 3600 * p['usd_per_h'], 2))
+    STATE.with_name(f"pod-{p['id']}.json").write_text(json.dumps(p, indent=1))
+    STATE.unlink()
+    print('deleted, about $', p['usd'])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('action', choices=('create', 'run', 'log', 'fetch', 'delete', 'status'))
+    ap.add_argument('action', choices=('create', 'run', 'log', 'wait', 'fetch', 'delete', 'status'))
     ap.add_argument('--gpu')
     ap.add_argument('--hours', type=float)
     ap.add_argument('--max-usd', type=float)
@@ -116,24 +147,15 @@ def main():
     elif a.action == 'log':
         ssh("tr '\\r' '\\n' < /root/job/log.txt | grep -v '^$' | tail -12 | cut -c1-300; ls /root/job/out 2>/dev/null | wc -l; du -sh /root/job | cut -f1; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv,noheader")
     elif a.action == 'fetch':
-        p = pod()
-        a.out.mkdir(parents=True, exist_ok=True)
-        subprocess.run(['scp', '-q', '-r', '-i', str(KEY), '-P', str(p['port']), '-o', f'UserKnownHostsFile={STATE.parent}/known_hosts',
-                        f"root@{p['ip']}:/root/job/out", f"root@{p['ip']}:/root/job/log.txt", str(a.out)], check=True)
+        if not fetch(a.out):
+            raise SystemExit('Copy failed')
+    elif a.action == 'wait':
+        wait(a.out)
     elif a.action == 'status':
         p = pod()
         print(info(p['id']), p['expires_utc'], 'spent about $', round((time.time() - p['created']) / 3600 * p['usd_per_h'], 2))
     else:
-        p = pod()
-        api('mutation($i:PodTerminateInput!){podTerminate(input:$i)}', dict(i=dict(podId=p['id'])))
-        time.sleep(5)
-        left = [q['id'] for q in api('query{myself{pods{id}}}')['myself']['pods']]
-        if p['id'] in left:
-            raise SystemExit('The pod is still listed; check the RunPod console')
-        p.update(deleted=time.time(), usd=round((time.time() - p['created']) / 3600 * p['usd_per_h'], 2))
-        STATE.with_name(f"pod-{p['id']}.json").write_text(json.dumps(p, indent=1))
-        STATE.unlink()
-        print('deleted, about $', p['usd'])
+        delete()
 
 
 if __name__ == '__main__':

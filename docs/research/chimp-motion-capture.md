@@ -200,4 +200,33 @@ quirks. The painter must follow a given movement exactly, so it needs a depth or
 - Veo: Flow now edits uploaded video with Omni Flash 1.2 only, by text; several reviews say uploads are not available in
   Switzerland, the EEA or the UK.
 - Runway Aleph, Luma Modify, Kling: paid, and steered by the clip and text rather than by a depth video.
-Not tested here. No source shows a 3D animal repainted with its limbs measured, so that is our first check.
+No source shows a 3D animal repainted with its limbs measured, so that was our first check.
+
+**Test (2026-12-26): Wan 2.1 VACE 14B (Apache 2.0) on a walking chimp** (`ape_scene.py` renders the depth video and exact joints,
+`repaint.py` paints, `drift.py` measures; rented A100, $4.38, 11.5 min per 5 s clip).
+
+- **Limbs follow, the look does not.** With full depth guidance the clip looks like a computer game (owner): thin shiny coat, pole
+  trees, lumpy rocks. With text only the same model paints a convincing wild chimp. So the model can do it, and the 3D input is the
+  likely cause; the prompt also changed between the two clips, so its share is not separated yet.
+- Knuckles: both clips walk on open hands, so text alone does not give the knuckle pose.
+- Drift with full guidance, in % of body length. The tools' own error is measured on the unpainted render:
+
+  | | painted | unpainted |
+  |---|---|---|
+  | outline, mean / 95th percentile | 1.6 / 4.5 | 0.2-0.3 (mean) |
+  | overlap with the exact outline, mean / worst frame | 0.89 / 0.80 | 0.98-0.99 (mean) |
+  | joints, median, human-trained RTMPose | 6.6 | 5.1 |
+  | joints, median, animal-trained ViTPose | 15.8 | 14.4 |
+
+  The joint finders are nearly as wrong on the unpainted render, so their numbers do not show the painter moving the joints.
+- `flow_shift` must be the maker's 16; 3 burns the colours.
+- Not answered yet: guidance let go part-way, and a guide with only the ape in it. Both ran, but the clips were lost when the rental
+  ended before they were copied; `pod.py wait` now copies every minute. Colab had no A100, H100 or G4 for the rerun.
+
+Apes used, from Objaverse 1.0 on Hugging Face (CC BY, credit required): "Gorilla+motions" by Kapi777 (`b50cab27`, 24 movements),
+"Chimp Rig" by lazybryan (`9fd4896d`; the same mesh is listed by another uploader, so its origin is uncertain), "Simio Monkey dancing" by
+pepetrincado (`3ba199e0`). The gorilla's walk is put onto the other two skeletons. Candidate for a better body: the CT-scanned chimpanzee
+of the Sellers lab, with skin, bones and joints (`github.com/wol101/Model-Zoo`, `tegotae_chimpanzee`, CC BY 4.0; not downloaded).
+
+**Training set (owner, 2026-12-26): diverse, three streams, one after another:** rendered and repainted apes with exact joints; Google
+Flow clips labelled by an ape-trained pose model; public primate videos that already have pose labels.
