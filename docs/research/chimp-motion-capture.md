@@ -420,3 +420,19 @@ bipedal reaching.
 **Set rules (owner, 2026-12-26):** every clip differs in place, ape, fur, movement and camera; the camera is always a few degrees elsewhere; some places are zoo or indoor. `variety.py` deals
 these out of separate shuffled decks. The ape model finds elbows and knees within 3-6 % on the plain apes from the side, low, front, rear and raised cameras, so it can check all of them.
 
+### First varied set: the knuckle walk from five cameras (2026-12-26, $5.38)
+
+24 clips painted from 30 planned, 20 finished before the GPU's limit, **15 kept**. Rule: no joint shifted by 12 % or more against the plain ape, elbows and knees within 15 %, fewer than 15 % more joints
+lost; % of the shoulder-to-hip distance seen side-on (dividing by the distance in the picture had failed front views for being foreshortened: 11 kept).
+
+| camera | kept |
+|---|---|
+| side | 2 of 3 |
+| low | 5 of 5 |
+| above | 3 of 3 |
+| rear | 3 of 4 |
+| front | 1 of 4 (hips or neck 14-20 % off) |
+
+The joint scorer does not see species: four bonobo pictures had a tail or a string at the mouth, and six chimps looked like gorillas ("greying lower back", "shaggy"). So the run now stops for
+a look at the pictures before painting.
+

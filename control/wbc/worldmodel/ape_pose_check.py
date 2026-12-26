@@ -2,7 +2,7 @@
 
     .venv-pose/bin/python control/wbc/worldmodel/ape_pose_check.py --truth DIR/truth.npz --plain PLAIN.npz --painted A.npz ...
 
-Errors in % of the shoulder-to-hip distance. The finder mixes up left and right, so each pair of limbs takes the better of the two assignments. On the plain
+Errors in % of the shoulder-to-hip distance seen side-on. The finder mixes up left and right, so each pair of limbs takes the better of the two assignments. On the plain
 ape the error is the finder's own; `shift` is the painted clip minus the plain one, joint by joint, so that own error drops out: + is up / towards the head.
 """
 import argparse
@@ -19,7 +19,12 @@ def compare(truth, found, skip):
     n = min(len(t['px']), len(z['px']))
     P, Q = t['px'][:n], z['px'][:n] * (t['mask'].shape[2] / z['size'][0])
     p, q = (lambda j: P[:, J.index(j)]), (lambda j: Q[:, N.index(j)])
-    body = np.linalg.norm((p('l_shoulder') + p('r_shoulder') - p('l_hip') - p('r_hip')) / 2, axis=1).mean()
+    # shoulder-to-hip distance as it would look side-on, so that views from front and rear count alike: pixels per metre from the least foreshortened bones
+    X = t['xyz'][:n]
+    x = lambda j: X[:, J.index(j)]
+    bones = [(a + u, a + v) for a in ('l_', 'r_') for u, v in (('shoulder', 'elbow'), ('elbow', 'wrist'), ('hip', 'knee'), ('knee', 'ankle'))]
+    scale = np.median(np.max([np.linalg.norm(p(u) - p(v), axis=1) / np.linalg.norm(x(u) - x(v), axis=1) for u, v in bones], 0))
+    body = scale * np.linalg.norm((x('l_shoulder') + x('r_shoulder') - x('l_hip') - x('r_hip')) / 2, axis=1).mean()
     out = {'hip': q('hip') - (p('l_hip') + p('r_hip')) / 2, 'neck': q('neck') - p('neck')}
     for group in (('shoulder', 'elbow', 'wrist'), ('knee', 'ankle')):
         cost = [sum(np.linalg.norm(q(a + g) - p(b + g), axis=1) for g in group for a, b in pair) for pair in ((('l_', 'l_'), ('r_', 'r_')), (('l_', 'r_'), ('r_', 'l_')))]

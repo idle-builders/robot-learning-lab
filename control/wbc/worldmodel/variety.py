@@ -105,6 +105,9 @@ def boxes(mask, scale=1):
 
 
 def find(names, pose, here):
+    names = [n for n in names if not (pose / f'out/{n}.npz').exists() or (pose / f'out/{n}.npz').stat().st_mtime < (pose / f'in/{n}.mp4').stat().st_mtime]
+    if not names:
+        return
     subprocess.run(['bash', here / 'ape_pose.sh', pose, *names], check=True, stdout=subprocess.DEVNULL)
 
 
@@ -172,7 +175,9 @@ def check(P, d, pose, here):
         c = p['clip']
         b = boxes(np.load(d / f'painted/{c}.npz')['mask'])
         for k, scale in ((f'{c}_plain', 1), (c, 2)):
-            (pose / f'in/{k}.mp4').write_bytes((d / f'painted/{k}.mp4').read_bytes())
+            f, g = d / f'painted/{k}.mp4', pose / f'in/{k}.mp4'
+            if not g.exists() or g.read_bytes() != f.read_bytes():
+                g.write_bytes(f.read_bytes())
             np.save(pose / f'in/{k}.npy', b * scale)
             names.append(k)
     find(names, pose, here)
