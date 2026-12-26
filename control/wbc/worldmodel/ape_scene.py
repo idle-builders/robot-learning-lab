@@ -162,6 +162,7 @@ def main():
     ap.add_argument('--bones', choices=[k for k in MAPS if k != 'gorilla'])
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--yaw', type=float, default=20, help='camera turn from a pure side view, degrees, towards the front')
+    ap.add_argument('--photo', action='store_true', help='write photo.npy, the ape with its own skin in plain light, instead of depth and joints')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:])
     a.out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -268,10 +269,26 @@ def main():
     sc.world = bpy.data.worlds.new('w')
     sc.world.use_nodes = True
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0, 0, 0, 1)
-    sc.view_settings.view_transform = 'Raw'
-    sc.render.image_settings.file_format = 'OPEN_EXR'
-    sc.render.image_settings.color_depth = '32'
-    bpy.context.view_layer.material_override = emission(ape)
+    if a.photo:
+        sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.6, .7, .8, 1)
+        sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
+        sun.data.energy, sun.rotation_euler = 3, (.5, .6, 0)
+        sc.collection.objects.link(sun)
+        ground = bpy.data.materials.new('ground')
+        ground.use_nodes = True
+        ground.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (.35, .33, .2, 1)
+        for o in sc.objects:
+            if o.type == 'MESH' and o not in src.meshes + ape.meshes:
+                o.data.materials.append(ground)
+        sc.eevee.taa_render_samples = 8
+        sc.view_settings.view_transform = 'Standard'
+        photo = []
+    else:
+        sc.view_settings.view_transform = 'Raw'
+    sc.render.image_settings.file_format = 'PNG' if a.photo else 'OPEN_EXR'
+    sc.render.image_settings.color_depth = '8' if a.photo else '32'
+    if not a.photo:
+        bpy.context.view_layer.material_override = emission(ape)
 
     inv, mask, J3, J2, vis = [], [], [], [], []
     for i in range(N):
@@ -295,7 +312,7 @@ def main():
         f = W * cam.data.lens / cam.data.sensor_width
         q = np.array([cam.matrix_world.inverted() @ Vector(x) for x in J3[-1]])
         J2.append(np.stack([W / 2 + f * q[:, 0] / -q[:, 2], H / 2 - f * q[:, 1] / -q[:, 2]], 1))
-        path = str(a.out / 'frame.exr')
+        path = str(a.out / ('frame.png' if a.photo else 'frame.exr'))
         sc.render.filepath = path
         # frame_set would reset the pose of an animated source, so the still is rendered at the current frame
         bpy.ops.render.render(write_still=True)
@@ -304,13 +321,20 @@ def main():
         im.pixels.foreach_get(px)
         bpy.data.images.remove(im)
         px = px.reshape(H, W, 4)[::-1]
+        if a.photo:
+            photo.append((px[..., :3] * 255).round().astype(np.uint8))
+            continue
         inv.append(px[..., 0].copy())
         mask.append(px[..., 1] > .5)
         x, y = J2[-1].round().astype(int).T
         ok = (x >= 0) & (x < W) & (y >= 0) & (y < H)
         surface = 1 / np.maximum(inv[-1][y.clip(0, H - 1), x.clip(0, W - 1)], 1e-6)
         vis.append(ok & (-q[:, 2] - surface < .16 * unit))  # nothing of the ape or scene well in front of the joint
-    (a.out / 'frame.exr').unlink()
+    Path(path).unlink()
+    if a.photo:
+        np.save(a.out / 'photo.npy', np.array(photo))
+        print('done photo')
+        return
     inv = np.array(inv)
     np.save(a.out / 'depth.npy', (inv / inv.max() * 255).round().astype(np.uint8))
     np.savez_compressed(a.out / 'truth.npz', joints=JOINTS, xyz=np.array(J3) / unit, px=np.array(J2), visible=np.array(vis), mask=np.array(mask), fps=FPS)
