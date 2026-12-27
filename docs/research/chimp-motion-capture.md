@@ -458,3 +458,30 @@ With the fairer check described below, 14 of the 20 count (bonobo06 falls out, 1
 - **The check judged the finder, not the painting:** on the plain ape itself it is 50-140 % off for hidden arms and cut-off heads. A joint now counts only where it is seen, in the picture and read
   within 25 % on the plain ape; head and trunk must be in the picture in 75 % of the frames. Limits unchanged.
 - **The check is blind to extra limbs:** it passed all three third arms. Every kept clip of both sets was looked at with our skeleton drawn in; reasons found by eye stay in `eye.json`.
+
+## 9. Real videos with joints (owner, 2026-12-27: before any training)
+
+Searched 2026-12-27; no new real-ape video set with dense hand-marked joints was found.
+
+| source | holds | joints | access, licence |
+|---|---|---|---|
+| **DeepWild 1.0** (Wiltshire 2023), have it | 110 clips of wild chimps (Bossou, Kalinzu, Sonso, Waibira) and bonobos (Wamba), mostly 960x540 and 1920x1080, 25-50 fps | 18, by hand, 2,147 frames | Drive, 5 GB without images; code MIT, no footage terms found |
+| ChimpACT | 163 zoo clips | 16, by hand, every 10th frame (about 16,000) | form (the owner asks), 5 GB, CC BY-NC 4.0 |
+| APTv2 | 2,749 YouTube clips of 30 species, some apes | 17, by hand, 15 frames a clip | OneDrive; footage rights not theirs |
+| ChimpBehave | 1,362 pieces from Basel Zoo, 1920x1080 | none usable; 9 actions | Drive, 8.9 GB; owner: not yet |
+| PanAf500 | 500 forest clips with chimps and gorillas, 720x404 | none; box and action per frame | Bristol, 1.45 GB, non-commercial; owner: not yet |
+
+Pexels and Pixabay forbid collection for machine learning. `deepwild.py` fetches and cuts DeepWild; 107 of its clips (1.9 h) have their video here, three (wamba7-9) fell to the 5 GB stop.
+
+**Our ape model against people's marks (217 marked apes from DeepWild, boxes from the marks, % of the ape's larger side):**
+
+| joint | median | within 10 % |
+|---|---|---|
+| shoulder | 4.1 | 82 % |
+| elbow | 5.9 | 71 % |
+| knee | 4.9 | 75 % |
+| ankle | 9.5 | 53 % |
+| wrist | 15.0 | 24 %: it sits about a third of a forearm too far down, on the hand |
+
+This is with left and right limbs sorted out afterwards: **the model names them no better than a coin (49-51 % swapped)**, and its confidence does not tell good joints from bad. So it can check
+painted clips, whose sides we know, but cannot mark real videos alone; hand-marked frames come first, and some DeepWild clips stay out of training as the test.

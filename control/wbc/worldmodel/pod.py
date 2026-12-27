@@ -120,12 +120,16 @@ def wait(out):
 
 def delete():
     p = pod()
-    api('mutation($i:PodTerminateInput!){podTerminate(input:$i)}', dict(i=dict(podId=p['id'])))
+    try:
+        api('mutation($i:PodTerminateInput!){podTerminate(input:$i)}', dict(i=dict(podId=p['id'])))
+    except SystemExit as e:
+        if 'pod not found' not in str(e):  # already gone at its expiry
+            raise
     time.sleep(5)
     left = [q['id'] for q in api('query{myself{pods{id}}}')['myself']['pods']]
     if p['id'] in left:
         raise SystemExit('The pod is still listed; check the RunPod console')
-    p.update(deleted=time.time(), usd=round((time.time() - p['created']) / 3600 * p['usd_per_h'], 2))
+    p.update(deleted=time.time(), usd=round(min((time.time() - p['created']) / 3600 * p['usd_per_h'], p['max_usd']), 2))
     STATE.with_name(f"pod-{p['id']}.json").write_text(json.dumps(p, indent=1))
     STATE.unlink()
     print('deleted, about $', p['usd'])
