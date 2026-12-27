@@ -89,11 +89,13 @@
     "CMakeLists.txt"
   ],
   "exact_assets": [
+    ".agents/skills/ape-cad/references/shoulder-u.part",
     "control/common/motions/ape_foot_transition.npz",
     "control/common/motions/ape_foot_transition_right_mirror.npz",
     "control/common/motions/ape_single_forward_step_left.npz",
     "control/common/motions/ape_single_forward_step_right.npz",
     "infra/dashboard/ui/body-map.png",
+    "robot/body/skeleton/leg-shin-neighbours.npz",
     "robot/shell/sketch/reference/sketch.png"
   ],
   "max_file_bytes": 2500000,
