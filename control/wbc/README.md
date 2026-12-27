@@ -1232,9 +1232,10 @@ held-out motions (49 evaluation segments with the chained windows). The plant al
 ```sh
 W=.cache/work/rs05-legs-check
 APE0_MODEL_DIR=artifacts/robot/model/ape0-rs05-legs .venv-control/bin/python -B control/wbc/agility/target_tapes.py --output $W/tapes-rs05-legs
-APE0_MODEL_DIR=artifacts/robot/model/ape0-main .venv-control/bin/python -B control/wbc/agility/target_tapes.py --like $W/tapes-rs05-legs --output $W/tapes-main
+APE0_MODEL_DIR=artifacts/robot/model/ape0-main-20261227 .venv-control/bin/python -B control/wbc/agility/target_tapes.py --like $W/tapes-rs05-legs --output $W/tapes-main
 .venv-colab/bin/python -B control/wbc/compute/launch.py --pilot legs-check-rs05-legs-20261227 bundle --work $W/job-rs05-legs
 .venv-colab/bin/python -B control/wbc/compute/launch.py --pilot legs-check-rs05-legs-20261227 submit --work $W/job-rs05-legs
 ```
 
-The baseline pilot is `legs-check-main-20261227`.
+The baseline pilot is `legs-check-main-20261227`; its model `ape0-main-20261227` is generated from main's body at `e7f031d93`
+(`robot/model/ape0/build.py --manifest` and `--body-root` of a main worktree with the body built).

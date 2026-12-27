@@ -727,14 +727,14 @@ if _restored_teacher('t1-tier3-longarm-20261108'):
         question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
             f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
     # RS05 legs under main's upper body (T-k7vwne, 2026-12-27): the same check on parallel/rs05's new body (5.14 kg, RS05 at hip
-    # pitch, knee, ankle pitch) and on main's own body (4.49 kg, ST3025 there), whose joint ranges are the same.
+    # pitch, knee, ankle pitch) and on main's body of the same day (built at e7f031d93: 4.49 kg, ST3025 there), whose joint ranges and arms are the same.
     _LEGS_WORK = ROOT / '.cache/work/rs05-legs-check'
     _segs, _windows = _rs05_segments(_LEGS_WORK, 'main', 'rs05-legs')
     _LEGS = dict(_RS05, idle_task='T-k7vwne', eval_segments=_segs, feet_scale=None, arm_scale=None, fist=None,
         decision='Whether RS05 legs under main\'s upper body go ahead as a training body, and which joint limits them.',
         cheaper_check='Local, no physics: the generated model compiles, has main\'s joint ranges and no overlap at rest; both tapes from one script.',
         value=f'At most 2.4 GPU-h per body: the only comparison of the two leg motor sets on the current bodies, same teacher, {len(_segs)} shared segments.')
-    for _name, _dir, _act in (('rs05-legs', 'ape0-rs05-legs', 'ape0-rs05-legs'), ('main', 'ape0-main', 'tier3-st3025-sts3250-c047')):
+    for _name, _dir, _act in (('rs05-legs', 'ape0-rs05-legs', 'ape0-rs05-legs'), ('main', 'ape0-main-20261227', 'tier3-st3025-sts3250-c047')):
         PILOTS[f'legs-check-{_name}-20261227'] = dict(_LEGS, train_source=f'.cache/work/rs05-legs-check/tapes-{_name}/train',
             eval_source=f'.cache/work/rs05-legs-check/tapes-{_name}/eval', model_dir=f'artifacts/robot/model/{_dir}', actuator=_act,
             question=f'How does the {_name} body track the target and held-out motions, and how warm do its joints run, after {RS05_UPDATES} PPO updates?')

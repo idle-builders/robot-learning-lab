@@ -57,7 +57,6 @@ SHELL_R = 5.0                  # the upright outer corners a leg shell passes: t
 BEVEL = 2.5                    # the shin plate's outer rim; 2.8 mm stay to the M4 heads' pockets
 ROOT_R = 3.0                   # inner corners that carry a twist: a Y's arm roots, the hip saddle's underside at its plate (1 mm: local ratio 1.24, 0.88)
 EDGE_R = (0.4, 1.0)            # rounds of the bodies' edges (convex, concave)
-CORNER_R = (2.0, 2.0)          # 2D corner rounds (convex, concave)
 
 
 # ------------------------------------------------------------------------------------------------ helpers
