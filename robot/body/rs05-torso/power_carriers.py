@@ -29,10 +29,10 @@ INSERT_R, TIP_R, M2_TUBE, M3_TUBE = 1.6, 1.2, (1.75, 1.05), (2.25, 1.55)
 M2_HEAD, M3_HEAD = (1.9, 1.3), (2.85, 1.65)
 M3_INSERT, HEAD_COLUMN_R = (2.0, 1.25, 4.0), 4.5              # M3 x 4 brass: hole 4.0, minor radius, length (hardware-set.json)
 CORNER_R, EDGE_R = 3.0, 0.4
-CELL_IN = L.CELL["r"] + 0.75                                # the half ring's inside: wrap and 0.25 mm
+CELL_IN = L.CELL["r"] + 0.35                                # the half ring's inside: wrap and 0.25 mm
 RIB_Z = ((286.0, 292.0), (336.0, 342.0))                    # the cell's two ribs
-RIB_X, RIB_FACE = 15.0, L.CELL["centre"][1] - 8.0           # their half width and front face, where the straps lie
-STRAP_HALF, STRAP_X, STRAP_T, STRAP_TUBE = 16.6, 12.3, 5.4, 2.0       # half length, screws, thickness, tube
+RIB_X, RIB_EAR_X, RIB_FACE = 15.0, 15.9, L.CELL["centre"][1] - 9.7     # half width, front ear (clear of boards at x +-16), strap face
+STRAP_HALF, STRAP_X, STRAP_T, STRAP_TUBE = 17.5, 13.5, 4.5, 2.0       # half length, screws, thickness, tube
 UPPER = dict(x=(-60.0, 56.5), z=(344.8, 378.3), y=(34.0, 37.0))      # the rear carrier's upper plate
 SHELF_Z = (342.4, 345.4)                                    # joins the two plates over the chassis' top edge (z 342 within x +-40)
 NECK_NOTCH = ((-17.0, 368.5), (-3.6, 380.0))                # the neck's sweep comes down to z 370 here
@@ -67,9 +67,10 @@ def window(name, frame=FRAME):
 
 
 def insert_bore(x, z, back, inner, o):
-    """An M2 insert's hole from a boss' face, and the screw end's bore through the rest; one hole where the rest would be a skin."""
+    """An M2 insert's hole from a boss' face, and the screw end's bore; one hole where the rest would be a skin, blind when the boss is tall."""
     deep = L.INSERT_L + 0.3
-    return [ycyl(x, z, INSERT_R, back - o * (deep if abs(back - inner) - deep > 1.0 else abs(back - inner) + 1.0), back + o), ycyl(x, z, TIP_R, inner - o, back)]
+    tip_end = back - o * 4.8 if abs(back - inner) > 5.4 else inner - o
+    return [ycyl(x, z, INSERT_R, back - o * (deep if abs(back - inner) - deep > 1.0 else abs(back - inner) + 1.0), back + o), ycyl(x, z, TIP_R, tip_end, back)]
 
 
 def head(level="final"):
@@ -145,11 +146,12 @@ def front(level="final"):
     cx, cy = L.CELL["centre"]
     # the plate: down to the hips' room, tabs at the two low joints between the chassis' core posts
     plate = slab([(-60.0, 58.0, 277.5, 360.5), (-26.0, 26.0, 268.8, 280.0)], y0, y1,
-                 [window(n) for n, q in L.PLACES.items() if q["side"] == "front"] + [(-9.0, 9.0, 296.0, 332.0)])
+                 [window(n, 6.5 if n == "TTL_L_Waveshare_adapter" else FRAME) for n, q in L.PLACES.items() if q["side"] == "front"] + [(-9.0, 9.0, 296.0, 332.0)])
     ribs = []
     for z0, z1 in RIB_Z:
-        ribs.append(KC.boolean("cut", KC.box(-RIB_X, RIB_X, RIB_FACE, y0 - 1.0, z0, z1), [KC.cyl((cx, cy, z0 - 1), (cx, cy, z1 + 1), CELL_IN),
-                                                                                      KC.box(-CELL_IN, CELL_IN, RIB_FACE - 1, cy, z0 - 1, z1 + 1)]))
+        raw = KC.boolean("fuse", KC.box(-RIB_X, RIB_X, RIB_FACE, y0 - 1.0, z0, z1), [KC.box(-RIB_EAR_X, RIB_EAR_X, RIB_FACE, -32.7, z0, z1)])
+        ribs.append(KC.boolean("cut", raw, [KC.cyl((cx, cy, z0 - 1), (cx, cy, z1 + 1), CELL_IN),
+                                            KC.box(-CELL_IN, CELL_IN, RIB_FACE - 1, cy, z0 - 1, z1 + 1)]))
     z0, z1 = L.CELL["z"]
     stops = [KC.box(-9.0, 9.0, cy - 2.0, y0 - 1.0, a, b) for a, b in ((z0 - 2.2, z0 - 0.2), (z1 + 0.2, z1 + 2.2))]
     bosses, holes, hw = fixings("front", lambda n: (y0, y1))
@@ -159,7 +161,7 @@ def front(level="final"):
         z = 0.5 * (a + b)
         bar = R.extrude(R.rounded(R.rect(-STRAP_HALF, STRAP_HALF, a - 0.5, b + 0.5), 1.5, 1.0), "y", RIB_FACE - STRAP_T, RIB_FACE)
         for x in (-STRAP_X, STRAP_X):
-            holes += [ycyl(x, z, INSERT_R, RIB_FACE - 1, RIB_FACE + L.INSERT_L + 0.3), ycyl(x, z, TIP_R, RIB_FACE, RIB_FACE + 5.0)]
+            holes += [ycyl(x, z, INSERT_R, RIB_FACE - 1, RIB_FACE + L.INSERT_L + 0.3), ycyl(x, z, TIP_R, RIB_FACE, RIB_FACE + 4.4)]
             hw["inserts"].append(((x, RIB_FACE, z), d))
             hw["screws"].append((f"strap_{k}_{'L' if x < 0 else 'R'}_M2x6", (x, RIB_FACE - STRAP_TUBE, z), d, "M2", 6.0))
             sleeves.append(((x, RIB_FACE, z), d, "M2", STRAP_TUBE, f"cell_strap_{k}_steel_sleeves"))

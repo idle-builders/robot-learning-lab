@@ -1,7 +1,7 @@
 """RS05 body: the custom power boards sized from their components (T-qkhhnx).
 
 The torso fit (rs05_fit.py, T-6857fs) placed the ten cells and every bought board, but not the custom parts at their
-r33 planning sizes. This script designs those parts as boards from real component sizes and finds the smallest outline
+r33 planning sizes. This script designs those parts as boards from real component sizes and checks the outline
 each fits on, so the fit can place them:
 
   * every component is a rectangle at its datasheet size (source per part; a part without a published size is marked
@@ -82,7 +82,7 @@ C = {
     "CAP_470U_63V": (25.0, 12.5, 12.5, NICHICON + ", laid flat"),
     "LTO50": (22.0, 10.4, 3.2, VISHAY + "; footprint with the leads bent down 5.8 mm from the body"),
     "TLV3012": (2.9, 2.8, 1.45, TLV + ", with leads"),
-    "D36V28F5": (20.3, 17.8, 8.8, POLOLU_D36 + ", soldered flat on the clamp board"),
+    "D36V28F5": (20.3, 17.8, 8.8, POLOLU_D36 + ", soldered flat on the supervisor board"),
     "RP2040_ZERO": (23.5, 18.0, 4.5, RP2040Z),
     "SUPPORT": (6.0, 4.0, 1.0, PLAN + ": a cluster of small passives (decoupling, gate resistors, pull-ups)"),
 }

@@ -174,9 +174,12 @@ class HeadFrame:
 
 
 def neck_set(body):
-    lo, hi = body.joints["neck_pitch"]["range_deg"]
-    links = {j["child"] for j in body.joints.values() if j["name"].startswith("neck") and j["child"] != "head"}
-    return [("neck pitch, from the head", links, [{"neck_pitch": float(a)} for a in np.unique(np.r_[np.arange(lo, hi, 3.0), hi, 0.0])])]
+    ny_lo, ny_hi = body.joints["neck_yaw"]["range_deg"]
+    np_lo, np_hi = body.joints["neck_pitch"]["range_deg"]
+    links = {"torso"} | {j["child"] for j in body.joints.values() if j["name"].startswith("neck") and j["child"] != "head"}
+    yaws = np.unique(np.r_[np.arange(ny_lo, ny_hi, 15.0), ny_hi, 0.0])
+    pitches = np.unique(np.r_[np.arange(np_lo, np_hi, 6.0), np_hi, 0.0])
+    return [("neck yaw x pitch, from the head", links, [{"neck_yaw": float(a), "neck_pitch": float(b)} for a in yaws for b in pitches])]
 
 
 def main():
@@ -188,11 +191,11 @@ def main():
     side = {n: "front" if n == PL.CELL["name"] else PL.PLACES.get(n, {}).get("side", "rear") for n in inside}
     prep = {n: BL.Prepped(body.mesh(n)) for n in fixed if n not in SHELLS and (not n.startswith(OWN) or n.endswith(("_front", "_rear")))}
     asm = {n: BL.Prepped(body.mesh(n)) for n, p in body.parts.items() if p["owning_link"] != "torso" and p["bounds_mm"][0][2] < 400 and p["bounds_mm"][1][2] > 262
-           and abs(p["bounds_mm"][0][0]) < 70}
+           and p["bounds_mm"][0][0] < 70 and p["bounds_mm"][1][0] > -70}
     boxes = {n: BL.Prepped(m) for n, m in inside.items()}
     for n, e in check.items():
         off = WITH_SHELL[side[n]]
-        e["in_its_way"] = way_in(n, boxes[n], side[n], {k: v for k, v in {**prep, **asm, **boxes}.items() if not k.startswith(off) and "_mount_" not in k})
+        e["in_its_way"] = way_in(n, boxes[n], side[n], {k: v for k, v in {**prep, **asm, **boxes}.items() if not k.startswith(off)})
     head = [n for n, p in body.parts.items() if p["owning_link"] == "head" and n not in placed and not n.startswith(HEAD_OUT)]
     check |= exact(HeadFrame(body), {n: placed[n] for n in PL.HEAD}, head, neck_set(body))
     for n, e in check.items():

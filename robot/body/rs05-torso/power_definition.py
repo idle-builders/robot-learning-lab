@@ -35,10 +35,10 @@ def tube(t, length, k):
                        supplier=SHOP[t], part_number="unknown")
 
 
-def printed(name, up, why, boards=None):
+def printed(name, up, why, boards=None, section="Torso"):
     e = OrderedDict(match=name, kind="printed", line=f"print:{name}", name=name, make_buy="make", quantity=1,
                     process=dict(printer="Bambu X2D", material="Bambu PAHT-CF", up=up, up_source=why, layer_normal_axes=[up[1]], material_alternatives=["Bambu PETG-CF"]),
-                    notes="robot/body/rs05-torso/power_carriers.py", section="Torso")
+                    notes="robot/body/rs05-torso/power_carriers.py", section=section)
     if name.endswith("_head"):
         e["fem"] = dict(_doc="Held at the fan's three screws; a USB plug pushed, pulled and sideways, and a fall at 6 g with 0.06 kg of boards.", mesh_h_mm=1.2, origin_mm="load_centroid", materials=["Bambu PAHT-CF"],
                         supports=dict(fan_screws=dict(contact=["power_carrier_head_M3_inserts"], gap_mm=0.3)), load=dict(contact=boards, gap_mm=0.3),
@@ -64,8 +64,9 @@ def main():
     unit = []                                                       # what the head's fan unit carries in with it
     for side in ("rear", "front", "head"):
         tag, hw = f"power_carrier_{side}", C.SIDES[side]("draft")["hw"]
+        sec = "Neck / head" if side == "head" else "Torso"
         boards = [n for n, q in L.PLACES.items() if q["side"] == side] if side != "head" else list(L.HEAD)
-        parts.append(printed(tag, *UP[side], boards=boards))
+        parts.append(printed(tag, *UP[side], boards=boards, section=sec))
         straps = [f"{tag}_cell_strap_{k}" for k in range(len(C.RIB_Z))] if side == "front" else []
         for n in straps:                                               # the tenth cell thrown forward at 6 g, half on each strap; twice that
             e = printed(n, "+z", "on its long edge: the arc in the layers")
@@ -82,7 +83,7 @@ def main():
         parts.append(OrderedDict(match=f"{tag}_inserts", kind="hardware", line="steel-sleeve-sets", name="Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)", make_buy="context", quantity=1,
                                  joined_to=[dict(part=tag, how="pressed")], notes="Melted in flush with the bosses (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.",
                                  contains=[OrderedDict(line="insert:M2x3-brass-heat-set", name="Brass knurled heat-set insert M2 x 3 mm", quantity=len(hw["inserts"]), make_buy="buy", supplier="unknown", part_number="unknown",
-                                                       spec=dict(kind="insert", thread="M2", length_mm=3, outer_dia_mm=3.6, standard="brass knurled heat-set insert for plastics"))], section="Torso"))
+                                                       spec=dict(kind="insert", thread="M2", length_mm=3, outer_dia_mm=3.6, standard="brass knurled heat-set insert for plastics"))], section=sec))
         if hw.get("m3"):
             parts.append(OrderedDict(match=f"{tag}_M3_inserts", kind="hardware", line="steel-sleeve-sets", name="Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)", make_buy="context", quantity=1,
                                      joined_to=[dict(part=tag, how="pressed")], notes="Melted into the three columns from the fan's side, flush with their ends.",
@@ -91,7 +92,7 @@ def main():
         for (t, length), k in sorted(Counter((q[3], q[4]) for q in hw["screws"]).items()):
             label = f"{t} x {length:g} ISO 7380-1"
             parts.append(OrderedDict(match=[f"{tag}_{q[0]}" for q in hw["screws"] if (q[3], q[4]) == (t, length)], kind="hardware", line=f"hw:{t}-x-{length:g}-ISO-7380-1", name=label, make_buy="buy", quantity=k,
-                                     spec=dict(kind="screw", thread=t, family="M", standard="ISO 7380-1", length_mm=int(length)), supplier="unknown", part_number=label, section="Torso"))
+                                     spec=dict(kind="screw", thread=t, family="M", standard="ISO 7380-1", length_mm=int(length)), supplier="unknown", part_number=label, section=sec))
         # ---- the order
         d, prev, bench = [0.0, -float(L.SIDES[side]["out"]) if side != "head" else -1.0, 0.0], list(START[side]), {"head": "neck_head_fan_bench", "rear": "final_body"}.get(side, "torso")
 
@@ -124,10 +125,11 @@ def main():
     for n, q in {**L.PLACES, **L.HEAD}.items():
         if q.get("part"):
             continue
+        sec = "Neck / head" if n in L.HEAD else "Torso"
         if n in BUY:
-            parts.append(OrderedDict(match=n, kind="purchased", line=f"purchased:{BUY[n][1]}", name=BUY[n][1], make_buy="buy", quantity=1, supplier=BUY[n][0], part_number=BUY[n][1], section="Torso"))
+            parts.append(OrderedDict(match=n, kind="purchased", line=f"purchased:{BUY[n][1]}", name=BUY[n][1], make_buy="buy", quantity=1, supplier=BUY[n][0], part_number=BUY[n][1], section=sec))
         else:
-            parts.append(OrderedDict(match=n, kind="purchased", line=f"purchased:{n}", name=n, make_buy="buy", quantity=1, supplier="unknown", part_number="custom board, robot/electronics/power/rs05_boards.py", section="Torso"))
+            parts.append(OrderedDict(match=n, kind="purchased", line=f"purchased:{n}", name=n, make_buy="buy", quantity=1, supplier="unknown", part_number="custom board, robot/electronics/power/rs05_boards.py", section=sec))
     parts += [OrderedDict(match=n, kind="purchased", line=f"purchased:{n}", name=BUY[n][1], make_buy="buy", quantity=1, supplier=BUY[n][0], part_number=BUY[n][1], section="Torso") for n in L.PLUGS]
     parts.append(OrderedDict(match=L.CELL["name"], kind="purchased", line="battery-cell-21700", name="21700 Li-ion cell", make_buy="buy", quantity=1, supplier="Molicel", part_number="INR-21700-P50B",
                              heat_source=dict(kind="battery_cell"), section="Torso"))

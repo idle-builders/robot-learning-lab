@@ -182,7 +182,7 @@
    "overlap_by_part": {
     "fixed": {
      "power_carrier_rear_board_Brake_clamp_board_0_M2x6": {
-      "mm3": 5.025225861721021
+      "mm3": 5.02522586172102
      },
      "power_carrier_rear_board_Brake_clamp_board_1_M2x6": {
       "mm3": 5.0252254381443
@@ -344,7 +344,7 @@
   "foot_ADC_6494": {
    "overlap_fixed_mm3": null,
    "nearest_fixed": {
-    "part": "power_carrier_rear_inserts",
+    "part": "power_carrier_rear",
     "mm": 0.02
    },
    "nearest_moving": null,
@@ -418,5 +418,5 @@
    "overlap_unmeasured": {}
   }
  },
- "seconds": 131
+ "seconds": 124
 }

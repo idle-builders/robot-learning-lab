@@ -32,7 +32,7 @@ PLACES = {
     "TTL_L_Waveshare_adapter": dict(side="front", at=(16.0, 325.6), size=(42.0, 33.0), back=-18.4, inset=3.0, height=13.0),
     "Reg_12V_R_D42V110F12": dict(side="front", at=(-59.2, 321.0), size=(43.2, 31.8), back=-18.4, inset=2.5, height=9.0),
     "Reg_12V_L_D42V110F12": dict(side="rear", at=(-32.4, 302.0), size=(31.8, 43.2), back=44.7, inset=2.5, height=9.0),
-    "Brake_clamp_board": dict(side="rear", at=(1.0, 302.5), size=(20.0, 38.0), back=44.7, inset=3.0),
+    "Brake_clamp_board": dict(side="rear", at=(1.0, 302.5), size=(20.0, 38.0), back=46.2, inset=3.0),
     "body_IMU_4517": dict(side="rear", at=(-20.4, 281.5), size=(25.4, 17.8), back=42.6, part=True),
     "foot_ADC_6494": dict(side="rear", at=(-59.5, 346.5), size=(17.8, 30.5), back=37.1, part=True, turned=True),
     "Reg_12V_H_D42V110F12": dict(side="rear", at=(-40.7, 346.2), size=(43.2, 31.8), back=41.1, inset=2.5, height=9.0),

@@ -642,7 +642,7 @@ parts:
     material_alternatives:
     - Bambu PETG-CF
   notes: robot/body/rs05-torso/power_carriers.py
-  section: Torso
+  section: Neck / head
   fem:
     _doc: Held at the fan's three screws; a USB plug pushed, pulled and sideways, and a fall at 6 g with 0.06 kg of boards.
     mesh_h_mm: 1.2
@@ -729,7 +729,7 @@ parts:
       length_mm: 3
       outer_dia_mm: 3.6
       standard: brass knurled heat-set insert for plastics
-  section: Torso
+  section: Neck / head
 - match: power_carrier_head_M3_inserts
   kind: hardware
   line: steel-sleeve-sets
@@ -774,7 +774,7 @@ parts:
     length_mm: 6
   supplier: unknown
   part_number: M2 x 6 ISO 7380-1
-  section: Torso
+  section: Neck / head
 - match: Distribution_board
   kind: purchased
   line: purchased:Distribution_board
@@ -855,7 +855,7 @@ parts:
   quantity: 1
   supplier: Waveshare
   part_number: Bus Servo Adapter (A), SKU 25514
-  section: Torso
+  section: Neck / head
 - match: CAN_CANable2
   kind: purchased
   line: purchased:CANable 2.0
@@ -864,7 +864,7 @@ parts:
   quantity: 1
   supplier: Openlight Labs (canable.io)
   part_number: CANable 2.0
-  section: Torso
+  section: Neck / head
 - match: Reg_5V_head_D24V50F5
   kind: purchased
   line: purchased:D24V50F5 (2851)
@@ -873,7 +873,7 @@ parts:
   quantity: 1
   supplier: Pololu
   part_number: D24V50F5 (2851)
-  section: Torso
+  section: Neck / head
 - match: XT60_service_disconnect
   kind: purchased
   line: purchased:XT60_service_disconnect
