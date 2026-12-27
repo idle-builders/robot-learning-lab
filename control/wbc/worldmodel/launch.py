@@ -51,6 +51,13 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
+    # the plain ape's depth map keeps pose, size and place (first_picture.py); 19 GB on an L4; a T4 swaps layers
+    'first-pictures': dict(_BASELINE, stage_script='control/wbc/worldmodel/first_picture.py', gpu='L4', high_mem=True, hard_deadline_s=6000, stall_s=1500, commands=[dict(name='pictures', timeout_s=4500, argv=[
+        'control/wbc/worldmodel/first_picture.py', 'paint', '--data', 'data', '--out', 'evidence/pictures'])], provider_policy=dict(executionTimeout=6_300_000, ttl=10_800_000),
+        question='Can a picture model with depth control paint a real-looking ape exactly over our plain one?',
+        decision='Whether the next movement clips start from such pictures instead of the closest of several free ones (owner, 2026-12-27).',
+        cheaper_check='None: no published test shows an animal painted over a 3D stand-in with its joints measured.',
+        value='Most of the lost clips fail in their first picture.'),
 }
 
 
@@ -108,8 +115,8 @@ def main():
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
-        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'bootstrap.sh')}
-        files.update({f'data/{p.name}': p for p in sorted((a.work / 'data').iterdir())})
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'bootstrap.sh')}
+        files.update({f'data/{p.name}': p for p in sorted(p for p in (a.work / 'data').iterdir() if p.is_file())})
         L.members = lambda motions: files
         L.PLAN = dict(L.PLAN, motion=next(iter(files)))  # the shared bundler checks that its plan's input exists
         (a.work / 'motions').mkdir(exist_ok=True)

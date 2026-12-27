@@ -480,6 +480,30 @@ Starting smaller solved the framing: head and trunk stay in the picture in every
 - The first picture is what fails, not the painting: a next round should start from a picture made on top of our own plain ape in its first pose, instead of picking a free one that comes close.
 - `clip_look.py` draws the strips for judging by eye and the video of the kept clips.
 
+### First pictures painted over our own ape (2026-12-27, $1.17, `first_picture.py`)
+
+Instead of picking the closest of several free pictures, Z-Image-Turbo with its depth add-on (Apache 2.0) paints over the depth map of our plain ape in its first pose, so pose, size and place are ours.
+Tried on eight clips of which **none** had passed; same movement, camera and text, new picture, and a corrected sitting pose. **5 of 8 now pass:**
+
+| clip | before | now: largest shift, elbow, knee, % | |
+|---|---|---|---|
+| gorilla reaches up | second big ape | 8.6, 4.7, 2.9 | kept |
+| chimp swagger | second big ape | 7.3, 5.9, 4.1 | kept |
+| chimp climbs down | second big ape | 8.6, 8.8, 4.3 | kept; the ground turns to water below it |
+| chimp carries fruit on three limbs | third arm | 8.2, 7.9, 3.4 | kept, first one with the right number of arms |
+| bonobo forages | legs too long | 9.8, 4.0, 6.7 | kept |
+| chimp sits and eats | legs and back wrong | 10.8, 4.2, 3.8 | too little to judge (58 % of joints readable, one joint group too rarely); looks right |
+| bonobo sits and begs | legs and neck wrong | 42.2, 3.7, 43.2 | the knees; by eye the near leg lies on ours, so the finder is suspect |
+| gorilla walks upright | on all fours | 18.0, 4.9, 2.4 | hips; looks right |
+
+- **Our sitting apes knelt:** ankle 0.32 trunk lengths before the hips, knee 41 degrees. Eight usable sitting apes in DeepWild (three from one scene) have 0.55 and 78; ours now 0.55 and 76. So the gain on
+  sitting clips comes from picture and pose together, not separable here.
+- Strength 0.8 of the depth hold is best; with a raised camera and no horizon it paints the grey depth map itself, 0.7 mostly avoids that. "Pygmy chimpanzee" becomes a monkey with a tail; "bonobo (Pan paniscus), a great ape" works.
+- 5 s per picture on the RTX PRO 6000. The finder is no judge of single pictures of climbing, begging or upright apes; those were chosen by eye.
+- Colab was tried first (owner's rule): L4, G4, A100 and H100 gave no card in any try. A T4 took the job three times and failed twice for memory and once for our own mistake, then it was full too;
+  the version for 16 GB cards has never finished a picture.
+- **Total now: 35 clips, 13 movements** (18 of them knuckle walks).
+
 ## 9. Real videos with joints (owner, 2026-12-27: before any training)
 
 Searched 2026-12-27; no new real-ape video set with dense hand-marked joints was found.

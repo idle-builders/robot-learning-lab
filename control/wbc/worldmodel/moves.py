@@ -210,13 +210,17 @@ def carry(s, q, t, name):
     return J, extra, B, mid, top
 
 
+# hips behind the feet when sitting, in leg lengths: puts the ankle 0.55 trunks ahead and the knee near 80 degrees as in 8 sitting apes of DeepWild, few and partly from one scene (0.42 before: they knelt)
+SEAT = .68
+
+
 def sit(s, q, t, name, down=(.4, 1.5), up=(3.0, 3.9)):
     """From all fours down on the rump, a moment upright with the hands on the knees, and up again (posture; times assumed)."""
     h, p, feet, ground = stand4(s, q)
     leg, full = reach(s, q)
     k = ease(t, *down) - ease(t, *up)
     floor = s['r']['pelvis'][1] * .95
-    m1 = np.array([-.42 * leg, 0, floor])
+    m1 = np.array([-SEAT * leg, 0, floor])
     mid = np.array([0, 0, h]) * (1 - k) + m1 * k
     pt = p + (R(72) - p) * k
     B = frame(0, pt, 0)
@@ -351,7 +355,7 @@ def seated(s, q, lean=72):
     for side, sg in (('l', 1), ('r', -1)):
         w = np.array([feet[side][0][0] + .10 * leg, sg * (s['track'][1] * 1.2 + .10), .40 * leg])
         rest[side] = grip(s, w + [.13 * leg, -sg * .02, -.09], (.13 * leg, -sg * .02, -.09))
-    return np.array([-.42 * leg, 0, s['r']['pelvis'][1] * .95]), R(lean), feet, rest
+    return np.array([-SEAT * leg, 0, s['r']['pelvis'][1] * .95]), R(lean), feet, rest
 
 
 def sitting(s, q, t, act):

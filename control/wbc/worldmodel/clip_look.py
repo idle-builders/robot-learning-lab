@@ -1,6 +1,6 @@
 """Look at painted clips with our joints drawn in: strips for judging by eye, and one video of the kept ones.
 
-    .venv-pose/bin/python control/wbc/worldmodel/clip_look.py strips DIR | video DIR OUT.mp4
+    .venv-pose/bin/python control/wbc/worldmodel/clip_look.py strips DIR | video DIR OUT.mp4 [all]
 
 DIR is a set that variety.py has checked. Strips go to DIR/eye: each clip clean above, with joints below, frames 10 to 94.
 The check cannot see a third arm, a second ape or missing ground, so every kept clip is looked at here.
@@ -49,17 +49,17 @@ def strips(d, P, times=(10, 24, 38, 52, 66, 80, 94), size=270):
         iio.imwrite(d / f'eye/{i // 3:02}.jpg', np.concatenate(rows[i:i + 3]))
 
 
-def video(d, P, out):
+def video(d, P, out, every=False):
     n = 0
     with imageio.get_writer(out, fps=24, codec='libx264', quality=7, macro_block_size=8) as w:
         for p in P:
-            if not p['keep']:
+            if not (p['keep'] or every):
                 continue
             F, px, J, _ = clip(d, p['clip'])
             for draw in (False, True):
                 for t in range(p['first_frame'], len(F)):
                     im = cv2.resize(joints(F[t], px[t], J) if draw else F[t], (1280, 720), interpolation=cv2.INTER_AREA)
-                    cv2.putText(im, f'{p["clip"].split("_")[-1].rstrip("0123456789")}: {p["move"].replace("_", " ")}', (24, 44), 0, 1, (255, 255, 255), 2, cv2.LINE_AA)
+                    cv2.putText(im, f'{p["clip"].split("_")[-1].rstrip("0123456789")}: {p["move"].replace("_", " ")}{"" if p["keep"] else " (not passed)"}', (24, 44), 0, 1, (255, 255, 255), 2, cv2.LINE_AA)
                     w.append_data(im)
                     n += 1
     print(out, n, 'frames')
@@ -68,4 +68,4 @@ def video(d, P, out):
 if __name__ == '__main__':
     d = Path(sys.argv[2])
     P = json.loads((d / 'check.json').read_text())
-    strips(d, P) if sys.argv[1] == 'strips' else video(d, P, sys.argv[3])
+    strips(d, P) if sys.argv[1] == 'strips' else video(d, P, sys.argv[3], 'all' in sys.argv[4:])
