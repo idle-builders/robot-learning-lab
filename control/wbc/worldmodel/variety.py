@@ -235,12 +235,14 @@ def check(P, d, pose, here, words=()):
     for p in P:
         c = p['clip']
         z = np.load(d / f'painted/{c}.npz')
-        px, J, (H, W) = z['px'][8:], [str(j) for j in z['joints']], z['mask'].shape[1:]
+        # our ape replaces the one in the first picture within 8 frames when the pose is close, but needs up to a second in the movements
+        first = 8 if p['move'] == 'knuckle_walk' else 24
+        px, J, (H, W) = z['px'][first:], [str(j) for j in z['joints']], z['mask'].shape[1:]
         there = ((px >= 0) & (px < [W, H])).all(2)
         body = float(there[:, [J.index(j) for j in ('head', 'neck', 'l_shoulder', 'r_shoulder', 'l_hip', 'r_hip')]].all(1).mean())
-        a, b = (compare(d / f'painted/{c}.npz', pose / f'out/{k}.npz', 8) for k in (f'{c}_plain', c))
+        a, b = (compare(d / f'painted/{c}.npz', pose / f'out/{k}.npz', first) for k in (f'{c}_plain', c))
         # The finder misreads hidden arms and cut-off heads on the plain ape too: a joint counts only where it is seen, in the picture and read right on the plain one.
-        see = z['visible'][8:].astype(bool) & there
+        see = z['visible'][first:].astype(bool) & there
         size = lambda e: np.linalg.norm(e, axis=1)
         ok = {}
         for k in a:
@@ -254,7 +256,7 @@ def check(P, d, pose, here, words=()):
         read = float(np.mean(np.concatenate([ok[k] for k in ok])))  # share of joints and frames the finder could judge at all
         why = [t for t, bad in (('body leaves the picture', body < .75), ('too little to judge', None in shift.values() or read < .5), ('shift', max(v or 0 for v in shift.values()) >= 12),
                                 ('elbow or knee', max(v or 0 for v in err.values()) >= 15), ('lost joints', lost >= .15), (f'by eye: {eye.get(c)}', c in eye)) if bad]
-        out.append(dict(clip=c, move=p['move'], view=p['view'], keep=not why, why=why, shift=shift, limb_error=err, lost=lost, judged=read, body_in_picture=body))
+        out.append(dict(clip=c, first_frame=first, move=p['move'], view=p['view'], keep=not why, why=why, shift=shift, limb_error=err, lost=lost, judged=read, body_in_picture=body))
         g = max((k for k in shift if shift[k] is not None), key=shift.get)
         n = lambda v: '  - ' if v is None else f'{v:4.1f}'
         print(f'{c:12} {p["move"]:13} {p["view"]:6} {"DROP" if why else "keep"}  largest shift {shift[g]:4.1f} % ({g})  elbow {n(err["elbow"])} knee {n(err["knee"])} %  lost {lost:.0%}  judged {read:.0%}  body in picture {body:.0%}  {", ".join(why)}')

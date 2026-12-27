@@ -459,6 +459,27 @@ With the fairer check described below, 14 of the 20 count (bonobo06 falls out, 1
   within 25 % on the plain ape; head and trunk must be in the picture in 75 % of the frames. Limits unchanged.
 - **The check is blind to extra limbs:** it passed all three third arms. Every kept clip of both sets was looked at with our skeleton drawn in; reasons found by eye stay in `eye.json`.
 
+### Second movement round: 17 movements (2026-12-27, $5.31)
+
+35 clips painted (30 new, 5 left from earlier rounds), **7 kept**: reach up (bonobo), hang by the arms (chimp, bonobo), look around (gorilla), chest beat (gorilla), knuckle walk (chimp, gorilla).
+Starting smaller solved the framing: head and trunk stay in the picture in every frame of all 35. Two new faults replaced it.
+
+| fault | clips | why |
+|---|---|---|
+| the big ape of the first picture stays, ours is added in front | 4 of 35: reach up, swagger, climb down (2) | our start box covers only part of a much larger painted ape; one of the four passed the check |
+| sitting: shoulders, neck or legs 25-36 % off | all 5 sitting still, eating, begging or scratching | the painter keeps the legs and back of the first picture; our plain sitting pose is itself unproven |
+| third arm | 2 of 2 carrying | first picture stands on both hands, as before |
+| lying on the back, rolling over | 3 | the finder can judge 32-56 % of it; the somersault was painted as sitting up, the two rocking clips look right |
+| misses only the 12 % limit (15-21 % at the worst joint), looks right by eye | 6: swing along, look around, drink, chest beat, sit down, gorilla walk | neck, hip, shoulder, knee or ankle; painted feet often reach lower than ours |
+| other | 8 | upright walks: on all fours, on air over a lake (joints right, dropped by eye), head too low; foraging (2): longer legs than ours; drinking: knees; two gorilla walks |
+
+- **Labels are wrong for up to a second after the start** when the first picture holds another pose: movement clips now count from frame 24 (walks from frame 8). Rechecked with that,
+  the first movement set keeps 9 instead of 10 (one climb has 15.3 % lost joints, limit 15 %).
+- **Total now: 30 clips** (14 + 9 + 7) with 9 movements: 18 knuckle walks, 2 climbs, 2 gallops, 2 squat jumps, 2 hangs, 1 each of sit down, reach up, look around, chest beat.
+- The limit of 12 % was left alone. Clips that look right but miss it could return once per-source joint offsets are learned; that is not shown yet.
+- The first picture is what fails, not the painting: a next round should start from a picture made on top of our own plain ape in its first pose, instead of picking a free one that comes close.
+- `clip_look.py` draws the strips for judging by eye and the video of the kept clips.
+
 ## 9. Real videos with joints (owner, 2026-12-27: before any training)
 
 Searched 2026-12-27; no new real-ape video set with dense hand-marked joints was found.
