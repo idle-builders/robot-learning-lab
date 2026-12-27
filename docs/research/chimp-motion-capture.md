@@ -638,3 +638,27 @@ If Super is no better than the same decoder on DINOv2, Cosmos is not needed for 
 sets the bar and builds the data loading and scoring that Super needs too. (B) Super: 30 minutes to load, one sample, memory, speed, and whether the split into halves gives the same numbers as the whole model on a few
 layers; stop if not. Then activations and 9 trainings, 2-3 h in all (estimate). Colab first (G4 or H100 only), else RTX PRO 6000, $2.69/h, at most 3 h, $8.07. Downloads onto the GPU only: MoCapAnything V2 code and
 464 MB weights (MIT, one person's repository: run isolated, weights loaded without executing code), DINOv2-large 1.2 GB (Apache 2.0), Super 128 GB transformer and 1.4 GB encoder (NVIDIA, OpenMDW 1.1).
+
+### Step A: MoCapAnything V2 on apes, as published and trained further (2026-12-27, Colab T4, 1.5 h, no rental)
+
+`reader_data.py`/`.sh` cut the samples (2,728 DeepWild, 1,037 ChimpACT, 50 painted clips), `reader.py` trains and scores, `reader_look.py` shows. Used: the video-to-pose half only (3D places); its rotations are left
+aside, angles come from the places. 2,500 steps, **one random start each**, not the planned three (24 min a run on a T4). Held back as planned: 826 apes of the Budongo forest (29 clips), 147 of one zoo clip, 14 painted clips.
+
+| | real forest: median off, % of ape's size | within 10 % | sides swapped | zoo: median | painted, 3D off, % of trunk: new movements / new clips | elbow, knee, hip off, degrees (new movements) |
+|---|---|---|---|---|---|---|
+| average pose | 30.1 | 10 % | 55 % | 18.7 | 55 / 46 | 94, 47, 38 |
+| OpenApePose, its marking habits corrected | 10.0 | 50 % | 41 % | 16.5 | no 3D | - |
+| the same with sides told | 6.9 | 61 % | - | 15.2 | no 3D | - |
+| MoCapAnything V2 as published, ape cut out on white | not measured | | | | 21 / 30 | 40, 44, 13 |
+| trained on real and painted | **6.5** | 68 % | 13 % | 8.8 | **12 / 10** | 16, 12, 7 |
+| trained on real only | **6.0** | 71 % | 13 % | 7.7 | 30 / 44 | 31, 23, 11 |
+| trained on painted only | 12.8 | 37 % | 17 % | 10.7 | 13 / 11 | 14, 10, 7 |
+
+- **A ready-made decoder of 10 million weights, trained 24 minutes, beats the finder we used** on real apes in a forest it never saw: a third less error (resampling whole clips: 16-49 % less, better in 21 of 29 clips), and it
+  names left and right. Against OpenApePose with the sides told it is 11 % better, not certain (24 % better to 3 % worse).
+- **Painted clips are what gives depth:** without them the 3D is 30-44 % of the trunk off (17 % even after turning and sizing every frame onto the truth, 8 % with them).
+- **They do not make it better at finding joints in real pictures:** 7.5 % worse than real only (1-15 %). Not a fair test yet: with both, half of each batch is painted, so it saw half as many real apes.
+- Weakest: strongly bent arms in a movement it never saw (drinking: elbow 32-41 degrees off, in the other clips 5-24), limbs reaching out sideways are read too narrow, front views (gorilla02: 23 % of the trunk).
+- Bones change length by 4.8 % within a clip; the skeleton of fixed lengths is not fitted yet.
+- The 3D score is the best case (same painter, same ape model); on real apes the 3D is unmeasured and only looks plausible.
+
