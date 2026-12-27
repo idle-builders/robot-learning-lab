@@ -144,10 +144,10 @@ def drum_back(S, joint):
     S.add("case", "M3", [(x, *p) for p in L.terminals(joint, "back")], (-float(L.DRUMS[joint]["out"]), 0.0, 0.0), (4.0,), 12.0, f"{joint} RS05 case", 10.0)
 
 
-def finish(body, S, level, keep=lambda m: False, extra=(), concave=EDGE_R[1]):
+def finish(body, S, level, extra=(), concave=EDGE_R[1]):
     from design_kit import connector as KC, rounding as R
     if level != "draft":
-        body = R.round_body(body, EDGE_R[0], concave, keep=keep, what=S.name)
+        body = R.round_body(body, EDGE_R[0], concave, what=S.name)
     return KC.largest(KC.cut_all(body, [*S.cuts, *extra]))
 
 
@@ -186,7 +186,7 @@ def servo_y(joint, servo, plate_x, edge, head, foot):
     d = L.DRUMS[joint]
     (ax, az_), hy, iy = servo["axis"], servo["horn_y"], servo["idler_y"]
     (x0, x1), xf = sorted(plate_x), L.faces(joint)[0]
-    far, near = (x1, x0) if abs(x1 - xf) > abs(x0 - xf) else (x0, x1)          # the slab's outer and inner face
+    far = x1 if abs(x1 - xf) > abs(x0 - xf) else x0                           # the slab's outer face
     plate = R.extrude(side_plate((*d["axis"], HUB_R), hy - ARM_T, iy + ARM_T, edge, head + 8.0).faces()[0], "x", x0, x1)
     pad = R.extrude(R.circle(d["axis"], PAD_R).faces()[0], "x", *sorted((xf, 0.5 * (x0 + x1))))
     arm = hull([(ax, az_, ARM_R), (far, foot, 0.0), (far, head, 0.0)]).faces()[0]
@@ -222,7 +222,7 @@ def pitch_roll(level="final"):
     about the roll axis) where the case turns under it."""
     S = Screws("pitch_roll")
     x = L.faces("hip_pitch")[0]
-    edge = L.ROLL["axis"][1] + np.sqrt(L.ROLL["corner_r"] ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2) + RUN
+    edge = L.ROLL["axis"][1] + np.sqrt((L.ROLL["corner_r"] + RUN) ** 2 - (x + RUN - L.ROLL["axis"][0]) ** 2)
     body = servo_y("hip_pitch", L.ROLL, (x + RUN, x + Y_OUT_T["hip_pitch"]), edge, edge + 12.0, edge - 9.0)
     drum_output(S, "hip_pitch")
     return dict(body=finish(body, S, level, concave=y_roots("hip_pitch"), extra=servo_holes(S, L.ROLL, "roll")), screws=S.rows)
@@ -247,7 +247,7 @@ def shin(level="final"):
     S = Screws("shin")
     x = L.faces("knee")[0]
     k, a = L.DRUMS["knee"]["axis"], L.DRUMS["ankle_pitch"]["axis"]
-    plate = R.extrude(R.rounded(hull([(*k, HUB_R), (*a, DISC_R + 1.0)]), *CORNER_R), "x", x + RUN, x + OUT_T)
+    plate = R.extrude(hull([(*k, HUB_R), (*a, DISC_R + 1.0)]).faces()[0], "x", x + RUN, x + OUT_T)
     plate = bevel(plate, lambda m: abs(m[0] - x - OUT_T) < 0.1)                      # its outer rim, toward the leg shell
     pads = [R.extrude(R.circle(c, r).faces()[0], "x", x, x + 3.0) for c, r in ((k, PAD_R), (a, L.CASE_R))]
     drum_output(S, "knee")
@@ -264,10 +264,11 @@ def thigh(level="final"):
     x = L.faces("knee")[1]
     x0 = x - BACK_T
     k, V = L.DRUMS["knee"]["axis"], L.ROLL
-    # the cheeks stand off the case: its lands are 0.2 mm proud of the openings, ribs beside them 1.3 (front) and 1.9 mm (back) higher
-    fy, by = V["front_y"] - 0.2, V["back_y"] + 0.2
+    # the cheeks stand off the case: its lands are 0.19 (front) and 0.21 mm (back) proud of the openings, ribs beside them 1.3 and 1.9 mm higher
+    land = 0.21
+    fy, by = V["front_y"] - land, V["back_y"] + land
     fi, bi = fy - 1.3, by + 2.2                                          # the cheeks' inner faces
-    y0, y1 = fy - 6.0, by + 6.0                                          # their outer faces: the tubes' ends (3 + 3 mm from the lands)
+    y0, y1 = fy - 6.0, by + 6.0                                          # their outer faces: flush with the tubes' ends (3 + 3 mm from the lands)
     z0 = k[1] + L.CASE_CLEAR_R + 0.8                                     # the cheeks' lower edge, over the drum
     ztop = V["axis"][1] - ARM_R - RUN                                    # the hip Y's arms turn above
     zp = V["front"][0][1] + 5.0                                          # the plate ends with the front cheek (the pelvis passes it)
@@ -275,10 +276,10 @@ def thigh(level="final"):
     zt = min(ztop, zp)
     plate = R.extrude(side_plate((*k, DISC_R), y0, y1, zt, z0 - 2.0).faces()[0], "x", x0, x)
     cheeks = [R.extrude(R.rounded(R.rect(x, x1, z0, zt), 3.0, 2.0, skip=[(x, z0), (x, zt)]), "y", a0, a1) for a0, a1 in ((y0, fi), (bi, y1))]
-    pads = [cyl((px, V["back_y"], pz), (0, 1, 0), 3.0, 0.25, bi - V["back_y"] + 1.0) for px, pz in V["back"]]
-    pads += [cyl((px, V["front_y"], pz), (0, -1, 0), 3.0, 0.25, V["front_y"] - fi + 1.0) for px, pz in V["front"]]
-    S.add("roll_case_front", "M2", [(px, V["front_y"], pz) for px, pz in V["front"]], (0, -1, 0), (3.0, 3.0), 10.0, "roll servo case", 3.9, start=0.25)
-    S.add("roll_case_back", "M2", [(px, V["back_y"], pz) for px, pz in V["back"]], (0, 1, 0), (3.0, 3.0), 10.0, "roll servo case", 4.8, start=0.25)
+    pads = [cyl((px, V["back_y"], pz), (0, 1, 0), 3.0, land, bi - V["back_y"] + 1.0) for px, pz in V["back"]]
+    pads += [cyl((px, V["front_y"], pz), (0, -1, 0), 3.0, land, V["front_y"] - fi + 1.0) for px, pz in V["front"]]
+    S.add("roll_case_front", "M2", [(px, V["front_y"], pz) for px, pz in V["front"]], (0, -1, 0), (3.0, 3.0), 10.0, "roll servo case", 3.9, start=land)
+    S.add("roll_case_back", "M2", [(px, V["back_y"], pz) for px, pz in V["back"]], (0, 1, 0), (3.0, 3.0), 10.0, "roll servo case", 4.8, start=land)
     drum_back(S, "knee")
     from design_kit import connector as KC
     body = corner_rounds(R.fuse(plate, *cheeks), lambda m: abs(m[0] - x0) < 0.1 and z0 < m[2] < zt, "thigh")
@@ -321,7 +322,7 @@ def hip_yaw(level="final"):
     if level != "draft":
         under = lambda m: HIP_ROOT_R if abs(m[2] - c[1] - SADDLE_LOW) < 0.1 else 1.0 if abs(m[0] - x + PAD_H) < 0.1 else 0.5  # noqa: E731
         body = R.round_body(body, EDGE_R[0], under, what="hip_yaw")
-    pad = R.extrude((R.circle(c, HIP_PAD_R) & R.rect(c[0] - SADDLE_HALF + 0.5, c[0] + SADDLE_HALF - 0.5, 150.0, 300.0)).faces()[0], "x", x - PAD_H - 0.5, x)
+    pad = R.extrude(R.circle(c, HIP_PAD_R).faces()[0], "x", x - PAD_H - 0.5, x)
     body = KC.largest(KC.boolean("fuse", body, [pad]))
     # the heads in close pockets inside the hub, below it one round room for all four (single ones left 0.35 mm walls to the centre hole)
     room = [cyl((yx, yy, hz), (0, 0, -1), YAW_POCKET_R, -1, 40), cyl((yx, yy, hz), (0, 0, -1), L.BOLT_R + POCKET["M3"] + 0.1, hz - NECK_TOP + 0.5, 40)]

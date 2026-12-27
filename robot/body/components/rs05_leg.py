@@ -55,6 +55,7 @@ def build(component: str, level: str) -> dict:
 
 def _motors() -> dict:
     import leg_layout as L
+    import numpy as np
     from build123d import import_step
     from design_kit import connector as KC
     case, flange = import_step(str(ROOT / L.rs05()["step"])).solids()
@@ -63,4 +64,10 @@ def _motors() -> dict:
         for s in "RL":
             out[f"{s}_{j}_RS05_case"] = [KC.transformed(case, L.drum_T(j, "case", s))]
             out[f"{s}_{j}_RS05_output"] = [KC.transformed(flange, L.drum_T(j, "output", s))]
+    T_roll = np.eye(4); T_roll[2, 3] = L.ROLL_DZ
+    inp = ROOT / "artifacts/robot/body/inputs/parts"
+    for s in "RL":
+        for m in ("case", "horn", "shaft", "idler"):
+            name = f"{s}_roll_STS3250_{m}"
+            out[name] = [KC.transformed(q, T_roll) for q in import_step(str(inp / f"{name}.step")).solids()]
     return out

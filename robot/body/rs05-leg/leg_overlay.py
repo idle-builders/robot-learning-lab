@@ -67,10 +67,12 @@ def rows():
     return out
 
 
-def shift(part, dz):
+def moved_roll(part):
+    """The hip-roll servo is shifted in z by rs05_leg.motors (baked into its STEP and mesh, so no placement_offset_mm stays)."""
     part = copy.deepcopy(part)
-    part["placement_offset_mm"] = [0.0, 0.0, dz]
-    part["bounds_mm"] = [[x, y, z + dz] for x, y, z in part["bounds_mm"]]
+    part["component"] = True
+    for k in ("placement_offset_mm", "native_step_offset_mm", "volume_mm3"):
+        part.pop(k, None)
     return part
 
 
@@ -78,7 +80,7 @@ def apply(layout):
     out = dict(layout)
     legs = {f"{s}_{k}" for s in "RL" for k in ("yaw_link", "pitch_link", "roll_link", "shin", "ankle_pitch")}
     parts = [p for p in layout["parts"] if p["owning_link"] not in legs or KEPT.match(p["name"])]
-    parts = [shift(p, L.ROLL_DZ) if "_roll_STS3250_" in p["name"] and p["name"][2:].startswith("roll_") else p for p in parts]
+    parts = [moved_roll(p) if "_roll_STS3250_" in p["name"] and p["name"][2:].startswith("roll_") else p for p in parts]
     out["parts"] = parts + rows()
     out["joints"] = []
     for j in layout["joints"]:
