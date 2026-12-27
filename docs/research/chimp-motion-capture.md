@@ -582,16 +582,33 @@ Owner: Super, not a smaller Cosmos; hold back painted clips too, not only real o
 **Questions.** (1) Does a small reader on frozen Super find joints in real videos from a forest it never saw? (2) Do painted clips make it better than real ones alone? (3) How good is its 3D on painted clips it
 never saw? Answer 2 decides whether more painting is worth paying for.
 
+**What others do (read 2026-12-27, after the owner asked).** The first draft had been set against two reading papers only, not against pose output stages.
+
+| work | video model | where it is read | output |
+|---|---|---|---|
+| World2Motion (2609.37004) | Cosmos 3 Nano, retrained | motion tokens inside the model | SMPL turns of joints and path, denoised |
+| SeeMo (2612.28024) | Cosmos 3 Edge, adapted first, then frozen | every fourth layer, 4 to 28 | 30 joints, places and turns, denoised; reads motion from first-person video |
+| Parasitic co-denoising (2610.03047) | Wan 2.1 14B, frozen | 5 layers, weighed by noise level | human motion code, denoised; 19M trained weights. Five layers 0.57 / 0.96, one layer 0.46 / 0.72, the last alone 0.43 / 0.69 (text match / motion quality) |
+| Joints, Camera, Action (2610.28632) | Wan 2.2 14B plus adapters | blocks across the whole depth | any skeleton: turns and places per joint, denoised; picture place as the attention-weighted mean of patch centres; then fitted to fixed bone lengths |
+| **MoCapAnything V2** (2604.28130) | none: DINOv2-large, frozen | - | **any skeleton from ordinary video**: 3D places, then turns, answered directly. Code, training code and weights (464 MB) MIT |
+
+Nobody found reads Cosmos 3 Super, and none reports apes. Taken over: several layers instead of one; the picture place from attention over patches; an existing decoder to start from. Kept: answering directly
+instead of denoising. Denoising suits making up motion, where many answers are right; here the video fixes the answer and data are few (our judgement, not tested by anyone we read). Fitting fixed bone lengths at the end is what
+JCA does too. Estimators that do not fit: SAM 3D Body (humans only), FMPose3D (lifts 2D joints of four-legged animals), ViTPose++ and OpenApePose (2D only). OpenApePose stays as a yardstick.
+Mixing synthetic into real chimp frames helped a 2D tracker a little (PCK@0.2 49.7 -> 52.3), synthetic alone failed (30.6): SynPanZ, 2611.18674, low-detail apes.
+
 **Super on one 96 GB card.** Its 64 layers each have a text half and a video half of 62 GB each (128 GB in all). In the code (diffusers 0.43, `Cosmos3AttnProcessor`) the text half never looks at the video. With an
 empty text its output is always the same: computed once, layer by layer, and kept. Then only the video half is on the card. Not tried yet.
 
 **Path of one sample.** 25 frames (1 s at 24 fps) cut out around one ape, 480 x 480 -> video encoder -> 7 x 15 x 15 = 1,575 tokens -> a fixed amount of noise, one pass, no generation -> the 5,120 numbers per token
-after one chosen layer -> shrunk to 1,024 by a fixed projection fitted on training clips. Computed once per sample and stored.
+after five layers spread over the depth -> each shrunk to 512 by a fixed projection fitted on training clips. Computed once per sample and stored.
 
-**Reader (the only trained part, about 22 million weights).** 1,024 -> 512; four transformer layers, in turn within a moment and across time; then 425 questions (25 frames x 17 joints) that look the answer up in two
-more layers. Each answers with five numbers: place in the picture (2), depth before or behind the hips (1), how sure it is of place and of depth (2). One more number per frame: how many pixels a trunk length is.
-3D point = (place - hips) / scale, plus depth, in trunk lengths. This flat camera costs 2.1 % of the trunk in the median (95th percentile 6.4) on our own clips, whose true camera can be recovered exactly from the
-stored points. Afterwards one skeleton of fixed bone lengths is fitted over the clip and gives joint angles over time.
+**Reader (the only trained part).** The decoder of MoCapAnything V2 with its published weights, instead of an empty one of our own. It gets our ape's skeleton and one reference pose, and gives 3D places of the
+joints around the hips, seen from the camera, and their turns. It expects DINOv2 features, so for Cosmos a new input layer mixes the five layers with learned weights; it starts as the linear map that best
+imitates DINOv2 on the training clips. Added: a small head for the place in the picture (each joint looks at the patches, the weighted mean of their centres is its place) and a sureness per joint.
+A flat camera ties the two together: per frame the scale and shift that best bring the 3D joints onto the picture places, solved directly. On our own clips, whose true camera can be recovered exactly from the stored
+points, a flat camera costs 2.1 % of the trunk in the median (95th percentile 6.4). At the end one skeleton of fixed bone lengths is fitted over the clip and gives joint angles over time.
+Open until its code has run here: whether it copes with backgrounds (it was trained with the background removed) and with 25 instead of 48 frames.
 
 **Loss.** Place: distance to the mark, weighed by the reader's own sureness, only where a mark exists. Depth: the same, painted clips only. Bones: the 3D length of each bone stays the same over the second and is the
 same left and right, on real clips too. Marks of another habit: per real source and joint two learned numbers move our joint along the trunk and along its bone before comparing. Weights 1, 1, 0.5.
@@ -606,16 +623,18 @@ versions of each real and eight of each painted sample are computed.
 | ChimpACT sample | 3 clips | 1 clip, 100 frames: zoo |
 | painted | 36 clips | 14 clips. New movements: drink (o01, o09, o14), swing along (o02, o16), swagger (n03, o13), climb down (n17, o24). Known movements: knuckle walk (chimp06, bonobo05, gorilla02, w04), chest beat (n24) |
 
-**Compared, each three times with other random starts:** Super with real clips only; real and painted; painted only; and DINOv2-large (single pictures) with real and painted. Beside them the average pose and OpenApePose.
+**Compared.** MoCapAnything V2 as published, untrained by us; then the same decoder trained by us, three times each with other random starts: on its own DINOv2 with real and painted clips; on Super with real only, real and
+painted, painted only. Beside them the average pose and OpenApePose (2D).
 
-**First the setting:** layers 16, 28, 40, 52 of 64 and three noise levels, on part of the training clips. Precedents: arXiv 2512.19949 (four-layer reader, empty text, middle layers and little noise best, video models
+**First the setting:** layers 12, 24, 36, 48, 60 of 64; three noise levels tried on part of the training clips. Precedents: arXiv 2512.19949 (four-layer reader, empty text, middle layers and little noise best, video models
 above DINOv2) and 2612.05472 (the older Cosmos 2B read best at layer 26 of 28).
 
 **Read as, fixed beforehand.** Painted clips help if the median error in Budongo falls by at least a tenth and 95 % of resamplings of whole clips agree on the sign. If not, they serve depth only and more painting waits.
-If Super is no better than DINOv2, Cosmos is not needed for reading. If nothing clearly beats the average pose, the set-up is wrong, not the amount of data.
+If Super is no better than the same decoder on DINOv2, Cosmos is not needed for reading joints, only for making videos. If nothing clearly beats the average pose, the set-up is wrong, not the amount of data.
 
 **Limits.** Held-back painted clips come from the same painter and ape model: their 3D score is the best case. No real ape video has true depth. The ape's box is given. Small differences cannot be shown.
 
-**Steps and cost.** 30 minutes: load, one sample, memory, speed, whether the split into halves gives the same numbers as the whole model on a few layers; stop if not. Then setting, activations, 12 readers: 2-3 h in all
-(estimate). Colab first (G4 or H100 only), else RTX PRO 6000, $2.69/h, at most 3 h, $8.07. Downloads onto the GPU only: Super 128 GB transformer and 1.4 GB encoder (NVIDIA, OpenMDW 1.1), DINOv2-large 1.2 GB
-(Meta, Apache 2.0), no sign-in.
+**Steps and cost.** (A) MoCapAnything V2 as published on the held-back clips, then trained on ours: any Colab card, or at most 2 h of a rented 24 GB card (A5000 $0.27/h, L4 $0.69/h, looked up 2026-12-27), $1.38. It
+sets the bar and builds the data loading and scoring that Super needs too. (B) Super: 30 minutes to load, one sample, memory, speed, and whether the split into halves gives the same numbers as the whole model on a few
+layers; stop if not. Then activations and 9 trainings, 2-3 h in all (estimate). Colab first (G4 or H100 only), else RTX PRO 6000, $2.69/h, at most 3 h, $8.07. Downloads onto the GPU only: MoCapAnything V2 code and
+464 MB weights (MIT, one person's repository: run isolated, weights loaded without executing code), DINOv2-large 1.2 GB (Apache 2.0), Super 128 GB transformer and 1.4 GB encoder (NVIDIA, OpenMDW 1.1).
