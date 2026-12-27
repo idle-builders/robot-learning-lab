@@ -44,6 +44,39 @@ BOLT_R = 7.0                                                   # every servo hor
 # core, chassis yaw mount
 YAW_FLOOR = [(12.3, 266.8), (18.0, 266.8), (18.0, 254.8), (20.0, 254.8), (28.0, 253.2), (36.0, 251.7), (44.0, 249.9), (47.0, 249.0)]
 
+# where the shells screw to the connectors: M2 x 3 brass inserts, their place on the connector's face by the way they look
+SHELL_SITES = {
+    "thigh": dict(front=[(56.0, -14.82, 154.5), (36.5, -14.82, 156.5)], back=[(56.0, 29.2, 162.3), (36.5, 29.2, 162.3)]),
+    "shin": dict(front=[(42.0, -15.5, 95.8), (68.0, -15.5, 95.8)], out=[(82.0, 14.0, 96.0)]),
+    "hip_yaw": dict(front=[(39.0, -25.0, 245.0)], back=[(42.0, 29.0, 243.0)]),
+}
+SITE_DIR = dict(front=(0.0, -1.0, 0.0), back=(0.0, 1.0, 0.0), out=(1.0, 0.0, 0.0))
+
+
+# the shells, by main's part names: the link they ride on, the connector and faces they screw to, screws into another shell besides
+SHELLS = {
+    "hip_cheek_shell": dict(link="yaw_link", stage="hip_yaw", faces=("front", "back"), tab=0),
+    "thigh_shell_front": dict(link="roll_link", stage="thigh", faces=("front",), tab=0),
+    "thigh_shell_back": dict(link="roll_link", stage="thigh", faces=("back",), tab=0),
+    "shin_front_hard_cover": dict(link="shin", stage="shin", faces=("front",), tab=0),
+    "shin_back_hard_cover": dict(link="shin", stage="shin", faces=("out",), tab=1),
+}
+RIB = dict(x=(47.0, 60.0), t=1.6, y=-19.0, z=(125.5, 138.0), gap=0.15)       # the thigh front's fall ribs: tips at y, `gap` off the knee drum at their lower end
+CAP_RIB = dict(y=(-2.0, 6.0), t=2.6, x=74.85, z=(250.9, 254.0), gap=0.17)     # the hip cap's, from its outer wall to the yaw link's neck: a fall on the hip
+SHELL_TUBE, SHELL_SCREW = 3.0, 6.0                             # M2 set tube and screw under a shell's head; the tab's tube is 2
+
+
+def shell_screws(shell):
+    """Tube length per screw of a shell, in the order leg_shells.py makes them."""
+    q = SHELLS[shell]
+    return [SHELL_TUBE] * sum(len(SHELL_SITES[q["stage"]][f]) for f in q["faces"]) + [2.0] * q["tab"]
+
+
+def shell_sites(stage, face=None):
+    """[(point, outward direction)] of a connector's shell inserts."""
+    return [(p, SITE_DIR[f]) for f, ps in SHELL_SITES.get(stage, {}).items() if face in (None, f) for p in ps]
+
+
 JOINTS = {                                                     # origins that differ from main's body
     "hip_pitch": (46.5, 2.0, 226.0), "hip_roll": (56.0, -12.0, 185.0), "knee": (53.0, 4.0, 123.0),
     "ankle_pitch": (53.0, 4.0, 69.0), "ankle_roll": (42.0, -1.65, 19.0),

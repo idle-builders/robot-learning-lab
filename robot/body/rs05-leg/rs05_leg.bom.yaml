@@ -27,6 +27,7 @@ replaces:
   - R_shin_*
   - R_Shin_*
   - R_hip_cheek_*
+  - R_foot_monocoque_combined
   - L_hip_pitch_ST3025_*
   - L_knee_ST3025_*
   - L_ankle_pitch_ST3025_*
@@ -49,6 +50,7 @@ replaces:
   - L_shin_*
   - L_Shin_*
   - L_hip_cheek_*
+  - L_foot_monocoque_combined
   steps:
     right_leg:p003: right_leg:rs-foot-roll-idler-screws
     right_leg:s004: right_leg:rs-foot-roll-idler-screws
@@ -142,6 +144,892 @@ replaces:
     final_body:p020:
     - final_body:rs-fin-08
 parts:
+- match: R_hip_cheek_shell
+  kind: printed
+  line: print:R_hip_cheek_shell
+  name: R_hip_cheek_shell
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up:
+    - 0.97
+    - -0.25
+    - 0.0
+    up_source: 'screened over 30 directions: the only one without a feature under a line; stands on 23 mm2 of its inner wall with its balance 2.6 mm outside, on the
+      support it needs inside anyway'
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: R_hip_cheek_shell_steel_sleeves
+          screws:
+          - R_hip_cheek_shell_0_M2x6
+          - R_hip_cheek_shell_1_M2x6
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.17
+        box:
+          x:
+          - 74.69999999999999
+          - 75.0
+          y:
+          - -3.4
+          - 7.4
+          z:
+          - 250.8
+          - 254.1
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - 109.0
+        - 5.0
+        - 250.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - -54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - -270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Hip
+- match: R_hip_cheek_shell_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_hip_cheek_shell
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Hip
+- match: R_hip_cheek_shell_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Hip
+- match: R_thigh_shell_front
+  kind: printed
+  line: print:R_thigh_shell_front
+  name: R_thigh_shell_front
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: -y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: R_thigh_shell_front_steel_sleeves
+          screws:
+          - R_thigh_shell_front_0_M2x6
+          - R_thigh_shell_front_1_M2x6
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.15
+        box:
+          x:
+          - 46.0
+          - 61.0
+          y:
+          - -19.2
+          - -18.8
+          z:
+          - 125.4
+          - 138.1
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - 53.0
+        - -61.0
+        - 140.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - 56.0
+      - -14.82
+      - 154.5
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - 36.5
+      - -14.82
+      - 156.5
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - 47.0
+      - -19.0
+      - 131.75
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - 60.0
+      - -19.0
+      - 131.75
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: R_thigh_shell_front_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_thigh_shell_front
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: R_thigh_shell_front_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: R_thigh_shell_back
+  kind: printed
+  line: print:R_thigh_shell_back
+  name: R_thigh_shell_back
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: R_thigh_shell_back_steel_sleeves
+          screws:
+          - R_thigh_shell_back_0_M2x6
+          - R_thigh_shell_back_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - 47.0
+        - 68.0
+        - 165.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - 56.0
+      - 29.2
+      - 162.3
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - 36.5
+      - 29.2
+      - 162.3
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: R_thigh_shell_back_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_thigh_shell_back
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: R_thigh_shell_back_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: R_shin_front_hard_cover
+  kind: printed
+  line: print:R_shin_front_hard_cover
+  name: R_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +z
+    up_source: standing on its level lower edge, as main's
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: R_shin_front_hard_cover_steel_sleeves
+          screws:
+          - R_shin_front_hard_cover_0_M2x6
+          - R_shin_front_hard_cover_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - 53.0
+        - -60.0
+        - 115.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        stress_test: true
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: R_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_shin_front_hard_cover
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: R_shin_front_hard_cover_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: R_shin_back_hard_cover
+  kind: printed
+  line: print:R_shin_back_hard_cover
+  name: R_shin_back_hard_cover
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: R_shin_back_hard_cover_steel_sleeves
+          screws:
+          - R_shin_back_hard_cover_0_M2x6
+          - R_shin_back_hard_cover_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - 53.0
+        - 66.0
+        - 78.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        stress_test: true
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - 82.0
+      - 14.0
+      - 96.0
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: R_shin_back_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_shin_back_hard_cover
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: R_shin_back_hard_cover_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: R_rs05_thigh_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_thigh_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_thigh_insert_2
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_thigh_insert_3
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_shin_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_shin_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_shin_insert_2
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_rs05_hip_yaw_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_hip_yaw
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Hip
+- match: R_rs05_hip_yaw_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_rs05_hip_yaw
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Hip
+- match: R_shin_front_hard_cover_insert
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: R_shin_front_hard_cover
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: R_foot_monocoque_combined
+  kind: printed
+  edges:
+    first_layers_mm: 1.05
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s
+    rear edge, axis z 8), block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_plate.py. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set insert
+    flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round the
+    hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y heads seat on two washers on the tubes'' ends, on the -y wall''s face (foot_plate.py,
+    round by design, T-d55sfd).'
+  line: print:R_foot_monocoque_combined
+  name: R_foot_monocoque_combined
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu PAHT-CF
+    layer_normal_axes:
+    - z
+    up: +z
+    material_alternatives:
+    - Bambu PETG-CF
+    up_source: 'confirmed 2026-12-17 (legs warnings pass): the flat sole on the bed, unambiguous: bed contact +z 7308.3 mm2 vs -z 124.0 mm2, overhang beyond 45 deg
+      209.2 vs 7358.6 mm2 (was seeded from the manifest print_orientation ''XY Flat Sole Bed (layer normal Z)'')'
+  fem:
+    _doc: Held at the foot servo's case screws, the ground force at the sole's middle (leg_definition.py).
+    mesh_h_mm: 3.0
+    origin_mm:
+      joint: R_ankle_roll
+      offset_mm:
+      - 0.0
+      - 0.0
+      - -19.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      case_front:
+        holes:
+          of: R_foot_monocoque_combined_steel_sleeves
+          screws:
+          - R_B13_front_PA2x6_0
+          - R_B13_front_PA2x6_1
+          gap_mm: 1.0
+      case_rear:
+        holes:
+          of: R_foot_monocoque_combined_steel_sleeves
+          screws:
+          - R_B13_rear_PA2x6_0
+          - R_B13_rear_PA2x6_1
+          gap_mm: 1.0
+    load:
+      contact:
+      - R_foot_sole_tpu
+      gap_mm: 0.5
+    load_cases:
+      stance_5p5kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 54.0
+        - -558.9
+        - -675.0
+        - -75.0
+      recovery_5p5kg_1p5g:
+        wrench_N_Nmm:
+        - 16.0
+        - -20.0
+        - 80.9
+        - -837.32
+        - -1011.25
+        - -84.4
+      landing_160N:
+        wrench_N_Nmm:
+        - 0.0
+        - 0.0
+        - 160.0
+        - -1656.0
+        - -2000.0
+        - 0.0
+        stress_test: true
+      side_40N:
+        wrench_N_Nmm:
+        - 40.0
+        - 0.0
+        - 54.0
+        - -558.9
+        - -675.0
+        - 414.0
+        stress_test: true
+    variants:
+      mesh_h3p0:
+        mesh_h_mm: 3.0
+  section: Ankle / foot
 - match: R_rs05_hip_yaw
   kind: printed
   line: print:R_rs05_hip_yaw
@@ -239,6 +1127,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_rs05_hip_yaw
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -395,6 +1286,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_rs05_pitch_roll
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -594,6 +1488,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_rs05_thigh
+    how: pressed
   contains:
   - line: sleeve:3.5x2.1x3
     name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
@@ -764,6 +1661,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_rs05_shin
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -932,6 +1832,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: R_rs05_ankle
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -1055,6 +1958,890 @@ parts:
   quantity: 3
   notes: The drum's rotating flange, a part of its own so that it turns with its link.
   section: Knee
+- match: L_hip_cheek_shell
+  kind: printed
+  line: print:L_hip_cheek_shell
+  name: L_hip_cheek_shell
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up:
+    - -0.97
+    - -0.25
+    - 0.0
+    up_source: 'screened over 30 directions: the only one without a feature under a line; stands on 23 mm2 of its inner wall with its balance 2.6 mm outside, on the
+      support it needs inside anyway'
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 1.0
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: L_hip_cheek_shell_steel_sleeves
+          screws:
+          - L_hip_cheek_shell_0_M2x6
+          - L_hip_cheek_shell_1_M2x6
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.17
+        box:
+          x:
+          - -75.0
+          - -74.69999999999999
+          y:
+          - -3.4
+          - 7.4
+          z:
+          - 250.8
+          - 254.1
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - -109.0
+        - 5.0
+        - 250.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Hip
+- match: L_hip_cheek_shell_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_hip_cheek_shell
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Hip
+- match: L_hip_cheek_shell_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Hip
+- match: L_thigh_shell_front
+  kind: printed
+  line: print:L_thigh_shell_front
+  name: L_thigh_shell_front
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: -y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: L_thigh_shell_front_steel_sleeves
+          screws:
+          - L_thigh_shell_front_0_M2x6
+          - L_thigh_shell_front_1_M2x6
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.15
+        box:
+          x:
+          - -61.0
+          - -46.0
+          y:
+          - -19.2
+          - -18.8
+          z:
+          - 125.4
+          - 138.1
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - -53.0
+        - -61.0
+        - 140.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - -56.0
+      - -14.82
+      - 154.5
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - -36.5
+      - -14.82
+      - 156.5
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - -47.0
+      - -19.0
+      - 131.75
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - -60.0
+      - -19.0
+      - 131.75
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: L_thigh_shell_front_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_thigh_shell_front
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: L_thigh_shell_front_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: L_thigh_shell_back
+  kind: printed
+  line: print:L_thigh_shell_back
+  name: L_thigh_shell_back
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: L_thigh_shell_back_steel_sleeves
+          screws:
+          - L_thigh_shell_back_0_M2x6
+          - L_thigh_shell_back_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - -47.0
+        - 68.0
+        - 165.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - -56.0
+      - 29.2
+      - 162.3
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+    - centre_mm:
+      - -36.5
+      - 29.2
+      - 162.3
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: L_thigh_shell_back_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_thigh_shell_back
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: L_thigh_shell_back_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: L_shin_front_hard_cover
+  kind: printed
+  line: print:L_shin_front_hard_cover
+  name: L_shin_front_hard_cover
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +z
+    up_source: standing on its level lower edge, as main's
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: L_shin_front_hard_cover_steel_sleeves
+          screws:
+          - L_shin_front_hard_cover_0_M2x6
+          - L_shin_front_hard_cover_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - -53.0
+        - -60.0
+        - 115.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - 270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        stress_test: true
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: L_shin_front_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_shin_front_hard_cover
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 2
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: L_shin_front_hard_cover_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: L_shin_back_hard_cover
+  kind: printed
+  line: print:L_shin_back_hard_cover
+  name: L_shin_back_hard_cover
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    material: Bambu ABS
+    material_source: the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)
+    up: +y
+    up_source: the split rim on the bed, the skin free of support
+  fem:
+    _doc: Cover, held at its tubes; the robot's weight on a 20 mm patch of its skin, and a fall at 5 times that, as main's (a stress test on the shin, where main
+      sets none).
+    mesh_h_mm: 0.6
+    origin_mm: load_centroid
+    supports:
+      posts:
+        holes:
+          of: L_shin_back_hard_cover_steel_sleeves
+          screws:
+          - L_shin_back_hard_cover_0_M2x6
+          - L_shin_back_hard_cover_1_M2x6
+          gap_mm: 1.0
+    load:
+      box: {}
+      within:
+        centre_mm:
+        - -53.0
+        - 66.0
+        - 78.0
+        radius_mm: 31.5
+    load_cases:
+      lean_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -54.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+      fall_5x_body_weight:
+        wrench_N_Nmm:
+        - 0.0
+        - -270.0
+        - 0.0
+        - 0.0
+        - 0.0
+        - 0.0
+        stress_test: true
+  overhang:
+    accepted_bridges:
+    - centre_mm:
+      - -82.0
+      - 14.0
+      - 96.0
+      radius_mm: 5.0
+      max_span_mm: 16.0
+      floats: true
+      why: a boss or rib end over the inside of the shell, printed on support, as main's
+  notes: robot/body/rs05-leg/leg_shells.py
+  section: Knee
+- match: L_shin_back_hard_cover_steel_sleeves
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_shin_back_hard_cover
+    how: pressed
+  contains:
+  - line: sleeve:3.5x2.1x2
+    name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 2
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  - line: sleeve:3.5x2.1x3
+    name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 3
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+  section: Knee
+- match: L_shin_back_hard_cover_*_M2x6
+  kind: hardware
+  line: hw:M2-x-6-ISO-7380-1
+  name: M2 x 6 ISO 7380-1
+  make_buy: buy
+  quantity: 2
+  spec:
+    kind: screw
+    thread: M2
+    family: M
+    standard: ISO 7380-1
+    length_mm: 6
+  supplier: unknown
+  part_number: M2 x 6 ISO 7380-1
+  section: Knee
+- match: L_rs05_thigh_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_thigh_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_thigh_insert_2
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_thigh_insert_3
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_thigh
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_shin_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_shin_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_shin_insert_2
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_shin
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_rs05_hip_yaw_insert_0
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_hip_yaw
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Hip
+- match: L_rs05_hip_yaw_insert_1
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_rs05_hip_yaw
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Hip
+- match: L_shin_front_hard_cover_insert
+  kind: hardware
+  line: steel-sleeve-sets
+  name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
+  make_buy: context
+  quantity: 1
+  joined_to:
+  - part: L_shin_front_hard_cover
+    how: pressed
+  contains:
+  - line: insert:M2x3-brass-heat-set
+    name: Brass knurled heat-set insert M2 x 3 mm
+    quantity: 1
+    make_buy: buy
+    spec:
+      kind: insert
+      thread: M2
+      length_mm: 3
+      outer_dia_mm: 3.6
+      standard: brass knurled heat-set insert for plastics
+    supplier: unknown
+    part_number: unknown
+  notes: Melted in flush with the face (hole 3.2 x 3.3, tip bore 2.4 on), on the bench.
+  section: Knee
+- match: L_foot_monocoque_combined
+  kind: printed
+  edges:
+    first_layers_mm: 1.05
+  notes: 'Two small bosses on the plate carry the boot halves'' retention screws (T-jh7fcm): toe tip (face y -63.25, axis z 9.7) and heel (face y 44.35, the plate''s
+    rear edge, axis z 8), x mirrored, block 8.0 x 7.5 mm (sites from shells.py BOOT_*); foot_plate.py. Hardware set (T-g66znp): each boss takes a brass M2 x 3 heat-set
+    insert flush with its face in a dia 3.2 x 3.3 hole, a dia 2.4 tip bore beyond it to 6.0 from the face (was a dia 1.7 x 6 PA2 pilot); 2.4 / 2.15 mm of boss round
+    the hole. The four foot-roll case sleeves sit in dia 3.6 slip bores (were 3.9); the -y heads seat on two washers on the tubes'' ends, on the -y wall''s face (foot_plate.py,
+    round by design, T-d55sfd).'
+  line: print:L_foot_monocoque_combined
+  name: L_foot_monocoque_combined
+  make_buy: make
+  quantity: 1
+  process:
+    printer: Bambu X2D
+    up: +z
+    material: Bambu PAHT-CF
+    material_alternatives:
+    - Bambu PETG-CF
+    up_source: 'confirmed 2026-12-17 (legs warnings pass): the mirror of R_foot_monocoque_combined''s +z, the flat sole on the bed: bed contact +z 7308.3 mm2 vs -z
+      124.0 mm2 (was seeded from the manifest print_orientation); material PAHT-CF as R''s confirmed (was seeded from the manifest text)'
+  fem:
+    _doc: Held at the foot servo's case screws, the ground force at the sole's middle (leg_definition.py).
+    mesh_h_mm: 3.0
+    origin_mm:
+      joint: L_ankle_roll
+      offset_mm:
+      - 0.0
+      - 0.0
+      - -19.0
+    materials:
+    - Bambu PAHT-CF
+    supports:
+      case_front:
+        holes:
+          of: L_foot_monocoque_combined_steel_sleeves
+          screws:
+          - L_B13_front_PA2x6_0
+          - L_B13_front_PA2x6_1
+          gap_mm: 1.0
+      case_rear:
+        holes:
+          of: L_foot_monocoque_combined_steel_sleeves
+          screws:
+          - L_B13_rear_PA2x6_0
+          - L_B13_rear_PA2x6_1
+          gap_mm: 1.0
+    load:
+      contact:
+      - L_foot_sole_tpu
+      gap_mm: 0.5
+    load_cases:
+      stance_5p5kg_1g:
+        wrench_N_Nmm:
+        - 0.0
+        - -6.0
+        - 54.0
+        - -558.9
+        - 675.0
+        - 75.0
+      recovery_5p5kg_1p5g:
+        wrench_N_Nmm:
+        - -16.0
+        - -20.0
+        - 80.9
+        - -837.32
+        - 1011.25
+        - 84.4
+      landing_160N:
+        wrench_N_Nmm:
+        - 0.0
+        - 0.0
+        - 160.0
+        - -1656.0
+        - 2000.0
+        - 0.0
+        stress_test: true
+      side_40N:
+        wrench_N_Nmm:
+        - -40.0
+        - 0.0
+        - 54.0
+        - -558.9
+        - 675.0
+        - -414.0
+        stress_test: true
+    variants:
+      mesh_h3p0:
+        mesh_h_mm: 3.0
+  section: Ankle / foot
 - match: L_rs05_hip_yaw
   kind: printed
   line: print:L_rs05_hip_yaw
@@ -1152,6 +2939,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_rs05_hip_yaw
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -1308,6 +3098,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_rs05_pitch_roll
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -1507,6 +3300,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_rs05_thigh
+    how: pressed
   contains:
   - line: sleeve:3.5x2.1x3
     name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
@@ -1677,6 +3473,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_rs05_shin
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -1845,6 +3644,9 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
+  joined_to:
+  - part: L_rs05_ankle
+    how: pressed
   contains:
   - line: sleeve:4.5x3.1x3
     name: 304 steel sleeve 4.5 x 3.1 x 3 mm (M3)
@@ -1970,11 +3772,11 @@ parts:
   section: Knee
 assembly:
   steps:
-  - id: right_leg:rs-hip-yaw
+  - id: right_leg:rs-hip-cap
     subassembly: right_leg
     part:
-    - R_rs05_hip_yaw
-    - R_rs05_hip_yaw_steel_sleeves
+    - R_hip_cheek_shell
+    - R_hip_cheek_shell_steel_sleeves
     direction:
     - 0.0
     - 0.0
@@ -1982,7 +3784,22 @@ assembly:
     after:
     - right_leg:p002
     status: designer
-    derived: up onto the yaw horn
+    derived: 'first held under the pelvis: the yaw link''s hub comes up through its ceiling'
+  - id: right_leg:rs-hip-yaw
+    subassembly: right_leg
+    part:
+    - R_rs05_hip_yaw
+    - R_rs05_hip_yaw_steel_sleeves
+    - R_rs05_hip_yaw_insert_0
+    - R_rs05_hip_yaw_insert_1
+    direction:
+    - 0.0
+    - 0.0
+    - 1.0
+    after:
+    - right_leg:rs-hip-cap
+    status: designer
+    derived: up through the cap onto the yaw horn
   - id: right_leg:rs-hip-yaw-screws
     subassembly: right_leg
     screw:
@@ -1995,6 +3812,16 @@ assembly:
     - right_leg:rs-hip-yaw
     status: designer
     derived: from below, before the hip drum fills the saddle
+  - id: right_leg:rs-hip-cap-screws
+    subassembly: right_leg
+    screw:
+    - R_hip_cheek_shell_0_M2x6
+    - R_hip_cheek_shell_1_M2x6
+    direction: screw axis
+    after:
+    - right_leg:rs-hip-yaw-screws
+    status: designer
+    derived: from the front and the back
   - id: right_leg:rs-hip-drum
     subassembly: right_leg
     part:
@@ -2005,7 +3832,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - right_leg:rs-hip-yaw-screws
+    - right_leg:rs-hip-cap-screws
     status: designer
     derived: slides in under the saddle from outside onto the medial disc
   - id: right_leg:rs-hip-drum-screws
@@ -2098,6 +3925,10 @@ assembly:
     part:
     - R_rs05_thigh
     - R_rs05_thigh_steel_sleeves
+    - R_rs05_thigh_insert_0
+    - R_rs05_thigh_insert_1
+    - R_rs05_thigh_insert_2
+    - R_rs05_thigh_insert_3
     direction:
     - 0.0
     - 0.0
@@ -2156,6 +3987,9 @@ assembly:
     part:
     - R_rs05_shin
     - R_rs05_shin_steel_sleeves
+    - R_rs05_shin_insert_0
+    - R_rs05_shin_insert_1
+    - R_rs05_shin_insert_2
     direction:
     - -1.0
     - 0.0
@@ -2238,6 +4072,99 @@ assembly:
     - right_leg:rs-ankle
     status: designer
     derived: from the inner side
+  - id: right_leg:rs-shin-front
+    subassembly: right_leg
+    part:
+    - R_shin_front_hard_cover
+    - R_shin_front_hard_cover_steel_sleeves
+    - R_shin_front_hard_cover_insert
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - right_leg:rs-ankle-output-screws
+    status: designer
+    derived: onto the shin's bar from the front
+  - id: right_leg:rs-shin-front-screws
+    subassembly: right_leg
+    screw:
+    - R_shin_front_hard_cover_0_M2x6
+    - R_shin_front_hard_cover_1_M2x6
+    direction: screw axis
+    after:
+    - right_leg:rs-shin-front
+    status: designer
+    derived: from the front
+  - id: right_leg:rs-shin-back
+    subassembly: right_leg
+    part:
+    - R_shin_back_hard_cover
+    - R_shin_back_hard_cover_steel_sleeves
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - right_leg:rs-shin-front-screws
+    status: designer
+    derived: from behind, its bosses along the plate and the front half's tab
+  - id: right_leg:rs-shin-back-screws
+    subassembly: right_leg
+    screw:
+    - R_shin_back_hard_cover_0_M2x6
+    - R_shin_back_hard_cover_1_M2x6
+    direction: screw axis
+    after:
+    - right_leg:rs-shin-back
+    status: designer
+    derived: from outside, and from the inner side into the tab
+  - id: right_leg:rs-thigh-shell-front
+    subassembly: right_leg
+    part:
+    - R_thigh_shell_front
+    - R_thigh_shell_front_steel_sleeves
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - right_leg:rs-shin-back-screws
+    status: designer
+    derived: onto the cheek from the front
+  - id: right_leg:rs-thigh-shell-front-screws
+    subassembly: right_leg
+    screw:
+    - R_thigh_shell_front_0_M2x6
+    - R_thigh_shell_front_1_M2x6
+    direction: screw axis
+    after:
+    - right_leg:rs-thigh-shell-front
+    status: designer
+    derived: from the front
+  - id: right_leg:rs-thigh-shell-back
+    subassembly: right_leg
+    part:
+    - R_thigh_shell_back
+    - R_thigh_shell_back_steel_sleeves
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - right_leg:rs-thigh-shell-front-screws
+    status: designer
+    derived: onto the cheek from the back
+  - id: right_leg:rs-thigh-shell-back-screws
+    subassembly: right_leg
+    screw:
+    - R_thigh_shell_back_0_M2x6
+    - R_thigh_shell_back_1_M2x6
+    direction: screw axis
+    after:
+    - right_leg:rs-thigh-shell-back
+    status: designer
+    derived: from the back
   - id: right_leg:rs-foot-servo
     subassembly: right_leg
     part:
@@ -2250,7 +4177,7 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - right_leg:rs-ankle-output-screws
+    - right_leg:rs-thigh-shell-back-screws
     status: designer
     derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: right_leg:rs-foot-roll-horn-screws
@@ -2276,11 +4203,11 @@ assembly:
     - right_leg:rs-foot-roll-horn-screws
     status: designer
     derived: from the back
-  - id: left_leg:rs-hip-yaw
+  - id: left_leg:rs-hip-cap
     subassembly: left_leg
     part:
-    - L_rs05_hip_yaw
-    - L_rs05_hip_yaw_steel_sleeves
+    - L_hip_cheek_shell
+    - L_hip_cheek_shell_steel_sleeves
     direction:
     - 0.0
     - 0.0
@@ -2288,7 +4215,22 @@ assembly:
     after:
     - left_leg:p002
     status: designer
-    derived: up onto the yaw horn
+    derived: 'first held under the pelvis: the yaw link''s hub comes up through its ceiling'
+  - id: left_leg:rs-hip-yaw
+    subassembly: left_leg
+    part:
+    - L_rs05_hip_yaw
+    - L_rs05_hip_yaw_steel_sleeves
+    - L_rs05_hip_yaw_insert_0
+    - L_rs05_hip_yaw_insert_1
+    direction:
+    - 0.0
+    - 0.0
+    - 1.0
+    after:
+    - left_leg:rs-hip-cap
+    status: designer
+    derived: up through the cap onto the yaw horn
   - id: left_leg:rs-hip-yaw-screws
     subassembly: left_leg
     screw:
@@ -2301,6 +4243,16 @@ assembly:
     - left_leg:rs-hip-yaw
     status: designer
     derived: from below, before the hip drum fills the saddle
+  - id: left_leg:rs-hip-cap-screws
+    subassembly: left_leg
+    screw:
+    - L_hip_cheek_shell_0_M2x6
+    - L_hip_cheek_shell_1_M2x6
+    direction: screw axis
+    after:
+    - left_leg:rs-hip-yaw-screws
+    status: designer
+    derived: from the front and the back
   - id: left_leg:rs-hip-drum
     subassembly: left_leg
     part:
@@ -2311,7 +4263,7 @@ assembly:
     - 0.0
     - 0.0
     after:
-    - left_leg:rs-hip-yaw-screws
+    - left_leg:rs-hip-cap-screws
     status: designer
     derived: slides in under the saddle from outside onto the medial disc
   - id: left_leg:rs-hip-drum-screws
@@ -2404,6 +4356,10 @@ assembly:
     part:
     - L_rs05_thigh
     - L_rs05_thigh_steel_sleeves
+    - L_rs05_thigh_insert_0
+    - L_rs05_thigh_insert_1
+    - L_rs05_thigh_insert_2
+    - L_rs05_thigh_insert_3
     direction:
     - 0.0
     - 0.0
@@ -2462,6 +4418,9 @@ assembly:
     part:
     - L_rs05_shin
     - L_rs05_shin_steel_sleeves
+    - L_rs05_shin_insert_0
+    - L_rs05_shin_insert_1
+    - L_rs05_shin_insert_2
     direction:
     - 1.0
     - 0.0
@@ -2544,6 +4503,99 @@ assembly:
     - left_leg:rs-ankle
     status: designer
     derived: from the inner side
+  - id: left_leg:rs-shin-front
+    subassembly: left_leg
+    part:
+    - L_shin_front_hard_cover
+    - L_shin_front_hard_cover_steel_sleeves
+    - L_shin_front_hard_cover_insert
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - left_leg:rs-ankle-output-screws
+    status: designer
+    derived: onto the shin's bar from the front
+  - id: left_leg:rs-shin-front-screws
+    subassembly: left_leg
+    screw:
+    - L_shin_front_hard_cover_0_M2x6
+    - L_shin_front_hard_cover_1_M2x6
+    direction: screw axis
+    after:
+    - left_leg:rs-shin-front
+    status: designer
+    derived: from the front
+  - id: left_leg:rs-shin-back
+    subassembly: left_leg
+    part:
+    - L_shin_back_hard_cover
+    - L_shin_back_hard_cover_steel_sleeves
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - left_leg:rs-shin-front-screws
+    status: designer
+    derived: from behind, its bosses along the plate and the front half's tab
+  - id: left_leg:rs-shin-back-screws
+    subassembly: left_leg
+    screw:
+    - L_shin_back_hard_cover_0_M2x6
+    - L_shin_back_hard_cover_1_M2x6
+    direction: screw axis
+    after:
+    - left_leg:rs-shin-back
+    status: designer
+    derived: from outside, and from the inner side into the tab
+  - id: left_leg:rs-thigh-shell-front
+    subassembly: left_leg
+    part:
+    - L_thigh_shell_front
+    - L_thigh_shell_front_steel_sleeves
+    direction:
+    - 0.0
+    - 1.0
+    - 0.0
+    after:
+    - left_leg:rs-shin-back-screws
+    status: designer
+    derived: onto the cheek from the front
+  - id: left_leg:rs-thigh-shell-front-screws
+    subassembly: left_leg
+    screw:
+    - L_thigh_shell_front_0_M2x6
+    - L_thigh_shell_front_1_M2x6
+    direction: screw axis
+    after:
+    - left_leg:rs-thigh-shell-front
+    status: designer
+    derived: from the front
+  - id: left_leg:rs-thigh-shell-back
+    subassembly: left_leg
+    part:
+    - L_thigh_shell_back
+    - L_thigh_shell_back_steel_sleeves
+    direction:
+    - 0.0
+    - -1.0
+    - 0.0
+    after:
+    - left_leg:rs-thigh-shell-front-screws
+    status: designer
+    derived: onto the cheek from the back
+  - id: left_leg:rs-thigh-shell-back-screws
+    subassembly: left_leg
+    screw:
+    - L_thigh_shell_back_0_M2x6
+    - L_thigh_shell_back_1_M2x6
+    direction: screw axis
+    after:
+    - left_leg:rs-thigh-shell-back
+    status: designer
+    derived: from the back
   - id: left_leg:rs-foot-servo
     subassembly: left_leg
     part:
@@ -2556,7 +4608,7 @@ assembly:
     - 0.0
     - 1.0
     after:
-    - left_leg:rs-ankle-output-screws
+    - left_leg:rs-thigh-shell-back-screws
     status: designer
     derived: up between the Y's arms, its idler's boss along the arm's groove
   - id: left_leg:rs-foot-roll-horn-screws

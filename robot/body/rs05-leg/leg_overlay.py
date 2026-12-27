@@ -7,6 +7,7 @@ import copy
 import re
 
 import leg_connectors as C
+import leg_foot
 import leg_layout as L
 
 LINKS = {"hip_yaw": "yaw_link", "pitch_roll": "pitch_link", "thigh": "roll_link", "shin": "shin", "ankle": "ankle_pitch"}
@@ -67,6 +68,37 @@ def rows():
     return out
 
 
+def shell_rows():
+    """The shells, their tubes and screws; the inserts they screw into (in the connectors, and in the shin front half's tab)."""
+    out = []
+    ins = dict(role="compression_limit_sleeves", color=[200, 160, 64, 255], density=8.47, material="Brass knurled heat-set insert M2 x 3 mm (Brass CuZn39Pb3 (CW614N))")
+    for s in "RL":
+        for stage, link in LINKS.items():
+            out += [row(f"{s}_rs05_{stage}_insert_{i}", f"{s}_{link}", bom_group=f"{s}_rs05_{stage}_insert", **ins) for i in range(len(L.shell_sites(stage)))]
+        out.append(row(f"{s}_shin_front_hard_cover_insert", f"{s}_shin", **ins))
+        for n, q in L.SHELLS.items():
+            own = f"{s}_{q['link']}"
+            out.append(row(f"{s}_{n}", own, "body_shell", [231, 222, 201, 255], 1.05, material="Bambu ABS hard-shell cover (process.material of the part's print setting)",
+                           display_group="ape_body_shell", display_groups=["ape_body_shell"], display_opacity=1.0))
+            out.append(row(f"{s}_{n}_steel_sleeves", own, "compression_limit_sleeves", [215, 222, 230, 255], STEEL, material="304 steel sleeves 3.5 x 2.1 (M2) in the shell's bosses"))
+            for i, t in enumerate(L.shell_screws(n)):
+                part = f"{s}_shin_front_hard_cover_insert" if t != L.SHELL_TUBE else f"{s}_rs05_{q['stage']}_insert"
+                out.append(row(f"{s}_{n}_{i}_M2x{L.SHELL_SCREW:g}", own, "fastener_proxy", [195, 204, 214, 255], STEEL, bom_group=f"{s}_{n}_M2x{L.SHELL_SCREW:g}",
+                               overlay_id="actuators_and_hardware", material=f"ISO 7380-1 M2x{L.SHELL_SCREW:g} on a {t:g} mm tube into the brass M2 x 3 insert {part}"))
+    return out
+
+
+def turned_screw(part):
+    """A foot-roll case screw where the turned servo has it (leg_foot.case_screws makes its mesh)."""
+    part, s = copy.deepcopy(part), part["name"][0]
+    part["component"] = True
+    on = part["on_tube"]
+    on["opening_mm"], on["axis"] = leg_foot.turned(on["opening_mm"], s), leg_foot.turned(on["axis"], s, vector=True)
+    for k in ("mesh", "mesh_sha256", "bounds_mm"):
+        part.pop(k, None)
+    return part
+
+
 def moved_roll(part):
     """The hip-roll servo is shifted in z by rs05_leg.motors (baked into its STEP and mesh, so no placement_offset_mm stays)."""
     part = copy.deepcopy(part)
@@ -81,7 +113,8 @@ def apply(layout):
     legs = {f"{s}_{k}" for s in "RL" for k in ("yaw_link", "pitch_link", "roll_link", "shin", "ankle_pitch")}
     parts = [p for p in layout["parts"] if p["owning_link"] not in legs or KEPT.match(p["name"])]
     parts = [moved_roll(p) if "_roll_STS3250_" in p["name"] and p["name"][2:].startswith("roll_") else p for p in parts]
-    out["parts"] = parts + rows()
+    parts = [turned_screw(p) if p["name"][2:] in leg_foot.CASE_SCREWS else p for p in parts]
+    out["parts"] = parts + rows() + shell_rows()
     out["joints"] = []
     for j in layout["joints"]:
         j = dict(j)

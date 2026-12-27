@@ -6,6 +6,8 @@ the new parts in (leg_overlay.py).
 
 Components (R built, L its mirror; the drums are placed per side, a motor has no mirror):
   rs05_leg.hip-yaw, .pitch-roll, .thigh, .shin, .ankle   leg_connectors.py: the printed part, its steel tubes, washers and screws
+  rs05_leg.hip-cap, .thigh-shell, .shin-cover            leg_shells.py (meshes): the shells, their tubes and M2 screws
+  rs05_leg.foot-plate, .foot-screws, .foot-boot          leg_foot.py: main's foot with the servo's cradle turned, the case screws, the boot
   rs05_leg.motors                                        the six drums, case and output flange, from the split maker STEP"""
 from __future__ import annotations
 
@@ -22,8 +24,9 @@ for p in (LEG, ROOT / "robot/body"):
 SOURCES = ["robot/body/rs05-leg", "robot/actuators/interfaces/standard-parts.json"]
 SKELETON = ROOT / "robot/body/skeleton/rs05-leg.json"
 CONNECTORS = {"hip-yaw": "hip_yaw", "pitch-roll": "pitch_roll", "thigh": "thigh", "shin": "shin", "ankle": "ankle"}
-COMPONENTS = {**{f"rs05_leg.{c}": k for c, k in CONNECTORS.items()}, "rs05_leg.motors": "motors"}
-REPLACES = ("leg.", "foot.coupler", "hip.pieces")
+SHELLS, FOOT = ("hip-cap", "thigh-shell", "shin-cover"), {"foot-plate": "plate", "foot-screws": "case_screws", "foot-boot": "boot"}
+COMPONENTS = {**{f"rs05_leg.{c}": k for c, k in CONNECTORS.items()}, **{f"rs05_leg.{c}": c for c in (*SHELLS, *FOOT)}, "rs05_leg.motors": "motors"}
+REPLACES = ("leg.", "foot.coupler", "foot.plate", "foot.shell", "hip.pieces")
 
 
 def skeleton_of(component: str) -> Path:
@@ -40,12 +43,19 @@ def build(component: str, level: str) -> dict:
     stage = COMPONENTS[component]
     if stage == "motors":
         return _motors()
+    if stage in SHELLS:
+        import leg_shells
+        return leg_shells.build(stage, level)
+    if stage in FOOT:
+        import leg_foot
+        return leg_foot.case_screws() if stage == "foot-screws" else getattr(leg_foot, FOOT[stage])(level)
     import leg_connectors as C
     from design_kit import connector as KC
     r = C.PARTS[stage](level)
     screws, tubes, washers = C.solids_of(r["screws"])
     right = {f"rs05_{stage}": [r["body"]], f"rs05_{stage}_steel_sleeves": [s for t in tubes for s in t.solids()],
-             **{f"rs05_{stage}_washer_{i}": list(w.solids()) for i, w in enumerate(washers)}, **{f"rs05_{n}": list(s.solids()) for n, s in screws.items()}}
+             **{f"rs05_{stage}_washer_{i}": list(w.solids()) for i, w in enumerate(washers)}, **{f"rs05_{n}": list(s.solids()) for n, s in screws.items()},
+             **{f"rs05_{stage}_insert_{i}": list(q.solids()) for i, q in enumerate(C.inserts(stage))}}
     out = {}
     for n, solids in right.items():
         out[f"R_{n}"] = solids

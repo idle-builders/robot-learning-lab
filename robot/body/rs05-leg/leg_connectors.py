@@ -144,11 +144,23 @@ def drum_back(S, joint):
     S.add("case", "M3", [(x, *p) for p in L.terminals(joint, "back")], (-float(L.DRUMS[joint]["out"]), 0.0, 0.0), (4.0,), 12.0, f"{joint} RS05 case", 10.0)
 
 
+def insert_holes(stage):
+    """The holes for a stage's shell inserts (leg_layout.SHELL_SITES): M2 x 3 brass, hole 3.2 x 3.3, a 2.4 tip bore 1.5 on."""
+    through = lambda d: stage == "thigh" and d[1] > 0                     # the back cheek is 3.8 thick: 3.3 deep would leave a skin  # noqa: E731
+    return [h for p, d in L.shell_sites(stage) for h in (cyl(p, d, 1.6, -4.8 if through(d) else -3.3, 1.0), cyl(p, d, 1.2, -4.8, -3.0))]
+
+
+def inserts(stage):
+    """The brass inserts themselves, flush with the face: the 3.2 hole with the M2 minor diameter as bore, as main's."""
+    from design_kit import connector as KC
+    return [KC.boolean("cut", cyl(p, d, 1.6, -3.0, 0.0), [cyl(p, d, 1.567 / 2, -4.0, 1.0)]) for p, d in L.shell_sites(stage)]
+
+
 def finish(body, S, level, extra=(), concave=EDGE_R[1]):
     from design_kit import connector as KC, rounding as R
     if level != "draft":
         body = R.round_body(body, EDGE_R[0], concave, what=S.name)
-    return KC.largest(KC.cut_all(body, [*S.cuts, *extra]))
+    return KC.largest(KC.cut_all(body, [*S.cuts, *extra, *insert_holes(S.name)]))
 
 
 def side_plate(grip, y0, y1, z0, z1, r=6.0):
@@ -252,7 +264,10 @@ def shin(level="final"):
     pads = [R.extrude(R.circle(c, r).faces()[0], "x", x, x + 3.0) for c, r in ((k, PAD_R), (a, L.CASE_R))]
     drum_output(S, "knee")
     drum_back(S, "ankle_pitch")
-    return dict(body=finish(R.fuse(plate, *pads), S, level), screws=S.rows)
+    # the cover's front posts: a bar between the drums, clear of the knee drum and the thigh's plate turning over it
+    y, z = L.SHELL_SITES["shin"]["front"][0][1:]
+    bar = R.extrude(R.rounded(R.rect(y, y + 8.0, z - 4.2, z + 4.2), 1.0, 1.0), "x", 36.0, x + RUN + 1.0)
+    return dict(body=finish(R.fuse(plate, *pads, bar), S, level), screws=S.rows)
 
 
 def thigh(level="final"):
@@ -272,10 +287,12 @@ def thigh(level="final"):
     z0 = k[1] + L.CASE_CLEAR_R + 0.8                                     # the cheeks' lower edge, over the drum
     ztop = V["axis"][1] - ARM_R - RUN                                    # the hip Y's arms turn above
     zp = V["front"][0][1] + 5.0                                          # the plate ends with the front cheek (the pelvis passes it)
+    zb = 167.0                                                           # the back cheek goes higher: the shell's back inserts, over that shell's lower edge
     x1 = V["front"][0][0] + 4.75
     zt = min(ztop, zp)
     plate = R.extrude(side_plate((*k, DISC_R), y0, y1, zt, z0 - 2.0).faces()[0], "x", x0, x)
-    cheeks = [R.extrude(R.rounded(R.rect(x, x1, z0, zt), 3.0, 2.0, skip=[(x, z0), (x, zt)]), "y", a0, a1) for a0, a1 in ((y0, fi), (bi, y1))]
+    cheeks = [R.extrude(R.rounded(R.rect(x, x1, z0, zt), 3.0, 2.0, skip=[(x, z0), (x, zt)]), "y", y0, fi),
+              R.extrude(R.rounded(R.rect(x, x1, z0, zb), 3.0, 2.0, skip=[(x, z0)]), "y", bi, y1)]
     pads = [cyl((px, V["back_y"], pz), (0, 1, 0), 3.0, land, bi - V["back_y"] + 1.0) for px, pz in V["back"]]
     pads += [cyl((px, V["front_y"], pz), (0, -1, 0), 3.0, land, V["front_y"] - fi + 1.0) for px, pz in V["front"]]
     S.add("roll_case_front", "M2", [(px, V["front_y"], pz) for px, pz in V["front"]], (0, -1, 0), (3.0, 3.0), 10.0, "roll servo case", 3.9, start=land)
