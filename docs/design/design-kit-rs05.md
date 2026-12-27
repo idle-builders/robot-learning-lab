@@ -33,8 +33,9 @@ Maker STEP and terminals: `robot/actuators/interfaces/` (`standard_parts.py`). 1
   the left case turned to match. The socket turns with it: 37 deg from a hole on one side, 53 on the other, so a mirrored
   link's window covers 17 deg more.
 - Left and right need the same screws: M4 output, M3 case. The hardware set (main) has no M4: it needs the output's screw and a
-  tube, 36 of each for six drums: M4 x 8 on a 6 x 4.1 x 5 mm tube (owner 2026-12-27). 3 mm go in, 2.5 of them full thread; 4.5 mm would put the
-  screw's tip on the bottom of the maker's 3.5 mm thread before it clamps.
+  tube, 36 of each for six drums. M4 x 8 on a 6 x 4.1 x 5 mm tube (owner 2026-12-27) puts the tip 3 mm in, 0.5 mm short of
+  the maker's 3.5 mm limit. A 4.5 mm tube would leave no nominal margin. The mount check discounts a 0.5 mm point for
+  2.5 mm of effective engagement. The knee's 7 mm hub leaves a 2 mm pocket, so the seated 2.2 mm head stands 0.2 mm proud.
 - The dowels are no torque path into a print (about 190 N each on 12 mm2); the 6 M4 on tubes carry the stall at 76 N each.
 
 ## 2. Loads and shapes
