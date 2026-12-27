@@ -43,6 +43,8 @@ ALLOCATIONS["tier3-rs05-legs-shoulder"] = dict(ALLOCATIONS["tier3-st3025-sts3250
 # through its 1:1 bevel pair (rs05-bevel-elbow, backlash as a range); the rest as the three-tier set. For the generated
 # model (robot/model/ape0/build.py), which already carries these motors' masses.
 ALLOCATIONS["ape0-rs05"] = dict(ALLOCATIONS["tier3-rs05-legs-shoulder"], elbow="rs05-bevel-elbow")
+# The body with RS05 legs only (parallel/rs05 since 2026-12-27): RS05 at hip pitch, knee and ankle pitch, main's servos everywhere else.
+ALLOCATIONS["ape0-rs05-legs"] = dict(ALLOCATIONS["tier3-st3025-sts3250-c047"], **{g: "rs05" for g in ("hip_pitch", "knee", "ankle_pitch")})
 
 
 def resolve(body="c047", levels=None):
