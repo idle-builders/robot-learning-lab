@@ -488,3 +488,24 @@ painted clips, whose sides we know, but cannot mark real videos alone; hand-mark
 
 On 240 apes of the ChimpACT sample the same model is weaker: seen elbows, knees and shoulders within 10 % in 57, 62 and 57 %, hidden ones in 14-22 %, left and right swapped in 24 %. Small,
 sitting and overlapping apes are the hard case.
+
+### One pose layout, and why it must end in 3D (2026-12-27, `layout.py`)
+
+| | our painted clips | DeepWild | ChimpACT |
+|---|---|---|---|
+| shoulders, elbows, wrists, knees, ankles, neck | exact | by hand | by hand |
+| hips | left and right | left and right | one point, low on the rump |
+| face | head joint inside the skull | eyes, ears, nose | eyes, lips |
+| knuckles, toes | yes | no | no |
+| hidden joints | exact | left out | estimated, flagged |
+| depth (3D), every frame, timing | yes | no | no |
+
+- **Shared layout: 13 points every source has (face, neck, hips' middle, 5 each side) and 4 only ours has (knuckles, toes).** A missing point is left empty and teaches nothing.
+- **Target: 3D.** The robot needs joint angles and their timing; in a flat picture a bent knee and a leg pointing at the camera look the same. The reader puts out 17 points in 3D, seen from the camera
+  and in trunk lengths, since one camera cannot tell size. Our painted clips teach depth directly. Real clips teach through the picture: the 3D pose, projected, has to land on the hand marks.
+- **Bones keep their length** over a clip; that ties depth down on real clips too. Angles then come from fitting one skeleton of fixed bone lengths (`plain_ape.py` has it) to the 3D points.
+- **The same word means different places:** ChimpACT's hip lies at the bottom of the rump, DeepWild's neck on the hump between the shoulders. So each real source gets its own small learned offset
+  per joint instead of pulling the skeleton about.
+- **What we cannot test:** no real ape video with true 3D joints is known to us. On real clips the test is 2D (held-out hand marks) plus steady bone lengths; 3D is only measured on painted clips held out by
+  movement, place and species.
+
