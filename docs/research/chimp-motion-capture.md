@@ -575,47 +575,47 @@ sitting and overlapping apes are the hard case.
   movement, place and species.
 
 
-## 10. Learning test: can frozen Cosmos teach a small reader ape joints? (planned 2026-12-27, not run)
+## 10. Learning test: can frozen Cosmos 3 Super teach a small reader ape joints? (planned 2026-12-27, not run)
 
-**Questions.** (1) Does a small reader on frozen Cosmos features find joints in real ape videos from a place it never saw? (2) Do our painted clips make it better, or are real clips alone as good?
-(3) How far off is its depth on painted clips it never saw? Answer 2 decides whether more painting is worth paying for.
+Owner: Super, not a smaller Cosmos; hold back painted clips too, not only real ones.
 
-**Set-up.** Cosmos 3 Edge (4B, 28 layers, 6.7 GB, open weights), never changed. Input: 25 frames cut out around one ape, 480 x 480, empty text. Its inner activations go into a reader of four
-transformer layers that puts out 17 points in 3D seen from the camera, in trunk lengths, and where they land in the picture. Precedents: arXiv 2512.19949 (four-layer reader for 3D, empty text, middle layers and
-an early noise level best; video models clearly above DINOv2) and 2612.05472 (tracks read from one frozen layer; for the previous Cosmos 2B a late one, 26 of 28). So layer and noise level are
-chosen first, on training clips only. Because Cosmos is frozen its activations are computed once, and the reader trains on them in minutes.
+**Questions.** (1) Does a small reader on frozen Super find joints in real videos from a forest it never saw? (2) Do painted clips make it better than real ones alone? (3) How good is its 3D on painted clips it
+never saw? Answer 2 decides whether more painting is worth paying for.
 
-**Data and what is held back.**
+**Super on one 96 GB card.** Its 64 layers each have a text half and a video half of 62 GB each (128 GB in all). In the code (diffusers 0.43, `Cosmos3AttnProcessor`) the text half never looks at the video. With an
+empty text its output is always the same: computed once, layer by layer, and kept. Then only the video half is on the card. Not tried yet.
+
+**Path of one sample.** 25 frames (1 s at 24 fps) cut out around one ape, 480 x 480 -> video encoder -> 7 x 15 x 15 = 1,575 tokens -> a fixed amount of noise, one pass, no generation -> the 5,120 numbers per token
+after one chosen layer -> shrunk to 1,024 by a fixed projection fitted on training clips. Computed once per sample and stored.
+
+**Reader (the only trained part, about 22 million weights).** 1,024 -> 512; four transformer layers, in turn within a moment and across time; then 425 questions (25 frames x 17 joints) that look the answer up in two
+more layers. Each answers with five numbers: place in the picture (2), depth before or behind the hips (1), how sure it is of place and of depth (2). One more number per frame: how many pixels a trunk length is.
+3D point = (place - hips) / scale, plus depth, in trunk lengths. This flat camera costs 2.1 % of the trunk in the median (95th percentile 6.4) on our own clips, whose true camera can be recovered exactly from the
+stored points. Afterwards one skeleton of fixed bone lengths is fitted over the clip and gives joint angles over time.
+
+**Loss.** Place: distance to the mark, weighed by the reader's own sureness, only where a mark exists. Depth: the same, painted clips only. Bones: the 3D length of each bone stays the same over the second and is the
+same left and right, on real clips too. Marks of another habit: per real source and joint two learned numbers move our joint along the trunk and along its bone before comparing. Weights 1, 1, 0.5.
+Batches of 16, painted and real half and half; AdamW 3e-4 falling to 0, 6,000 steps, stopped on 10 training clips set apart. Variation (cut, size, mirror with sides swapped, light) goes in before Cosmos, so two
+versions of each real and eight of each painted sample are computed.
+
+**Data.** Changed from the first draft: Kalinzu has only 245 usable apes, so the Budongo forest (Sonso and Waibira) is held back instead.
 
 | | trains | held back |
 |---|---|---|
-| DeepWild | 92 clips from 4 places, 1,697 marked frames | all 15 clips from Kalinzu, 375 marked frames: a place never seen |
-| ChimpACT sample | 3 clips | 1 clip, 100 frames: zoo, several apes |
-| painted | 36 clips | **14 clips** (owner, 2026-12-27): |
-| | | movements never seen: drink (o01, o09, o14), swing along (o02, o16), swagger (n03, o13), climb down (n17, o24) |
-| | | known movements, new clip: knuckle walk (chimp06, bonobo05, gorilla02, w04), chest beat (n24) |
+| DeepWild | Bossou, Kalinzu, Wamba: 77 clips, 1,322 frames, 2,042 apes with 8 or more marks | Budongo: 30 clips, 750 frames, 826 apes |
+| ChimpACT sample | 3 clips | 1 clip, 100 frames: zoo |
+| painted | 36 clips | 14 clips. New movements: drink (o01, o09, o14), swing along (o02, o16), swagger (n03, o13), climb down (n17, o24). Known movements: knuckle walk (chimp06, bonobo05, gorilla02, w04), chest beat (n24) |
 
-Real clips teach through the picture: the 3D pose, projected, has to land on the hand marks; missing marks teach nothing; one small learned offset per joint and source. Painted clips teach depth too.
-Bones have to keep their length over a clip. Painted and real clips are drawn equally often.
+**Compared, each three times with other random starts:** Super with real clips only; real and painted; painted only; and DINOv2-large (single pictures) with real and painted. Beside them the average pose and OpenApePose.
 
-**Compared, three times each with other random starts, everything else equal:**
+**First the setting:** layers 16, 28, 40, 52 of 64 and three noise levels, on part of the training clips. Precedents: arXiv 2512.19949 (four-layer reader, empty text, middle layers and little noise best, video models
+above DINOv2) and 2612.05472 (the older Cosmos 2B read best at layer 26 of 28).
 
-1. Cosmos, real clips only
-2. Cosmos, real and painted
-3. Cosmos, painted only
-4. DINOv2-large (single pictures, Apache 2.0) instead of Cosmos, real and painted: is Cosmos worth it?
+**Read as, fixed beforehand.** Painted clips help if the median error in Budongo falls by at least a tenth and 95 % of resamplings of whole clips agree on the sign. If not, they serve depth only and more painting waits.
+If Super is no better than DINOv2, Cosmos is not needed for reading. If nothing clearly beats the average pose, the set-up is wrong, not the amount of data.
 
-Next to them, on the same held-back frames: always answering the average pose, and OpenApePose.
+**Limits.** Held-back painted clips come from the same painter and ape model: their 3D score is the best case. No real ape video has true depth. The ape's box is given. Small differences cannot be shown.
 
-**Measured.** Real: distance to the hand marks in % of the ape's larger side, share of joints within 10 %, sides swapped. Painted: 3D error in % of the trunk, the depth part apart, and joint angles in degrees;
-new movements and new clips apart. Uncertainty from resampling whole clips, not frames.
-
-**Read as, fixed beforehand.** Painted clips help if the median error on Kalinzu falls by at least a tenth and resampling clips keeps the sign in 95 % of draws. If not, they are needed for depth only, and more
-painting waits. If Cosmos is no better than DINOv2, the cheaper one reads the joints. If no reader beats the average pose clearly, the set-up is wrong, not the amount of data.
-
-**Limits.** The held-back painted clips come from the same painter and the same ape model, so their 3D score is the best case. No real ape video has true depth. The ape's box is given, not found.
-Four conditions on 375 frames from 15 clips can show large differences only.
-
-**Order and cost.** First 10 minutes on the GPU: load, one clip through, memory and speed; stop if that fails (this Cosmos version has never run here: the trial of 2026-12-25 got no card). Then all of it, about 1-3 h
-(estimate, not measured). Colab first: an L4 is enough, larger ones too. If none is free: A40, $0.59/h on RunPod (looked up 2026-12-27, few left), at most 3 h, $1.77.
-Downloads onto the GPU only: Cosmos 3 Edge 9.1 GB (NVIDIA, OpenMDW 1.1) and DINOv2-large 1.2 GB (Meta, Apache 2.0), both from Hugging Face without sign-in.
+**Steps and cost.** 30 minutes: load, one sample, memory, speed, whether the split into halves gives the same numbers as the whole model on a few layers; stop if not. Then setting, activations, 12 readers: 2-3 h in all
+(estimate). Colab first (G4 or H100 only), else RTX PRO 6000, $2.69/h, at most 3 h, $8.07. Downloads onto the GPU only: Super 128 GB transformer and 1.4 GB encoder (NVIDIA, OpenMDW 1.1), DINOv2-large 1.2 GB
+(Meta, Apache 2.0), no sign-in.
