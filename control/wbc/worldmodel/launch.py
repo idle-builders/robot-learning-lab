@@ -51,6 +51,13 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
+    # MoCapAnything V2's decoder on DINOv2, as published and trained further (reader.py): any card
+    'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='T4', hard_deadline_s=7800, stall_s=2400, commands=[dict(name='reader', timeout_s=6600, argv=[
+        'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '6000'])], provider_policy=dict(executionTimeout=8_100_000, ttl=14_400_000),
+        question='How well does an existing any-skeleton estimator read ape joints, before and after training on our painted clips and hand-marked real ones?',
+        decision='The bar a reader on Cosmos has to beat, and whether painted clips help (owner, 2026-12-27: start small, look at the output, then upgrade).',
+        cheaper_check='None: its authors report no apes and no numbers on real videos.',
+        value='A working 3D reader for apes without a large model, or the evidence that one is needed.'),
     # the plain ape's depth map keeps pose, size and place (first_picture.py); 19 GB, so an L4 or larger; a T4 swaps layers but has never finished a picture
     'first-pictures': dict(_BASELINE, stage_script='control/wbc/worldmodel/first_picture.py', gpu='L4', hard_deadline_s=6000, stall_s=1500, commands=[dict(name='pictures', timeout_s=4500, argv=[
         'control/wbc/worldmodel/first_picture.py', 'paint', '--data', 'data', '--out', 'evidence/pictures'])], provider_policy=dict(executionTimeout=6_300_000, ttl=10_800_000),
@@ -115,7 +122,7 @@ def main():
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
-        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'bootstrap.sh')}
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'reader.py', 'bootstrap.sh')}
         files.update({f'data/{p.name}': p for p in sorted(p for p in (a.work / 'data').iterdir() if p.is_file())})
         L.members = lambda motions: files
         L.PLAN = dict(L.PLAN, motion=next(iter(files)))  # the shared bundler checks that its plan's input exists
@@ -124,7 +131,7 @@ def main():
         result = L.bundle(a.work)
     elif a.action == 'submit':
         L.PLAN = L.read(L.RECORD / 'bundle.json')['plan']
-        if a.job == 'first-pictures' and a.gpu == 'T4':  # its layers wait in main memory; Colab rejects the large-memory shape for H100 and G4 (HTTP 400, not a lack of cards)
+        if a.gpu == 'T4':  # layers or pictures wait in main memory; Colab rejects the large-memory shape for H100 and G4 (HTTP 400, not a lack of cards)
             L.PLAN['high_mem'] = True
             receipt = L.read(L.RECORD / 'bundle.json')
             L.write(L.RECORD / 'bundle.json', dict(receipt, plan=L.PLAN))

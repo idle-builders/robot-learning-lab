@@ -10,7 +10,7 @@ uv venv --python 3.12 --seed "$ROOT/.venv-worker"
 PY="$ROOT/.venv-worker/bin/python"
 "$PY" -m pip install -q --only-binary=:all: 'torch==2.9.1' 'torchvision==0.24.1' --index-url https://download.pytorch.org/whl/cu128
 "$PY" -m pip install -q --only-binary=:all: 'diffusers==0.43.0' transformers accelerate peft safetensors sentencepiece \
-    huggingface_hub ftfy imageio imageio-ffmpeg numpy
+    huggingface_hub ftfy imageio imageio-ffmpeg numpy opencv-python-headless
 "$PY" -m pip freeze > "$ROOT/evidence/bootstrap/pip-freeze.txt"
 "$PY" -c 'import torch, diffusers; assert torch.cuda.is_available(); from diffusers import Cosmos3OmniPipeline; print(torch.cuda.get_device_name(0), diffusers.__version__)'
 [ $# -eq 2 ] || exit 0  # a job that fetches its own weights
