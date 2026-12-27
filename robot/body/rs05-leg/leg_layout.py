@@ -61,8 +61,8 @@ SHELLS = {
     "shin_front_hard_cover": dict(link="shin", stage="shin", faces=("front",), tab=0),
     "shin_back_hard_cover": dict(link="shin", stage="shin", faces=("out",), tab=1),
 }
-RIB = dict(x=(47.0, 60.0), t=1.6, y=-19.0, z=(125.5, 138.0), gap=0.15)       # the thigh front's fall ribs: tips at y, `gap` off the knee drum at their lower end
-CAP_RIB = dict(y=(-2.0, 6.0), t=2.6, x=74.85, z=(250.9, 254.0), gap=0.17)     # the hip cap's, from its outer wall to the yaw link's neck: a fall on the hip
+RIB = dict(x=(47.0, 60.0), t=1.6, y=-15.5, z=(125.5, 138.0), gap=0.15)      # the thigh front's fall ribs: curved to the knee drum + `gap`, capped at y so the top doesn't taper to a knife edge in -y slices
+CAP_RIB = dict(t=8.0, tip=4.0, neck_r=16.0, z=(250.9, 254.0), gap=0.15)     # the hip cap's, one, from its outer wall to the yaw link's neck at its widest; flat, the middle `tip` mm of it touch first: a fall on the hip
 SHELL_TUBE, SHELL_SCREW = 3.0, 6.0                             # M2 set tube and screw under a shell's head; the tab's tube is 2
 
 

@@ -52,7 +52,7 @@ RIM = ((-180, 187), (-150, 180), (-120, 179), (-90, 179), (-60, 181), (-35, 174)
 # level at the front, for the bed; the boot's toe part comes up to z 58.3 there at the ankle's corner (-25, -20)
 FRONT_Z = 60.6
 BOTTOM = ((-180, 66), (-150, 61.5), (-135, 60), (-100, 60), (-50, 60), (0, 60), (15, 60), (60, 61.5), (90, 64), (120, 66), (150, 67))
-# ribs behind the thigh's front skin that rest on the knee drum's case in a fall (design kit section 2 rule 7), beside the plug: flat tips, L.RIB
+# ribs behind the thigh's front skin that rest on the knee drum's case in a fall (design kit section 2 rule 7), beside the plug: curved to the drum + L.RIB["gap"]
 THIN = 0.42                                                    # half of what `opened` leaves standing: two lines of a 0.4 nozzle
 CAP_DRUM_R, HEAD_WAY_R = 24.2, 3.2                              # the cap's opening round the hip drum; room for an M3 head and its key
 CAP_TONGUE = ((-50.0, -80.0, 150.0), (35.0, 80.0, 238.0))      # main's cap reaches down the inner thigh here; the hip Y swings through
@@ -166,8 +166,9 @@ def thigh(level="final"):
     region = LS.thigh_region()
     skin, wall = LS.skin() ^ region, (LS.skin(wall=True) ^ region) - away - grown(P["thigh"], STATIC)
     fr, bk = halves(wall, SPLIT_Y["thigh"])
+    drum_stop = cyl((0.0, *L.DRUMS["knee"]["axis"]), (1.0, 0.0, 0.0), L.CASE_R + L.RIB["gap"], 30.0, 80.0, n=96)
     for x in L.RIB["x"]:
-        fr = fr + (box([x - L.RIB["t"] / 2, -60.0, L.RIB["z"][0]], [x + L.RIB["t"] / 2, L.RIB["y"], L.RIB["z"][1]]) ^ skin)
+        fr = fr + ((box([x - L.RIB["t"] / 2, -60.0, L.RIB["z"][0]], [x + L.RIB["t"] / 2, L.RIB["y"], L.RIB["z"][1]]) - drum_stop) ^ skin)
     fr, hf = mounted(fr, skin, "thigh", "front", away)
     bk, hb = mounted(bk, skin, "thigh", "back", away)
     return dict(front=(opened(fr), hf), back=(opened(bk), hb))
@@ -219,8 +220,8 @@ def cap(level="final"):
                   *[cyl((L.faces("hip_pitch")[1], *p), (-1, 0, 0), HEAD_WAY_R, 0.0, 60.0) for p in L.terminals("hip_pitch", "back")]])
     c = largest(blank - yaw - grown(P["hip_yaw screws"], STATIC, 4000) - box(*CAP_TONGUE) - away)
     q = L.CAP_RIB
-    for y in q["y"]:
-        c = c + (box([q["x"], y - q["t"] / 2, q["z"][0]], [90.0, y + q["t"] / 2, q["z"][1]]) ^ solid)
+    yx, yy = L.YAW["axis"]
+    c = c + (box([yx + q["neck_r"] + q["gap"], yy - q["t"] / 2, q["z"][0]], [90.0, yy + q["t"] / 2, q["z"][1]]) ^ solid)
     solid, hw = solid - away - yaw, []
     for face in ("front", "back"):
         c, h = mounted(c, solid, "hip_yaw", face, away, boss=5.0)

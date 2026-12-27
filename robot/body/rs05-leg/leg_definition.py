@@ -40,7 +40,7 @@ FEM = {  # part: (supports {name: (group, bearing joint)}, load group, joint the
 }
 
 
-# the shells: print direction on the right side and why, screws' drive side, the sphere whose cap on the skin takes a fall (centre 30 mm outside)
+# the shells: print direction on the right side and why, the sphere whose cap on the skin takes a fall (centre 30 mm outside)
 SHELL_UP = {"hip_cheek_shell": ([0.97, -0.25, 0.0], "screened over 30 directions: the only one without a feature under a line; stands on 23 mm2 of its inner wall with its balance 2.6 mm outside, on the support it needs inside anyway"), "thigh_shell_front": ("-y", "the split rim on the bed, the skin free of support"),
             "thigh_shell_back": ("+y", "the split rim on the bed, the skin free of support"), "shin_front_hard_cover": ("+z", "standing on its level lower edge, as main's"),
             "shin_back_hard_cover": ("+y", "the split rim on the bed, the skin free of support")}
@@ -109,12 +109,13 @@ def shell_parts(s):
     for n, q in L.SHELLS.items():
         name, (up, why), sec, tubes = f"{s}_{n}", SHELL_UP[n], SECTION[q["stage"]], L.shell_screws(n)
         (c, d), x = SHELL_FALL[n], 1.0 if s == "R" else -1.0
-        r = L.RIB                                                     # what the thigh's front rests on in a fall
-        stops = dict(ribs=dict(stop_gap_mm=r["gap"], box=dict(x=sorted([(r["x"][0] - 1) * x, (r["x"][1] + 1) * x]), y=[r["y"] - 0.2, r["y"] + 0.2], z=[r["z"][0] - 0.1, r["z"][1] + 0.1]))) if n == "thigh_shell_front" else {}
+        r = L.RIB                                                     # what the thigh's front rests on in a fall (curved to the knee drum + gap)
+        stops = dict(ribs=dict(stop_gap_mm=r["gap"], contact=[f"{s}_knee_RS05_case"], gap_mm=round(r["gap"] + 0.2, 2))) if n == "thigh_shell_front" else {}
         if n == "hip_cheek_shell":
             r = L.CAP_RIB
-            stops = dict(ribs=dict(stop_gap_mm=r["gap"], box=dict(x=sorted([(r["x"] - 0.15) * x, (r["x"] + 0.15) * x]), y=[r["y"][0] - 1.4, r["y"][1] + 1.4], z=[r["z"][0] - 0.1, r["z"][1] + 0.1])))
-        bosses = [(p, 5.0) for f in q["faces"] for p, _ in L.shell_sites(q["stage"], f)] + ([((rx, r["y"], np.mean(r["z"])), 5.0) for rx in r["x"]] if n == "thigh_shell_front" else [])
+            x0, y0 = L.YAW["axis"][0] + r["neck_r"] + r["gap"], L.YAW["axis"][1]
+            stops = dict(ribs=dict(stop_gap_mm=r["gap"], box=dict(x=sorted([(x0 - 0.12) * x, (x0 + 0.12) * x]), y=[y0 - r["tip"] / 2, y0 + r["tip"] / 2], z=[r["z"][0] - 0.1, r["z"][1] + 0.1])))
+        bosses = [(p, 5.0) for f in q["faces"] for p, _ in L.shell_sites(q["stage"], f)] + ([((rx, r["y"], r["z"][1] - 1.2), 3.0) for rx in r["x"]] if n == "thigh_shell_front" else [])
         push = lambda f: side(np.r_[np.array(d) * f, 0.0, 0.0, 0.0], s)  # noqa: E731
         out.append(OrderedDict(match=name, kind="printed", line=f"print:{name}", name=name, make_buy="make", quantity=1,
                                process=dict(printer="Bambu X2D", material="Bambu ABS", material_source="the body shell material (robot/body/leg/thigh_shell.bom.yaml R_thigh_shell_front)",

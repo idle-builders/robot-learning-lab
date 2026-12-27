@@ -174,14 +174,14 @@ parts:
           - R_hip_cheek_shell_1_M2x6
           gap_mm: 1.0
       ribs:
-        stop_gap_mm: 0.17
+        stop_gap_mm: 0.15
         box:
           x:
-          - 74.69999999999999
-          - 75.0
+          - 75.03
+          - 75.27000000000001
           y:
-          - -3.4
-          - 7.4
+          - 0.0
+          - 4.0
           z:
           - 250.8
           - 254.1
@@ -277,16 +277,9 @@ parts:
           gap_mm: 1.0
       ribs:
         stop_gap_mm: 0.15
-        box:
-          x:
-          - 46.0
-          - 61.0
-          y:
-          - -19.2
-          - -18.8
-          z:
-          - 125.4
-          - 138.1
+        contact:
+        - R_knee_RS05_case
+        gap_mm: 0.35
     load:
       box: {}
       within:
@@ -332,17 +325,17 @@ parts:
       why: a boss or rib end over the inside of the shell, printed on support, as main's
     - centre_mm:
       - 47.0
-      - -19.0
-      - 131.75
-      radius_mm: 5.0
+      - -15.5
+      - 136.8
+      radius_mm: 3.0
       max_span_mm: 16.0
       floats: true
       why: a boss or rib end over the inside of the shell, printed on support, as main's
     - centre_mm:
       - 60.0
-      - -19.0
-      - 131.75
-      radius_mm: 5.0
+      - -15.5
+      - 136.8
+      radius_mm: 3.0
       max_span_mm: 16.0
       floats: true
       why: a boss or rib end over the inside of the shell, printed on support, as main's
@@ -1988,14 +1981,14 @@ parts:
           - L_hip_cheek_shell_1_M2x6
           gap_mm: 1.0
       ribs:
-        stop_gap_mm: 0.17
+        stop_gap_mm: 0.15
         box:
           x:
-          - -75.0
-          - -74.69999999999999
+          - -75.27000000000001
+          - -75.03
           y:
-          - -3.4
-          - 7.4
+          - 0.0
+          - 4.0
           z:
           - 250.8
           - 254.1
@@ -2091,16 +2084,9 @@ parts:
           gap_mm: 1.0
       ribs:
         stop_gap_mm: 0.15
-        box:
-          x:
-          - -61.0
-          - -46.0
-          y:
-          - -19.2
-          - -18.8
-          z:
-          - 125.4
-          - 138.1
+        contact:
+        - L_knee_RS05_case
+        gap_mm: 0.35
     load:
       box: {}
       within:
@@ -2146,17 +2132,17 @@ parts:
       why: a boss or rib end over the inside of the shell, printed on support, as main's
     - centre_mm:
       - -47.0
-      - -19.0
-      - 131.75
-      radius_mm: 5.0
+      - -15.5
+      - 136.8
+      radius_mm: 3.0
       max_span_mm: 16.0
       floats: true
       why: a boss or rib end over the inside of the shell, printed on support, as main's
     - centre_mm:
       - -60.0
-      - -19.0
-      - 131.75
-      radius_mm: 5.0
+      - -15.5
+      - 136.8
+      radius_mm: 3.0
       max_span_mm: 16.0
       floats: true
       why: a boss or rib end over the inside of the shell, printed on support, as main's
