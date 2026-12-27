@@ -182,6 +182,16 @@ def pick(P, d, pose, here, only_read=False):
     iio.imwrite(d / 'sheet.png', np.concatenate([np.concatenate(sheet[i:i + 2], 1) for i in range(0, len(sheet), 2)]))
 
 
+def roomy(box, room):
+    """Smaller box on the same spot, so that a movement that rises stays in the picture. The picture itself stays as it is: the painter drops its larger ape for ours within
+    8 frames and keeps the background clean (tried 2026-12-27; shrinking the picture too only left patches)."""
+    x0, y0, x1, y1 = box
+    foot = min(y1, .95)
+    f = min(1., (foot - .03) / ((1 + room) * (y1 - y0)))
+    cx = min(max((x0 + x1) / 2, .3), .7)
+    return [cx - (x1 - x0) / 2 * f, foot - (y1 - y0) * f, cx + (x1 - x0) / 2 * f, foot]
+
+
 def choose(P, d, words):
     """After looking at DIR/sheet.png: CLIP=2 takes the second candidate, CLIP=0 leaves the clip out (wrong species, a tail, a second animal)."""
     import imageio.v3 as iio
@@ -281,10 +291,9 @@ def main():
     render, paint = [], []
     for i, p in enumerate(P):
         n, q = p['clip'], json.loads((d / 'pick' / f'{p["clip"]}.json').read_text())[0]
-        b = q['box']
-        down = max(0, b[3] - .985)  # our feet stay in the picture
+        b = roomy(q['box'], ROOM.get(p['move'], .05))
         render.append(f'python plain_ape.py --species {p["ape"]} --move {p["move"]} --out l_{n} --format ltx --yaw={p["yaw"]} --up {p["up"]} --scene {p["scene"]} --start {q["start"] if p["cyclic"] else 0:.3f} --fit '
-                      f'{b[0]:.4f} {b[1] - down:.4f} {b[2]:.4f} {b[3] - down:.4f} > /dev/null; cp l_{n}/{p["ape"]}/truth.npz out/{n}.npz; python -c "import numpy as np, imageio.v3 as iio; '
+                      f'{b[0]:.4f} {b[1]:.4f} {b[2]:.4f} {b[3]:.4f} > /dev/null; cp l_{n}/{p["ape"]}/truth.npz out/{n}.npz; python -c "import numpy as np, imageio.v3 as iio; '
                       f'iio.imwrite(\'out/{n}_plain.mp4\', np.load(\'l_{n}/{p["ape"]}/natural.npy\'), fps=24, codec=\'libx264\', quality=10, macro_block_size=8)"; rm -r l_{n}; echo {n} plain')
         paint.append(f'while [ ! -f out/{n}.npz ] || [ ! -s out/{n}_plain.mp4 ] || [ -d l_{n} ]; do sleep 2; done; bash ltx.sh paint {n} out/{n}_plain.mp4 {n}.png "{p["prompt"]}" --seed {i + 1}')
     (d / 'render.sh').write_text('\n'.join(['cd /root'] + render) + '\necho RENDERED\n')
