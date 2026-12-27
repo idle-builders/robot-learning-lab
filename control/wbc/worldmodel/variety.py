@@ -4,7 +4,7 @@
     .venv-pose/bin/python control/wbc/worldmodel/variety.py refs SET DIR      DIR/ref/CLIP: the plain ape around the clip's first pose, the scorer's reference (laptop)
     .venv-pose/bin/python control/wbc/worldmodel/variety.py pick SET DIR POSE scores DIR/looks/CLIP_*.mp4 with the ape model in folder POSE; first pictures to DIR/first
     .venv-pose/bin/python control/wbc/worldmodel/variety.py choose SET DIR [CLIP=2 CLIP=0 ...]   after a look at DIR/sheet.png: the scorer sees joints, not species
-    .venv-pose/bin/python control/wbc/worldmodel/variety.py check SET DIR POSE  the painted DIR/painted/CLIP.mp4 against our joints: DIR/check.json, and which to keep
+    .venv-pose/bin/python control/wbc/worldmodel/variety.py check SET DIR POSE [CLIP=reason ...]  the painted DIR/painted/CLIP.mp4 against our joints: DIR/check.json, and which to keep
     .venv-pose/bin/python control/wbc/worldmodel/variety.py paint SET DIR     DIR/render.sh and DIR/paint.sh from the scores in DIR/pick/CLIP.json
 
 Owner's rule (2026-12-26): every clip differs in place, ape, fur colour, movement and camera at once, the camera always a few degrees elsewhere, some places zoo or
@@ -29,6 +29,7 @@ DO = dict(
     look_around=(STAND, 'stands on all fours, rises onto its hind legs, looks around and drops back onto its knuckles', .15),
     sit_down=(STAND, 'stands on all fours, sits down on its rump, rests with its arms on its knees and gets up again', .25),
     squat_jump=('stands upright on two bent hind legs, arms hanging down', 'crouches deeply, jumps straight up with both arms thrown high and lands on its feet', .15))
+ROOM = dict(look_around=.7, chest_beat=.6, squat_jump=1.4, sit_down=.17, climb=.17, gallop=.15)  # free space above the first pose the movement needs, in heights of the ape (measured on our own clips)
 CYCLE = dict(knuckle_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), carry_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), upright_walk=dict(chimp=.72, bonobo=.8, gorilla=1.4),
              gallop=dict(chimp=.52, bonobo=.52, gorilla=.62), climb=dict(chimp=1.6, bonobo=1.25, gorilla=2.))
 MOVE_SET = dict(chimp='upright_walk look_around carry_walk sit_down sit_down gallop climb climb upright_walk'.split(),
@@ -58,6 +59,7 @@ BODY = dict(
     gorilla=('A lean, long-limbed adult gorilla with much space between belly and ground', (
         'charcoal hair with a silver-grey back and a rusty crown', 'dense black hair all over', 'dark grey-brown hair with a silver-grey back', 'black hair with a grey back and a dark brown crown')))
 FRAME = 'Wide full-body shot: the whole animal from head to feet is in the frame with plenty of space around it, hands and feet clearly visible. '
+FAR = ' Filmed from far away: the animal is small and stands in the lower half of the picture, with a lot of empty space above it.'
 WILD = 'Real BBC wildlife documentary footage, muted true-to-life colours, telephoto lens, background softly out of focus, tack sharp fur, fast shutter.'
 KEPT = 'Real documentary footage filmed in a zoo, muted true-to-life colours, background slightly out of focus, tack sharp fur, fast shutter.'
 
@@ -91,7 +93,7 @@ def plan(which):
         where, light, coat = (INSIDE if inside else OUTSIDE)[places[i]], lamp[i] if inside else sun[i], coats[ape].pop()
         words = lambda what: f'{BODY[ape][0]} with {coat} {what} {where}. {seen}. {light}. {FRAME}{KEPT if inside or places[i].startswith("zoo") else WILD}'
         out.append(dict(clip=f'{which[0]}{i:02d}_{ape}', ape=ape, move=move, view=views[i], place=places[i], light=light, coat=coat, yaw=round(yaw + rnd.uniform(-9, 9), 1), up=round(up + rnd.uniform(-.08, .1), 2),
-                        scene='room' if inside else rnd.choice(('hedge', 'open')), look=words(DO[move][0]), prompt=words(DO[move][1]), window=DO[move][2] or CYCLE[move][ape], cyclic=DO[move][2] is None))
+                        scene='room' if inside else rnd.choice(('hedge', 'open')), look=words(DO[move][0]) + (FAR if ROOM.get(move, 0) > .5 else ''), prompt=words(DO[move][1]), window=DO[move][2] or CYCLE[move][ape], cyclic=DO[move][2] is None))
     return out
 
 
@@ -132,7 +134,7 @@ def pick(P, d, pose, here):
         c = p['clip']
         found = [pose / f'out/{n}.npz' for n in names if n.startswith(c)]
         j = d / f'pick/{c}.json'
-        subprocess.run([sys.executable, here / 'ape_pick.py', '--plain', pose / f'out/ref-{c}.npz', '--truth', d / 'ref' / c / p['ape'] / 'truth.npz', '--json', j, '--found', *found], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable, here / 'ape_pick.py', '--plain', pose / f'out/ref-{c}.npz', '--truth', d / 'ref' / c / p['ape'] / 'truth.npz', '--json', j, '--room', str(ROOM.get(p['move'], .05)), '.1', '--found', *found], check=True, stdout=subprocess.DEVNULL)
         Q = json.loads(j.read_text())
         row = []
         for q in Q:
@@ -167,9 +169,17 @@ def choose(P, d, words):
     (d / 'go').touch()
 
 
-def check(P, d, pose, here):
+def check(P, d, pose, here, words=()):
+    # the finder cannot see a third arm or a wrong animal: reasons to drop a clip found by eye stay in DIR/eye.json
+    eye = json.loads((d / 'eye.json').read_text()) if (d / 'eye.json').exists() else {}
+    eye.update(w.split('=', 1) for w in words)
+    (d / 'eye.json').write_text(json.dumps(eye, indent=1))
     import numpy as np
     from ape_pose_check import compare
+    missing = [p['clip'] for p in P if not (d / f'painted/{p["clip"]}.mp4').exists()]
+    P = [p for p in P if p['clip'] not in missing]
+    if missing:
+        print('not painted:', *missing)
     names = []
     for p in P:
         c = p['clip']
@@ -184,13 +194,30 @@ def check(P, d, pose, here):
     out = []
     for p in P:
         c = p['clip']
+        z = np.load(d / f'painted/{c}.npz')
+        px, J, (H, W) = z['px'][8:], [str(j) for j in z['joints']], z['mask'].shape[1:]
+        there = ((px >= 0) & (px < [W, H])).all(2)
+        body = float(there[:, [J.index(j) for j in ('head', 'neck', 'l_shoulder', 'r_shoulder', 'l_hip', 'r_hip')]].all(1).mean())
         a, b = (compare(d / f'painted/{c}.npz', pose / f'out/{k}.npz', 8) for k in (f'{c}_plain', c))
-        shift = {g: float(np.linalg.norm(np.median(np.concatenate([b[k] - a[k] for k in b if k.endswith(g)]), 0))) for g in ('neck', 'shoulder', 'hip', 'elbow', 'wrist', 'knee', 'ankle')}
-        err = {g: float(np.median(np.concatenate([np.linalg.norm(b[k], axis=1) for k in b if k.endswith(g)]))) for g in ('elbow', 'knee')}
-        extra = float(np.mean([np.linalg.norm(b[k], axis=1) > 25 for k in b if k[:2] in ('l_', 'r_')]) - np.mean([np.linalg.norm(a[k], axis=1) > 25 for k in a if k[:2] in ('l_', 'r_')]))
-        keep = max(shift.values()) < 12 and max(err.values()) < 15 and extra < .15
-        out.append(dict(clip=c, move=p['move'], view=p['view'], keep=bool(keep), shift=shift, limb_error=err, lost=extra))
-        print(f'{c:12} {p["move"]:13} {p["view"]:6} {"keep" if keep else "DROP"}  largest shift {max(shift.values()):4.0f} % ({max(shift, key=shift.get)})  elbow {err["elbow"]:4.1f} knee {err["knee"]:4.1f} %  joints lost {extra:+.0%}')
+        # The finder misreads hidden arms and cut-off heads on the plain ape too: a joint counts only where it is seen, in the picture and read right on the plain one.
+        see = z['visible'][8:].astype(bool) & there
+        size = lambda e: np.linalg.norm(e, axis=1)
+        ok = {}
+        for k in a:
+            of = ['l_hip', 'r_hip'] if k == 'hip' else [k]
+            seen = there[:, [J.index(j) for j in of]].all(1) if k in ('hip', 'neck') or 'shoulder' in k else see[:, J.index(k)]
+            ok[k] = seen[:len(a[k])] & (size(a[k]) < 25)
+        judged = {g: np.concatenate([b[k][ok[k]] - a[k][ok[k]] for k in b if k.endswith(g)]) for g in ('neck', 'shoulder', 'hip', 'elbow', 'wrist', 'knee', 'ankle')}
+        shift = {g: float(np.linalg.norm(np.median(v, 0))) if len(v) >= 20 else None for g, v in judged.items()}
+        err = {g: float(np.median(np.concatenate([size(b[k][ok[k]]) for k in b if k.endswith(g)]))) if shift[g] is not None else None for g in ('elbow', 'knee')}
+        lost = float(np.mean(np.concatenate([size(b[k][ok[k]]) > 25 for k in b if k[:2] in ('l_', 'r_')])))
+        read = float(np.mean(np.concatenate([ok[k] for k in ok])))  # share of joints and frames the finder could judge at all
+        why = [t for t, bad in (('body leaves the picture', body < .75), ('too little to judge', None in shift.values() or read < .5), ('shift', max(v or 0 for v in shift.values()) >= 12),
+                                ('elbow or knee', max(v or 0 for v in err.values()) >= 15), ('lost joints', lost >= .15), (f'by eye: {eye.get(c)}', c in eye)) if bad]
+        out.append(dict(clip=c, move=p['move'], view=p['view'], keep=not why, why=why, shift=shift, limb_error=err, lost=lost, judged=read, body_in_picture=body))
+        g = max((k for k in shift if shift[k] is not None), key=shift.get)
+        n = lambda v: '  - ' if v is None else f'{v:4.1f}'
+        print(f'{c:12} {p["move"]:13} {p["view"]:6} {"DROP" if why else "keep"}  largest shift {shift[g]:4.1f} % ({g})  elbow {n(err["elbow"])} knee {n(err["knee"])} %  lost {lost:.0%}  judged {read:.0%}  body in picture {body:.0%}  {", ".join(why)}')
     (d / 'check.json').write_text(json.dumps(out, indent=1))
     print(sum(o['keep'] for o in out), 'of', len(out), 'kept')
 
@@ -215,8 +242,10 @@ def main():
         return
     if what == 'choose':
         return choose(P, d, sys.argv[4:])
-    if what in ('pick', 'check'):
-        return dict(pick=pick, check=check)[what](P, d, Path(sys.argv[4]), here)
+    if what == 'pick':
+        return pick(P, d, Path(sys.argv[4]), here)
+    if what == 'check':
+        return check(P, d, Path(sys.argv[4]), here, sys.argv[5:])
     render, paint = [], []
     for i, p in enumerate(P):
         n, q = p['clip'], json.loads((d / 'pick' / f'{p["clip"]}.json').read_text())[0]

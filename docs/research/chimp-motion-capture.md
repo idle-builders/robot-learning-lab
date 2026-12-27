@@ -436,3 +436,25 @@ lost; % of the shoulder-to-hip distance seen side-on (dividing by the distance i
 The joint scorer does not see species: four bonobo pictures had a tail or a string at the mouth, and six chimps looked like gorillas ("greying lower back", "shaggy"). So the run now stops for
 a look at the pictures before painting.
 
+With the fairer check described below, 14 of the 20 count (bonobo06 falls out, 15 % lost joints).
+
+### First movement set (2026-12-27, $6.65)
+
+37 planned, 32 with a usable picture, 31 painted before the GPU's limit (one walk and the four gorillas left from the first set are still missing), **10 kept**:
+
+| movement | kept | why the others fell out |
+|---|---|---|
+| climb | 3 of 4 | ape cut off at the top |
+| squat jump | 2 of 2 | (body out of the picture at the top of the jump, about 20 % of the frames) |
+| gallop | 2 of 3 | hips 18 % off |
+| knuckle walk (chimps again) | 2 of 5 | neck 15-29 % off |
+| sit down | 1 of 6 | 2 cut off, 3 with hips or neck 13-31 % off |
+| look around, chest beat | 0 of 6 | head and trunk leave the picture |
+| upright walk | 0 of 2 | same; the picture model draws apes on all fours whatever the prompt says |
+| carry on three limbs | 0 of 3 | the painter adds a third arm that walks, because the first picture had both hands on the ground |
+
+- **Framing was our mistake (11 of the 21 lost clips):** the ape was fitted to the picture while on all fours and then rose out of it. `ape_pick.py --room` now demands the space a movement needs
+  (0.6-0.7 ape heights above for rising, 1.4 for the jump) and the prompts ask for a small ape low in the picture. Not yet tried on new pictures.
+- **The check judged the finder, not the painting:** on the plain ape itself it is 50-140 % off for hidden arms and cut-off heads. A joint now counts only where it is seen, in the picture and read
+  within 25 % on the plain ape; head and trunk must be in the picture in 75 % of the frames. Limits unchanged.
+- **The check is blind to extra limbs:** it passed all three third arms. Every kept clip of both sets was looked at with our skeleton drawn in; reasons found by eye stay in `eye.json`.

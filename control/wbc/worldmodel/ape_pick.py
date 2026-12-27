@@ -59,6 +59,7 @@ def main():
     ap.add_argument('--truth', type=Path, required=True)
     ap.add_argument('--fps', type=float, default=24)
     ap.add_argument('--found', type=Path, nargs='+', required=True)
+    ap.add_argument('--room', type=float, nargs=2, default=(0, 0), metavar=('UP', 'DOWN'), help='space the movement needs above and below the first pose, in heights of the ape: what does not fit the picture adds to the score')
     ap.add_argument('--json', type=Path)
     a = ap.parse_args()
     t, z = np.load(a.truth), np.load(a.plain)
@@ -79,7 +80,9 @@ def main():
                 # our outline at that moment, carried back into the picture
                 y, x = np.where(t['mask'][m])
                 box = (np.array([[x.min(), y.min()], [x.max(), y.max()]]) - qc) / s + pc
-                r.append((e / body * 100, i, mirror, int(m), -d[1:3, 1].mean() / body * 100, -d[3, 1] / body * 100, float(conf[i]), (box / size).round(4).ravel().tolist()))
+                x0, y0, x1, y1 = (box / size).ravel()
+                out = max(0, a.room[0] * (y1 - y0) - y0) + max(0, y1 + a.room[1] * (y1 - y0) - 1)
+                r.append((e / body * 100 + 100 * out, i, mirror, int(m), -d[1:3, 1].mean() / body * 100, -d[3, 1] / body * 100, float(conf[i]), (box / size).round(4).ravel().tolist()))
         rows.append((f.stem, *min(r)))
     rows.sort(key=lambda x: x[1])
     for n, e, i, mi, m, sh, hip, c, box in rows:
