@@ -1307,15 +1307,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown
@@ -1670,15 +1670,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown
@@ -1853,15 +1853,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown
@@ -3112,15 +3112,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown
@@ -3475,15 +3475,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown
@@ -3658,15 +3658,15 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-  - line: sleeve:6x4.1x4.5
-    name: 304 steel sleeve 6 x 4.1 x 4.5 mm (M4)
+  - line: sleeve:6x4.1x5
+    name: 304 steel sleeve 6 x 4.1 x 5 mm (M4)
     quantity: 6
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 6.0
       inner_dia_mm: 4.1
-      length_mm: 4.5
+      length_mm: 5
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802415154)
     part_number: unknown

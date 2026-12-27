@@ -58,6 +58,19 @@ The score is agility across all motions. Results are distributions over every ev
 - The RS05 policy follows its fitted tape through all 53 evaluated segments. Knee bounces, side sways and walk-stop have 1.5–1.7 times the R3 leg error. Chest beats have lower leg error on RS05. Across the target motions with measurable knee lag, the RS05 knee leads by about 7 ms and R3 is close to zero.
 - Heat: RS05 hip pitch runs 1.07x rated current over the target tape (5.57 kg body); R3's hottest joint, hip roll, 0.51x (4.58 kg).
 
+## 1c. RS05 legs under main's upper body: training check (2026-12-27, Idle `T-k7vwne`)
+
+The redesigned legs (RS05 at hip pitch, knee, ankle pitch; model `ape0-rs05-legs`, 5.14 kg with 1.00 kg estimated) continued the three-tier t1 teacher for 300 PPO updates in 2,048 worlds on a Colab T4, one seed. Evaluation: 49 segments in 16 worlds each, nominal. The model predates the change of the RS05 output sleeves from 4.5 to 5 mm (about 2 g in all).
+
+| Segments | Legs, rad: median (p10-p90) | Arms, rad: median (p10-p90) |
+|---|---|---|
+| 42 single motions | 0.0174 (0.0137-0.0237) | 0.0250 (0.0212-0.0711) |
+| 7 chained windows | 0.0159 (0.0149-0.0172) | 0.0338 (0.0213-0.0473) |
+
+- No termination flag in 784 episodes.
+- RMS torque over rated, hottest side, worst single motion: hip pitch 0.76x (2.5 Hz knee bounce), knee 0.47x, ankle pitch 0.74x. The hottest joint is the ST3215 at ankle roll, 0.88x (walk-stop); hip roll reaches 0.64x. RS05's rating of 1.6 N m assumes a heat sink.
+- Main's body was not run on the same tape (owner 2026-12-27: no need to simulate), so this says the legs work, not that they beat main's. Section 1b's numbers come from other tapes and do not compare directly. The pilot `legs-check-main-20261227` would give the pair.
+
 ## 2. What the WBC work taught (2026-11-01 to 11-12)
 
 Reward and reference (detail and checks in `reward-design.md`):

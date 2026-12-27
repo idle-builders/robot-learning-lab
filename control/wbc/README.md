@@ -1237,5 +1237,5 @@ APE0_MODEL_DIR=artifacts/robot/model/ape0-main-20261227 .venv-control/bin/python
 .venv-colab/bin/python -B control/wbc/compute/launch.py --pilot legs-check-rs05-legs-20261227 submit --work $W/job-rs05-legs
 ```
 
-The baseline pilot is `legs-check-main-20261227`; its model `ape0-main-20261227` is generated from main's body at `e7f031d93`
+The baseline pilot is `legs-check-main-20261227`, not run (owner 2026-12-27); its model `ape0-main-20261227` is generated from main's body at `e7f031d93`
 (`robot/model/ape0/build.py --manifest` and `--body-root` of a main worktree with the body built).

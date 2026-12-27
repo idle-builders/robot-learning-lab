@@ -130,10 +130,10 @@ def solids_of(rows):
 
 
 def drum_output(S, joint):
-    """A hub's holes on a drum's output: 6 x M4 x 8 on 4.5 mm tubes (3.5 mm of thread, the maker's depth), dowel pockets."""
+    """A hub's holes on a drum's output: 6 x M4 x 8 on 5 mm tubes (3 mm of thread: the maker's 3.5 mm depth keeps 0.5 under the tip), dowel pockets."""
     x = L.faces(joint)[0]
     a = (float(L.DRUMS[joint]["out"]), 0.0, 0.0)
-    S.add("output", "M4", [(x, *p) for p in L.terminals(joint, "output")], a, (4.5,), 8.0, f"{joint} RS05 output", 3.5)
+    S.add("output", "M4", [(x, *p) for p in L.terminals(joint, "output")], a, (5.0,), 8.0, f"{joint} RS05 output", 3.5)
     S.cuts += [cyl((x, *p), a, 2.15, -1.0, 3.4) for p in L.terminals(joint, "dowel")]
 
 

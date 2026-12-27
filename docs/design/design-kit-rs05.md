@@ -33,7 +33,8 @@ Maker STEP and terminals: `robot/actuators/interfaces/` (`standard_parts.py`). 1
   the left case turned to match. The socket turns with it: 37 deg from a hole on one side, 53 on the other, so a mirrored
   link's window covers 17 deg more.
 - Left and right need the same screws: M4 output, M3 case. The hardware set (main) has no M4: it needs the output's screw and a
-  tube (304, 4.1 x 6 mm, in half-mm lengths, `shop_sleeves.json`), 36 of each for six drums.
+  tube, 36 of each for six drums: M4 x 8 on a 6 x 4.1 x 5 mm tube (owner 2026-12-27). 3 mm go in, 2.5 of them full thread; 4.5 mm would put the
+  screw's tip on the bottom of the maker's 3.5 mm thread before it clamps.
 - The dowels are no torque path into a print (about 190 N each on 12 mm2); the 6 M4 on tubes carry the stall at 76 N each.
 
 ## 2. Loads and shapes
@@ -104,13 +105,13 @@ Neighbours that decided the shapes:
 the first round's; the places now are in `leg_layout.py`: hip drum centre x 46.5, ankle axis z 69 (main 61, the first round 61).
 
 - Connectors: hip yaw 43 g, hip Y 19, thigh 22, shin 26, ankle 17; M4 x 8 and M3 on set tubes. FEM: every judged case at a local ratio of 1.5 or more
-  in PAHT-CF (stall, 1 g, 1.5 g with a push); a 40 N side push and a 160 N landing are stress tests and dip to about 1.2.
+  in PAHT-CF (stall, 1 g, 1.5 g with a push); a 40 N side push and a 160 N landing are stress tests and dip to about 1.1.
 - Shells: main's one leg surface refitted, 71 x 65 mm at knee and shin (main 69 x 50), ABS 2.1 mm; hip cap, thigh and shin halves on M2 x 3
   inserts, 58 g a leg. Thigh and cap rest on ribs in a fall and take 5 x body weight; the shin covers take body weight, not five times it.
 - Foot: main's plate and boot with the servo turned; free over the whole declared range, ankle pitch +-25 with roll +-20 (closes T-dbbd6z).
 - Traps met: a drum has no idler side, so the servos go in from below along a lead-in groove; the two lowest battery cells go in after the legs; a rib
   that touches at one end only makes a false strength figure; meshing a shell for FEM hangs in a run that meshed a STEP part before it.
-- Open: the output bearing's tilting load, the mated plug's size, a shop for M4 x 8 ISO 7380-1. The hip cap and the rear power carrier print on support
+- Open: the output bearing's tilting load, the mated plug's size. The hip cap and the rear power carrier print on support
   with their centre of mass outside the bed contact (2.6 and 11 mm). The hip drum and its bracket have no cover on the outside.
 
 ## 5. Range wanted
