@@ -55,7 +55,11 @@ MOVE_SET = dict(chimp='upright_walk look_around carry_walk sit_down sit_down gal
 NEW = dict(chimp='carry_walk upright_walk look_around sit_eat sit_scratch swagger arm_hang climb_down rock_back drink'.split(),
            bonobo='upright_walk reach_up sit_beg sit_eat swing_along arm_hang somersault forage carry_walk rock_back'.split(),
            gorilla='chest_beat chest_beat sit_eat sit_down reach_up forage climb_down drink look_around upright_walk'.split())
-SETS = dict(moves=MOVE_SET, new=NEW)
+# no somersault: our trunk does not bend, so the plain ape flips over stretched out like a plank
+OVER = dict(chimp='sit_eat sit_beg sit_scratch drink upright_walk swing_along rock_back look_around sit_down'.split(),
+            bonobo='sit_eat sit_scratch sit_beg drink upright_walk swing_along rock_back swagger carry_walk'.split(),
+            gorilla='sit_eat sit_scratch upright_walk drink forage climb_down chest_beat'.split())
+SETS = dict(moves=MOVE_SET, new=NEW, over=OVER)  # over: first pictures painted over our ape (first_picture.py) instead of looks and pick
 VIEWS = dict(  # camera turn, height, words
     side=(12, .35, 'Seen exactly from the side, facing left'),
     low=(0, .12, 'Seen from the side by a camera close to the ground, facing left'),

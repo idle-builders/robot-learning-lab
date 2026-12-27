@@ -51,8 +51,8 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
-    # the plain ape's depth map keeps pose, size and place (first_picture.py); 19 GB on an L4; a T4 swaps layers
-    'first-pictures': dict(_BASELINE, stage_script='control/wbc/worldmodel/first_picture.py', gpu='L4', high_mem=True, hard_deadline_s=6000, stall_s=1500, commands=[dict(name='pictures', timeout_s=4500, argv=[
+    # the plain ape's depth map keeps pose, size and place (first_picture.py); 19 GB, so an L4 or larger; a T4 swaps layers but has never finished a picture
+    'first-pictures': dict(_BASELINE, stage_script='control/wbc/worldmodel/first_picture.py', gpu='L4', hard_deadline_s=6000, stall_s=1500, commands=[dict(name='pictures', timeout_s=4500, argv=[
         'control/wbc/worldmodel/first_picture.py', 'paint', '--data', 'data', '--out', 'evidence/pictures'])], provider_policy=dict(executionTimeout=6_300_000, ttl=10_800_000),
         question='Can a picture model with depth control paint a real-looking ape exactly over our plain one?',
         decision='Whether the next movement clips start from such pictures instead of the closest of several free ones (owner, 2026-12-27).',
@@ -124,6 +124,10 @@ def main():
         result = L.bundle(a.work)
     elif a.action == 'submit':
         L.PLAN = L.read(L.RECORD / 'bundle.json')['plan']
+        if a.job == 'first-pictures' and a.gpu == 'T4':  # its layers wait in main memory; Colab rejects the large-memory shape for H100 and G4 (HTTP 400, not a lack of cards)
+            L.PLAN['high_mem'] = True
+            receipt = L.read(L.RECORD / 'bundle.json')
+            L.write(L.RECORD / 'bundle.json', dict(receipt, plan=L.PLAN))
         result = L.submit(a.work, gpu=a.gpu)
     elif a.action == 'restore':
         result = L.restore(a.evidence, a.work)

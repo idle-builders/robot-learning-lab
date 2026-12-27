@@ -1,8 +1,9 @@
 """First pictures painted over our own plain ape, so that its pose, size and place are ours: Z-Image-Turbo with its depth add-on (both Apache 2.0).
 
-    .venv-pose/bin/python control/wbc/worldmodel/first_picture.py inputs PLAN.json DIR CLIP...   laptop: first frame, depth, joints and box of each clip
-    python first_picture.py paint --data DIR --out DIR [--strengths .7 .8] [--seeds 1 2]     GPU (first launch.py's job first-pictures)
+    .venv-pose/bin/python control/wbc/worldmodel/first_picture.py inputs PLAN.json DIR [CLIP ...] laptop: first frame, depth, joints and box of each clip
+    python first_picture.py paint --data DIR --out DIR [--strengths .7 .8] [--seeds 1 2 3]   GPU (first launch.py's job first-pictures)
     .venv-pose/bin/python control/wbc/worldmodel/first_picture.py check DIR PICTURES POSE          laptop: joints of each picture against our plain ape's, and a sheet
+    .venv-pose/bin/python control/wbc/worldmodel/first_picture.py choose DIR PICTURES SET CLIP=k80_s2 ...  laptop: after a look at the sheets, SET/first and SET/pick for variety.py paint
 
 Strength .8 holds the pose best; with a raised camera and no horizon (rooms) it copies the grey depth map instead, take .7 there.
 PLAN.json is variety.py's. The ape's box leaves the room above it that the movement needs (variety.ROOM).
@@ -29,7 +30,7 @@ def inputs(plan, out, clips):
     out.mkdir(parents=True, exist_ok=True)
     P = {p['clip']: p for p in json.loads(plan.read_text())}
     jobs = []
-    for c in clips:
+    for c in clips or P:
         p = P[c]
         h = min(.62, .86 / (1 + V.ROOM.get(p['move'], .05)))
         box = [.1, .92 - h, .9, .92]
@@ -38,7 +39,7 @@ def inputs(plan, out, clips):
         q = out / 'plain' / c / p['ape']
         iio.imwrite(out / f'{c}.png', np.load(q / 'natural.npy')[0])
         iio.imwrite(out / f'{c}_depth.png', np.load(q / 'depth.npy')[0])
-        jobs.append(dict(clip=c, move=p['move'], view=p['view'], box=box, prompt=p['look'].replace(V.FAR, '').replace(V.BODY['bonobo'][0], BONOBO)))
+        jobs.append(dict(clip=c, move=p['move'], view=p['view'], box=box, strength=.7 if p['view'] == 'high' or p['scene'] == 'room' else .8, prompt=p['look'].replace(V.FAR, '').replace(V.BODY['bonobo'][0], BONOBO)))
         print(c, p['move'], jobs[-1]['prompt'])
     (out / 'jobs.json').write_text(json.dumps(jobs, indent=1))
 
@@ -92,6 +93,20 @@ def check(d, pics, pose):
     (pics / 'check.json').write_text(json.dumps(out, indent=1))
     for i in range(0, len(rows), 4):
         iio.imwrite(pics / f'sheet{i // 4}.jpg', np.concatenate(rows[i:i + 4]))
+
+
+def choose(d, pics, out, words):
+    import cv2
+    want = dict(w.split('=') for w in words)
+    found = json.loads((pics / 'check.json').read_text())
+    for k in ('first', 'pick'):
+        (out / k).mkdir(parents=True, exist_ok=True)
+    for j in json.loads((d / 'jobs.json').read_text()):
+        c = j['clip']
+        n = f'{c}_{want[c]}' if c in want else min((o for o in found if o['name'].startswith(c + '_k')), key=lambda o: o['mean'])['name']
+        cv2.imwrite(str(out / f'first/{c}.png'), cv2.resize(cv2.imread(str(pics / f'{n}.png')), (1920, 1088), interpolation=cv2.INTER_LANCZOS4))
+        (out / f'pick/{c}.json').write_text(json.dumps([dict(clip=n, box=j['box'], start=0.)]))
+        print(n)
 
 
 def visit(layer):
@@ -151,9 +166,9 @@ def paint(a):
     rep = dict(gpu=torch.cuda.get_device_name(0), base=BASE, depth=DEPTH, size=SIZE, load_s=round(time.time() - began), pictures=[])
     print({k: rep[k] for k in ('gpu', 'load_s')}, flush=True)
     depth = {j['clip']: Image.open(a.data / f'{j["clip"]}_depth.png').convert('RGB').resize(SIZE, Image.BICUBIC) for j in jobs}
-    for seed, k in [(seed, k) for seed in a.seeds for k in a.strengths]:  # every clip gets its first picture before any gets its second
+    for seed, n in [(seed, n) for seed in a.seeds for n in range(len(a.strengths or [0]))]:  # every clip gets its first picture before any gets its second
         for j, w in zip(jobs, words):
-            t = time.time()
+            t, k = time.time(), a.strengths[n] if a.strengths else j['strength']
             with torch.no_grad():
                 im = pipe(prompt_embeds=w, control_image=depth[j['clip']], controlnet_conditioning_scale=k, width=SIZE[0], height=SIZE[1], num_inference_steps=a.steps, guidance_scale=0.,
                           generator=torch.Generator('cuda').manual_seed(seed)).images[0]
@@ -168,14 +183,16 @@ def paint(a):
 def main():
     if sys.argv[1] == 'inputs':
         return inputs(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
+    if sys.argv[1] == 'choose':
+        return choose(*map(Path, sys.argv[2:5]), sys.argv[5:])
     if sys.argv[1] == 'check':
         return check(*map(Path, sys.argv[2:5]))
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('what', choices=('paint',))
     ap.add_argument('--data', type=Path, required=True)
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--strengths', type=float, nargs='+', default=(.7, .8))
-    ap.add_argument('--seeds', type=int, nargs='+', default=(1, 2))
+    ap.add_argument('--strengths', type=float, nargs='+', help='instead of the one in jobs.json')
+    ap.add_argument('--seeds', type=int, nargs='+', default=(1, 2, 3))
     ap.add_argument('--steps', type=int, default=8)
     paint(ap.parse_args())
 

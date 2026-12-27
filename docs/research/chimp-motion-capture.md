@@ -500,9 +500,29 @@ Tried on eight clips of which **none** had passed; same movement, camera and tex
   sitting clips comes from picture and pose together, not separable here.
 - Strength 0.8 of the depth hold is best; with a raised camera and no horizon it paints the grey depth map itself, 0.7 mostly avoids that. "Pygmy chimpanzee" becomes a monkey with a tail; "bonobo (Pan paniscus), a great ape" works.
 - 5 s per picture on the RTX PRO 6000. The finder is no judge of single pictures of climbing, begging or upright apes; those were chosen by eye.
-- Colab was tried first (owner's rule): L4, G4, A100 and H100 gave no card in any try. A T4 took the job three times and failed twice for memory and once for our own mistake, then it was full too;
+- Colab was tried first (owner's rule): L4, G4, A100 and H100 gave no card (G4 and H100 were validly asked only once, see the next round). A T4 took the job three times and failed twice for memory and once for our own mistake, then it was full too;
   the version for 16 GB cards has never finished a picture.
 - **Total now: 35 clips, 13 movements** (18 of them knuckle walks).
+
+### Third movement round, all first pictures painted over our ape (2026-12-27, $2.56)
+
+25 clips, 16 movements, set `over`; 95 pictures (three tries each, more for four clips), one chosen by eye per clip. **15 of 25 kept** (7 of 35 with free pictures).
+
+| camera | kept |
+|---|---|
+| side, low, rear | 12 of 15 |
+| from the front | 2 of 5 |
+| raised | 1 of 5 |
+
+- **Raised camera is the weak spot:** ape and ground are almost equally far away there, so the depth map hardly shows the ape; the picture model paints a pale ghost or a larger ape. In one clip that passed the
+  check the first ape stayed behind ours (dropped by eye). To try: a depth map in which the ape stands out from the ground.
+- Not kept: rocking on the back (2; the finder can judge about half, the bonobo looks right), upright walk raised and from the front (2), sitting (4: two with a larger ape than ours, two only 14-19 % off at hip or neck),
+  gorilla foraging (neck 17.5 %, looks right), the look-around with two apes.
+- Small faults left in kept clips: a thin tail-like strand on the chest-beating gorilla in some frames.
+- The somersault was left out: our trunk does not bend, so the plain ape flips over like a plank.
+- Colab: L4, G4, A100, H100 without capacity in a valid round; **some earlier H100 and G4 tries that day were invalid**, because the large-memory shape we asked for is rejected there (HTTP 400). Only the T4 asks for it now.
+  The T4 again ran out of memory and needed up to two minutes for less than one of eight steps, so it is no option for this model.
+- **Total now: 50 clips, 19 movements** (18 knuckle walks, 32 others). Without a clip: rocking on the back, somersault.
 
 ## 9. Real videos with joints (owner, 2026-12-27: before any training)
 
