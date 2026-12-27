@@ -4660,8 +4660,8 @@ assembly:
     subassembly: final_body
     part: Honeycomb_Fin_08_Lower_Pelvis_L
     direction:
-    - 1.0
     - 0.0
+    - 1.0
     - 0.0
     after:
     - final_body:rs-cell-08

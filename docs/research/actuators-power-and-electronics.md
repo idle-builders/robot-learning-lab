@@ -221,20 +221,8 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 **Bus load:** 12 joints × command + reply ≈ 24 frames × about 0.13 ms ≈ 3 ms per cycle at 1 Mbps. That's fine for
 50 Hz policies. One bus per leg leaves headroom for 300 Hz or more.
 
-**CAD for studies.** The RS05 is a candidate entry in `robot/actuators/interfaces/standard_parts.py` (`CANDIDATES`).
-`standard_parts.py --candidates` writes `candidate-parts.json`, which has the same fields as `standard-parts.json`.
-- **STEP:** pinned by URL and sha256; `fetch_sources()` downloads it again if missing.
-- **Frame:** output axis +z through the origin; output flange face at z 30.5 with three Ø4 dowel pins on Ø19 up to z 33.5 (the drawing's "spigot dia 19" is that dowel circle); back
-  face at z −13.5.
-- **Mount holes read from the B-rep,** matching the maker drawing:
-  - 6 × M4 on Ø24 on the output flange (`horn`), 3.5 deep.
-  - 8 × M3 on Ø41.5 on the front housing, 7 deep.
-  - 4 × M3 on Ø38.5 on the back, 10 deep.
-- **Mass:** `mass_g` is 191. The STEP is solid inside, so never take mass from volume × density.
-- **Limits:** the STEP is one fused solid, so the rotating flange is not a separate body; a clearance study must model
-  the output member itself.
-- **Not wired into the body:** the body generators and the mount check read only `standard-parts.json`, so the RS05
-  is not in the selected body or the motor map.
+**CAD.** A standard part of `robot/actuators/interfaces/standard_parts.py`, split there into case and output flange; terminals and traps in
+`docs/design/design-kit-rs05.md` section 1.
 
 **Re-read 2026-12-19 for the power layout** (CAN 2.0 manual v1.0 2025-11-25; spec document 2025-06-26; README):
 - Rated phase current 2.4 Apk at 1.6 N·m, no-load 0.14 Arms, 17 W rated output, inductance 0.813 mH, driver standby
@@ -245,97 +233,26 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
   on RobStride's USB-CAN tool, not on the motor.
 - Back-driven in damping mode the motor generates power and "requires power supply to prevent overvoltage".
 - The README (figures from the 2026-07-13 spec) now lists 1.8 N·m rated; the manual keeps 1.6 N·m.
-- Layout and current budget built on these: `robot/electronics/power/rs05_layout.py` (T-56bwsw).
-- The 2026-12-20 RS05 torso fit study (`robot/electronics/power/rs05-fit.json`, T-6857fs) used 1 mm voxels, nominal
-  margins of 1 mm to fixed parts and 2 mm to sampled moving groups, and main's ST3215 neck (M-y6jmrq). With today's
-  chassis and carriers, the search placed a tenth cell in front of the left hip yaw case and left 12 of 22 board
-  and port envelopes unplaced. With the carriers removed and today's nine cells retained, the bought-board scenario
-  placed the tenth cell, five regulators, two Waveshare adapters at planning height, two CANable 2.0 planning
-  envelopes, the IMU and the ADC. The search also placed four spare envelopes of 80 x 50 x 10, 60 x 60 x 8 and
-  twice 30 x 30 x 20 mm. In the separate all-board scenario, eight envelopes remained unplaced. They were the
-  94 x 68 x 9.8 mm supervisor, 70 x 50 x 15 mm RS05 branch board, XT90 disconnect, XT30 charge port, one dump
-  resistor and three bulk capacitors. Across the seven welded pack forms tried, the best result placed nine cells
-  in blocks of 5 + 2 + 2. Insertion paths clear fixed parts, earlier placements and the moving hardware at the
-  zero-joint pose; mesh Booleans give 0 mm3 overlap for every placed part and spare envelope against fixed parts, the
-  sampled moving poses and each other (nearest sampled distances of 1.01 mm fixed and 2.55 mm moving in the
-  bought-board scenario). The composed ST3215 neck still interferes with the RS05 shoulder drums. These measurements
-  describe the electronics against the study geometry. Custom board design, mounts, wiring, connector access and the
-  shell installation sequence carry forward to T-qkhhnx. The ROCK 4D stays in the head.
-- Custom boards sized from their components, 2026-12-20 (`robot/electronics/power/rs05_boards.py`, T-qkhhnx; datasheet
-  sizes, 1 mm between courtyards, 1.5 mm edge, M3 corner keep-outs, parts on at most 60 % of the board, not routed):
-  BMS 58 x 28 mm (BQ76952; its CHG/DSG FETs, 2 + 2 BSC027N10NS5, are the main switch and its SI2325DS P-FETs the
-  precharge), distribution 58 x 34 (1025HC40 main fuse, nine 0679L branch and rail fuses, 2 x 470 uF 63 V), brake
-  clamp 44 x 30 (TLV3012, one N-FET, LTO50 50 W on a 3 mm plate, the supervisor's D36V28F5) and supervisor 38 x 30
-  (RP2040-Zero). The per-branch reverse blockers and limb clamps go: regenerated energy returns to the pack through the
-  CHG FET and one central clamp catches it when the pack is full or the main is open. With the ten cells, the bought
-  boards, these four, an XT60 service pair and an XT30PW charge port, the torso fit places everything (scenario
-  today_plus_one_designed: 0 mm3 overlap, nearest 0.74 mm fixed, 2.55 mm moving, 862 cm3 still free).
-- That scenario also took out the spine chassis, which carries the shoulder grips, neck cradle and hip mounts, and
-  packed boards 1 mm apart in any orientation. Redone on 2026-12-21 (`rs05-fit.json`, T-qkhhnx):
-  - Keeping today's chassis and pelvis cradle and replacing only the front and rear carriers places everything with
-    the boards packed loose (chassis_cradle_kept_designed).
-  - The mounting allowances changed how many boards the search placed.
-    - On plate patches facing the shell openings (2.5 mm plate, 2-3 mm standoffs, 1.5-3 mm band), 7-8 of 17 items
-      stayed out.
-    - In printed card guides (2 mm rails on the long edges, a 1.5 mm wire band on the short ones),
-      the saved `carriers_planned` run left out the 12 V head and 5 V compute regulators.
-    - A beam three times as wide changed nothing.
-    - The supervisor on the BMS board (74 mm long) made it worse.
-    - The supervisor on the brake-clamp board, which already holds its 5 V regulator, made it no worse
-      (56 x 42 mm, kept).
-  - Owner 2026-12-21, after the measured options: "Move them to the head" (the ROCK 4D's four USB bus adapters and its
-    5 V regulator).
-  - The head (`rs05_head_fit.py`, `rs05-head-fit.json`; main's head, open maker meshes filled as their convex hulls,
-    the neck-yaw link swept over the neck pitch range) has room for one CAN and one servo-bus adapter plus a
-    D24V50F5, and not for the other pair.
-  - The head the owner accepted in October (M-f78pta) already makes the ROCK 4D's 5 V with a Pololu 2851 (D24V50F5) on
-    the 12 V head feed. So the torso's r33 D42V110F5 is dropped, and the distribution board loses a 10 A fuse
-    (44 x 44 mm).
-  - Result (carriers_final): the tenth cell and the twelve remaining boards and ports fit the torso in card guides
-    (0 mm3 overlap; nearest sampled 0.56 mm fixed, 1.68 mm to the neck idler at -60 deg yaw, 1.0 mm between items).
-  - The right CAN and servo-bus adapters and the D24V50F5 fit the head (0 mm3, also against the convex hulls; nearest
-    0.54 mm to the head skin).
-  - The left pair's two USB cables run through the neck.
-  - Built (`robot/body/rs05/rs05_power_carriers.py` in Git at `5e6acc4ea`, overlay manifest and `report.json` under
-    `artifacts/robot/body/rs05/carriers/`):
-    - A front carrier (cell saddle and strap, four boards, a bracket for the CAN adapter) and a rear carrier (five
-      boards and ports, a bracket for the ADC and XT30).
-    - 61.2 g printed, against 29.5 g for stage 3 and 4, plus 13.4 g of hardware.
-    - Fastened to today's chassis: 4 M2.5 x 10 into four of the six stage-4 sleeves, and 4 M2 x 6 into M2 x 3 inserts
-      that replace the front rib's stage-3 clearance sleeves.
-    - Boards land 1.3 mm short of their stop and slide into far-end grooves, each held by one M2 x 6 into an insert. Six
-      boards and ports with no room for a boss, or no hole, use a cable tie, which is not in the hardware set.
-  - The fit rerun on the carriers as built (`rs05_fit.py built`, `rs05-carriers-fit.json`):
-    - Every board and the tenth cell sits at 0 to 0.15 mm3 against the carriers (contact at the rails).
-    - The 13 insertion prisms had 0 mm³ of occupied voxels. Each starts at the seated outer face and omits
-      1.5 mm on all four edges. The check excludes the 1.3 mm slide, bracket installation, strap and board screws.
-    - Nearest moving part: 3.57 mm (TTL_L to the neck idler at -60 deg yaw).
-    - This assumes components stay 1.2 mm in from each board's long edges, where the rails sit.
-  - Head bracket (`robot/body/rs05/rs05_head_power_bracket.py` in Git at `5e6acc4ea`, overlay manifest and `report.json` under
-    `artifacts/robot/body/rs05/head-power/`):
-    - One printed part, 11.3 g, holds the right CAN and servo-bus adapters and the D24V50F5 in card guides at their
-      head-fit positions.
-    - Mounting: the head's compute carrier has no structure behind the ROCK 4D, so the bracket hangs on the fan's three
-      M3 x 16 screws, through M3 x 4 inserts that replace the fan's three nuts and washers. That changes main's fan-unit
-      step.
-    - Clearances: 1.0 mm to the head parts and skin; 12.1 mm to the neck-yaw link over the pitch range.
-    - Open:
-      - The servo-bus adapter sits 4.9 mm behind the fan, and airflow there is unverified.
-      - The adapters need right-angle USB plugs.
-      - Four adapters use all four Type-A ports listed in `rs05-layout.json`. Other head USB needs remain open.
-  - Owner 2026-12-21 (M-m9wj6t, delegated "whatever you recommend"): the limbs keep four 20 A fuses with one
-    shared brake clamp, one dump resistor and two shared bulk capacitors, in place of the brief's four reverse
-    blockers and local clamps. Risk carried to the electronics round: a limb whose fuse has opened has no path to the
-    clamp, so back-driven energy lands only in that limb's driver capacitors.
-  - Owner 2026-12-21 (M-m3b5bp): charging (XT30PW on the rear bracket, 2-5.5 mm behind the back shell's inside face)
-    and the XT60 service disconnect (4-10 mm behind it) are reached with the back shell off. No shell opening for
-    now; any later opening is shown as renders first. Plug mating clearance with the shell off is not measured: the
-    1.5 mm wire bands are allowances only.
-  - Open:
-    - The front chassis screws engage 1.5 mm (2.95 mm reference), because the cells sit 0.25 mm behind the rib.
-    - 15 sleeves have under 90 % spacer support.
-    - 8 boss walls are under two lines (worst 0.50 mm).
-    - No FEM yet.
+
+**The RS05 body's power set** (RS05 in the legs, ST3x elsewhere; T-areh8f, 2026-12-27). Nothing is bought, built or measured.
+- Electrical layout and budget: `robot/electronics/power/rs05_layout.py`. 10S1P P50B (owner M-radak2), 36 V, 180 Wh; two fused leg branches of
+  three drums; three 12 V regulators (D42V110F12) for right, left, and head with neck; one brake clamp for the motor bus (M-m9wj6t).
+  - One CAN line for the six drums, ankle to ankle through the head's adapter: 38 % of the bus at 200 Hz.
+  - The arms are back on 12 V, so each side rail carries eight servos: 4.5 A over the target tape, 7.9 A with every joint on its hardest motion at
+    once, against the regulator's 9 A; every servo stalled asks 29 A, which it cannot give.
+  - 182-218 W with every joint at its tape load: 0.66-0.79 h on 80 % of the pack. The 12 V servos draw most of it, the six drums 0.2-1.2 A.
+  - Nine cells (main's, all in series) would run the drums too, on 10 % less energy and voltage: the knee's 26 rad/s peak leaves about 2 N·m of
+    peak torque at 32 V against 3 at 36 V (from the 36 V speed law; an estimate). Kept at ten.
+- Boards sized from their parts (`rs05_boards.py`, not routed): BMS 52 x 32 mm, distribution 46 x 38, supervisor 44 x 40, brake clamp 38 x 20.
+- Places: `robot/body/rs05-torso/power_layout.py`, one flat layer on two printed carriers in place of main's, on the same chassis inserts;
+  measured on the body by `rs05_fit.py`: no overlap, 0.75 mm or more to every fixed part but the carriers, over 6 mm to every moving one, each
+  with a straight way in. The tenth cell stands in the middle of the front.
+  - Two automatic packings (a beam search, then 370 random restarts) left one or two boards out, or stacked them two deep.
+  - In the head, behind the ROCK 4D's fan: the CAN adapter, the right servo adapter and the ROCK 4D's 5 V regulator (D24V50F5), on a bracket that
+    takes the fan's three M3 screws in inserts instead of nuts. The servo adapter sits 9.4 mm behind the fan; the air there is unverified.
+- XT60 service plug and XT30 charge port lie on the rear carrier, reached with the back shell off (owner M-m3b5bp).
+- Assumed: the hole places of the Pololu and Waveshare boards, the CANable's size (tied down, no holes used), heights of parts on the custom boards.
+  Measure the bought boards before printing the carriers. Wires and mated plugs are not modelled.
 
 ### Deal survey for the RS05 set (2026-12-06)
 

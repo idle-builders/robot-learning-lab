@@ -98,18 +98,20 @@ Neighbours that decided the shapes:
 - Where a shell cover overlaps a flush cap's screws (front shin cover sat up to 4 mm over 2 of the 6 knee M4), drive those screws
   before fitting the cover.
 
-## 4. Open defects of the first round
+## 4. What is built (2026-12-27)
 
-- **Ankle roll:** the foot servo's case met the shin from -5 deg and the ankle drum from -12.5 (302 + 237 mm3 at the declared
-  -20). The gap between the ankle drum (bottom z 38) and the servo's case (top z 31.4, rising to 38.7 at -12.5 and 42.7 at -20)
-  is too small for the turn (T-dbbd6z). 1.5 mm of room at -20 deg needs the ankle axis at z 67 or higher. Turning the C047 180 deg also turned the foot monocoque's case grip and obstructed two of
-  its four case screws' driver paths; in the earlier flush/cheek builds the foot boot's roll sweep cut the ankle coupler bridge
-  into two bodies.
-- **No shell was fastened:** the thigh, shin and hip shells lost their mounts with the old connectors.
-- The shells were today's, grown radially to clear the drums, by up to 4 mm at the thigh and 13 mm at the shin (outline: knee 72.4 x 61.8 mm and ankle 73.9 x 65.0 mm
-  against main's 69.0 x 50.6 and 68.7 x 46.6). The slim leg to beat is main's 69 mm width at knee and ankle; flush discs in the
-  skin reached 66 mm.
-- Tubes in lengths outside main's set (4.5, 5 mm), no press, driver or assembly order proven on the whole leg.
+`robot/body/rs05-leg/` (connectors, shells, foot) and `robot/body/rs05-torso/` (power carriers), as components of the body. The numbers above are
+the first round's; the places now are in `leg_layout.py`: hip drum centre x 46.5, ankle axis z 69 (main 61, the first round 61).
+
+- Connectors: hip yaw 43 g, hip Y 19, thigh 22, shin 26, ankle 17; M4 x 8 and M3 on set tubes. FEM: every judged case at a local ratio of 1.5 or more
+  in PAHT-CF (stall, 1 g, 1.5 g with a push); a 40 N side push and a 160 N landing are stress tests and dip to about 1.2.
+- Shells: main's one leg surface refitted, 71 x 65 mm at knee and shin (main 69 x 50), ABS 2.1 mm; hip cap, thigh and shin halves on M2 x 3
+  inserts, 58 g a leg. Thigh and cap rest on ribs in a fall and take 5 x body weight; the shin covers take body weight, not five times it.
+- Foot: main's plate and boot with the servo turned; free over the whole declared range, ankle pitch +-25 with roll +-20 (closes T-dbbd6z).
+- Traps met: a drum has no idler side, so the servos go in from below along a lead-in groove; the two lowest battery cells go in after the legs; a rib
+  that touches at one end only makes a false strength figure; meshing a shell for FEM hangs in a run that meshed a STEP part before it.
+- Open: the output bearing's tilting load, the mated plug's size, a shop for M4 x 8 ISO 7380-1. The hip cap and the rear power carrier print on support
+  with their centre of mass outside the bed contact (2.6 and 11 mm). The hip drum and its bracket have no cover on the outside.
 
 ## 5. Range wanted
 

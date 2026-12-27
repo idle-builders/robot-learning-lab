@@ -240,7 +240,7 @@ def steps():
         last[leg] = prev[0]
     # the two lower pelvis cells and their fins after both legs: in place they stand 2 mm in front of the hip drums' back screws
     late = [("fin-09", "Honeycomb_Fin_09_Lower_Pelvis_R", [0.0, 0.0, 1.0]), ("cell-09", ["Honeycomb_Cell_09_Lower_Pelvis_R", "Honeycomb_Cell_09_Lower_Pelvis_R_top_insulator"], [0.0, 1.0, 0.0]),
-            ("cell-08", ["Honeycomb_Cell_08_Lower_Pelvis_L", "Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator"], [0.0, 1.0, 0.0]), ("fin-08", "Honeycomb_Fin_08_Lower_Pelvis_L", [1.0, 0.0, 0.0])]
+            ("cell-08", ["Honeycomb_Cell_08_Lower_Pelvis_L", "Honeycomb_Cell_08_Lower_Pelvis_L_top_insulator"], [0.0, 1.0, 0.0]), ("fin-08", "Honeycomb_Fin_08_Lower_Pelvis_L", [0.0, 1.0, 0.0])]
     prev = []
     for i, part, d in late:
         out.append(OrderedDict(id=f"final_body:rs-{i}", subassembly="final_body", part=part, direction=d, after=prev, status="designer",

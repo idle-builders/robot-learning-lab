@@ -42,6 +42,16 @@
       "type": "string"
      }
     },
+    "joins": {
+     "type": "object",
+     "description": "{another definition's step id, where a bench unit goes in: parts of this definition that are on the unit}",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
     "after": {
      "type": "object",
      "description": "{another definition's step id: steps it now also comes after}",

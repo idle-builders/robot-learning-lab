@@ -143,11 +143,18 @@ class Definitions:
                     keep = [m for m in names_of(e["match"]) if not any(fnmatch.fnmatchcase(m, g) for g in globs)]
                     if not keep:
                         continue
-                    e = dict(e, match=keep)
+                    gone = len(names_of(e["match"])) - len(keep)
+                    e = dict(e, match=keep, **({"quantity": e["quantity"] - gone} if gone and e.get("quantity") == len(names_of(e["match"])) else {}))
                 out.append(e)
             self.entries = out
             self.steps = [st for st in self.steps if st["file"] == f["file"] or st["id"] not in steps]
             for st in self.steps:
+                if st["file"] != f["file"]:
+                    for k in ("part", "with"):                    # a bench unit's step names its parts: without the ones that left, with the ones that joined
+                        if isinstance(st.get(k), list):
+                            st[k] = [q for q in st[k] if not any(fnmatch.fnmatchcase(q, g) for g in globs)]
+                    if st["id"] in r.get("joins", {}):
+                        st["with"] = [*(st.get("with") or []), *r["joins"][st["id"]]]
                 if st.get("after") and st["file"] != f["file"]:
                     st["after"] = list(dict.fromkeys(steps.get(a, a) for a in st["after"]))
                 if st["id"] in r.get("after", {}):

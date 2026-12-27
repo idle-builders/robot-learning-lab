@@ -9,12 +9,8 @@ Kept here as sources the definitions cite: `sensing/selection.json` (sensor supp
 `power/design.json`, `head.json`, `selection.json` (read by `robot/model/build`), and the one native electronics builder,
 `sensing/fsr_pucks.py` with its definition. `power/cad/zbuffer_renderer.cpp` is the renderer the assembly's figures compile.
 
-RS05 body draft (T-56bwsw, not selected): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with sources,
-buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`.
-A 10S1P pack feeds the 10 RS05 on four fused limb branches and three 12 V regulators (right, left, head and neck) for the 14 bus servos and the head.
-Its RS05 torso study (T-6857fs) saves four placement scenarios and screening measurements in `power/rs05-fit.json`.
-`power/rs05_fit.py` generates the record and renders to `.cache/work/rs05-fit/`. The custom boards (BMS, distribution,
-brake clamp with the supervisor) are sized from their components by `power/rs05_boards.py` into `power/rs05-boards.json`
-(T-qkhhnx). `power/rs05_head_fit.py` fits the parts that move to the head into `power/rs05-head-fit.json`.
-`robot/body/rs05/rs05_power_carriers.py` (in Git at `5e6acc4ea`) built the torso's printed power carriers from the fit, and
-`power/rs05_fit.py built` reruns the fit on them into `power/rs05-carriers-fit.json`.
+RS05 body (this branch; T-56bwsw, T-areh8f; a design, nothing bought): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with
+sources, buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`;
+`power/rs05_boards.py` sizes the custom boards from their components into `power/rs05-boards.json`. Where the boards and the tenth cell sit, and
+the printed carriers that hold them, are body parts: `robot/body/rs05-torso/`. `power/rs05_fit.py` measures them on the built body into
+`power/rs05-fit.json`.

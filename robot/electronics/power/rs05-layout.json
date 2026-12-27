@@ -1,7 +1,7 @@
 {
  "schema": "ape0.rs05-power-bus-layout.v1",
- "task": "T-56bwsw",
- "status": "draft for the owner; nothing bought, built or measured; board placement in T-qkhhnx",
+ "task": "T-56bwsw, T-areh8f",
+ "status": "draft for the owner; nothing bought, built or measured; board placement in rs05-fit.json",
  "sources": {
   "rs05_manual": "RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information, \"Product Literature/RS05/RS05User Manual260713.pdf\". Driver details cross-checked against the 260713 Chinese manual (https://www.scribd.com/document/1100115634) and earlier 251112 English issue.",
   "rs05_protocol": "RobStride EDULITE_A3, el_a3_sdk/docs/\u7535\u673a\u901a\u4fe1\u534f\u8bae\u6c47\u603b.md (RS05 range for 0x7018 and 0x7026 timing)",
@@ -11,7 +11,7 @@
   "st3215": "Waveshare ST3215 Servo wiki (www.waveshare.com/wiki/ST3215_Servo) and SKU 22414 specifications at https://docs.waveshare.com/ST3215_Servo",
   "pololu_f12": "Pololu D42V110F12, www.pololu.com/product/5677, read 2026-12-19",
   "pololu_head5": "Pololu D24V50F5 (2851): 6-38 V in, 5 V 5 A typ, 17.8 x 20.3 x 8.8 mm, www.pololu.com/product/2851/specs, read 2026-12-21; the accepted head's local 5 V (M-f78pta)",
-  "fit": "robot/electronics/power/rs05-fit.json (torso, carriers_final) and rs05-head-fit.json (head), T-qkhhnx",
+  "fit": "robot/electronics/power/rs05-fit.json (torso and head)",
   "pololu_d24": "Pololu D24V22F5, https://www.pololu.com/product/2858, read 2026-12-19",
   "p50b": "Molicel INR-21700-P50B product page and data sheet, https://www.molicel.com/product/inr-21700-p50b/ and https://files.batteryjunction.com/frontend/files/molicel/DataSheets/MOLICEL-P50B-Updated-DataSheet.pdf",
   "rock4d": "Radxa ROCK 4D docs: docs.radxa.com/en/rock4/rock4d (spec), .../hardware-use/pin-gpio, .../hardware-use/canbus, read 2026-12-19",
@@ -21,9 +21,8 @@
   "boards": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source",
   "battery": "robot/electronics/power/battery.json (P50B: 15 Ah and 162 Wh for 3S3P = 5 Ah and 3.6 V per cell)",
   "motor_map": "robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)",
-  "body": "artifacts/robot/body/rs05/assembly-parts-rs05.json (RS05 body manifest, branch rs05-rebuild)",
-  "loads_legs": "robot/actuators/rs05-fit/per-joint.json combo tier3-rs05-legs-shoulder (inverse dynamics, 59 target motions, 402 s tape)",
-  "loads_elbow": "robot/actuators/rs05-fit/elbow-motors.json row four+rs05 (tier3-rs05-legs-shoulder-elbow)",
+  "body": "robot/body (this branch: main's body with the RS05 legs of robot/body/rs05-leg)",
+  "loads": "robot/actuators/rs05-fit/per-joint.json, combo tier3-rs05-legs (inverse dynamics, 59 target motions, 402 s tape)",
   "deals": "docs/research/actuators-power-and-electronics.md, deal survey 2026-12-06 and motor map prices",
   "r33": "data/power-design-closeout-20261026/selection.json (selected power design r33, functions list)"
  },
@@ -235,18 +234,18 @@
   }
  },
  "actuators": {
-  "rs05": 10,
-  "sts3250": 6,
+  "rs05": 6,
+  "sts3250": 10,
   "c047": 8,
   "by_joint_group": {
    "hip_pitch": "rs05",
    "knee": "rs05",
    "ankle_pitch": "rs05",
-   "shoulder_pitch": "rs05",
-   "elbow": "rs05",
    "hip_roll": "sts3250",
+   "shoulder_pitch": "sts3250",
    "shoulder_roll": "sts3250",
    "shoulder_yaw": "sts3250",
+   "elbow": "sts3250",
    "hip_yaw": "c047",
    "ankle_roll": "c047",
    "hand_close": "c047"
@@ -269,16 +268,10 @@
  },
  "buses": {
   "can": {
-   "CAN-R": [
-    "R_shoulder_pitch",
-    "R_elbow",
-    "R_hip_pitch",
+   "CAN": [
+    "R_ankle_pitch",
     "R_knee",
-    "R_ankle_pitch"
-   ],
-   "CAN-L": [
-    "L_shoulder_pitch",
-    "L_elbow",
+    "R_hip_pitch",
     "L_hip_pitch",
     "L_knee",
     "L_ankle_pitch"
@@ -289,8 +282,10 @@
     "R_hip_roll",
     "R_hip_yaw",
     "R_ankle_roll",
+    "R_shoulder_pitch",
     "R_shoulder_roll",
     "R_shoulder_yaw",
+    "R_elbow",
     "R_hand_close",
     "neck_yaw",
     "neck_pitch"
@@ -299,53 +294,45 @@
     "L_hip_roll",
     "L_hip_yaw",
     "L_ankle_roll",
+    "L_shoulder_pitch",
     "L_shoulder_roll",
     "L_shoulder_yaw",
+    "L_elbow",
     "L_hand_close"
    ]
   },
   "timing": {
-   "CAN-R": {
+   "CAN": {
     "joints": [
-     "R_shoulder_pitch",
-     "R_elbow",
-     "R_hip_pitch",
+     "R_ankle_pitch",
      "R_knee",
-     "R_ankle_pitch"
-    ],
-    "cycle_us": 1600,
-    "load_at_50Hz": 0.08,
-    "load_at_200Hz": 0.32,
-    "max_rate_at_50pct_load_Hz": 312
-   },
-   "CAN-L": {
-    "joints": [
-     "L_shoulder_pitch",
-     "L_elbow",
+     "R_hip_pitch",
      "L_hip_pitch",
      "L_knee",
      "L_ankle_pitch"
     ],
-    "cycle_us": 1600,
-    "load_at_50Hz": 0.08,
-    "load_at_200Hz": 0.32,
-    "max_rate_at_50pct_load_Hz": 312
+    "cycle_us": 1920,
+    "load_at_50Hz": 0.096,
+    "load_at_200Hz": 0.384,
+    "max_rate_at_50pct_load_Hz": 260
    },
    "TTL-R": {
     "joints": [
      "R_hip_roll",
      "R_hip_yaw",
      "R_ankle_roll",
+     "R_shoulder_pitch",
      "R_shoulder_roll",
      "R_shoulder_yaw",
+     "R_elbow",
      "R_hand_close",
      "neck_yaw",
      "neck_pitch"
     ],
-    "cycle_us": 3120,
-    "load_at_50Hz": 0.156,
-    "load_at_200Hz": 0.624,
-    "max_rate_at_50pct_load_Hz": 160,
+    "cycle_us": 3880,
+    "load_at_50Hz": 0.194,
+    "load_at_200Hz": 0.776,
+    "max_rate_at_50pct_load_Hz": 128,
     "note": "Return delay, line turnaround and USB/host scheduling add to this wire time."
    },
    "TTL-L": {
@@ -353,14 +340,16 @@
      "L_hip_roll",
      "L_hip_yaw",
      "L_ankle_roll",
+     "L_shoulder_pitch",
      "L_shoulder_roll",
      "L_shoulder_yaw",
+     "L_elbow",
      "L_hand_close"
     ],
-    "cycle_us": 2360,
-    "load_at_50Hz": 0.118,
-    "load_at_200Hz": 0.472,
-    "max_rate_at_50pct_load_Hz": 211,
+    "cycle_us": 3120,
+    "load_at_50Hz": 0.156,
+    "load_at_200Hz": 0.624,
+    "max_rate_at_50pct_load_Hz": 160,
     "note": "Return delay, line turnaround and USB/host scheduling add to this wire time."
    }
   }
@@ -371,36 +360,40 @@
     "R_hip_roll",
     "R_hip_yaw",
     "R_ankle_roll",
+    "R_shoulder_pitch",
     "R_shoulder_roll",
     "R_shoulder_yaw",
+    "R_elbow",
     "R_hand_close"
    ],
    "nominal_V": 12.0,
-   "continuous_A": 3.35,
-   "worst_motions_together_A": 5.83,
-   "all_at_stall_A": 20.7,
+   "continuous_A": 4.48,
+   "worst_motions_together_A": 7.88,
+   "all_at_stall_A": 29.1,
    "regulator": "Pololu D42V110F12, 9 A typical continuous at 42 V in",
-   "pack_continuous_A": 1.24,
-   "pack_worst_motions_A": 2.16,
-   "pack_all_at_stall_demand_A": 9.2
+   "pack_continuous_A": 1.66,
+   "pack_worst_motions_A": 2.92,
+   "pack_all_at_stall_demand_A": 12.93
   },
   "12V-L": {
    "joints": [
     "L_hip_roll",
     "L_hip_yaw",
     "L_ankle_roll",
+    "L_shoulder_pitch",
     "L_shoulder_roll",
     "L_shoulder_yaw",
+    "L_elbow",
     "L_hand_close"
    ],
    "nominal_V": 12.0,
-   "continuous_A": 3.35,
-   "worst_motions_together_A": 5.83,
-   "all_at_stall_A": 20.7,
+   "continuous_A": 4.48,
+   "worst_motions_together_A": 7.88,
+   "all_at_stall_A": 29.1,
    "regulator": "Pololu D42V110F12, 9 A typical continuous at 42 V in",
-   "pack_continuous_A": 1.24,
-   "pack_worst_motions_A": 2.16,
-   "pack_all_at_stall_demand_A": 9.2
+   "pack_continuous_A": 1.66,
+   "pack_worst_motions_A": 2.92,
+   "pack_all_at_stall_demand_A": 12.93
   },
   "12V-H": {
    "joints": [
@@ -430,12 +423,12 @@
     "R_ankle_pitch"
    ],
    "continuous_A": [
-    0.11,
-    0.63
+    0.1,
+    0.6
    ],
    "worst_motions_together_A": [
-    0.22,
-    1.13
+    0.2,
+    1.04
    ],
    "all_at_peak_A": 33.5
   },
@@ -446,61 +439,31 @@
     "L_ankle_pitch"
    ],
    "continuous_A": [
-    0.11,
-    0.63
+    0.1,
+    0.6
    ],
    "worst_motions_together_A": [
-    0.22,
-    1.13
+    0.2,
+    1.04
    ],
    "all_at_peak_A": 33.5
-  },
-  "R-arm": {
-   "joints": [
-    "R_shoulder_pitch",
-    "R_elbow"
-   ],
-   "continuous_A": [
-    0.04,
-    0.14
-   ],
-   "worst_motions_together_A": [
-    0.06,
-    0.24
-   ],
-   "all_at_peak_A": 22.3
-  },
-  "L-arm": {
-   "joints": [
-    "L_shoulder_pitch",
-    "L_elbow"
-   ],
-   "continuous_A": [
-    0.04,
-    0.14
-   ],
-   "worst_motions_together_A": [
-    0.06,
-    0.24
-   ],
-   "all_at_peak_A": 22.3
   }
  },
  "per_joint": {
   "R_hip_roll": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
-   "continuous_A": 0.778,
+   "basis": "loads",
+   "continuous_A": 0.764,
    "worst_motion": "side-shuffle-0.8s",
-   "worst_motion_A": 1.409,
+   "worst_motion_A": 1.372,
    "peak_A": 4.2
   },
   "R_hip_yaw": {
    "actuator": "c047",
    "rail": "12V",
-   "basis": "loads_legs",
-   "continuous_A": 0.32,
+   "basis": "loads",
+   "continuous_A": 0.318,
    "worst_motion": "forward-walk-x1.1",
    "worst_motion_A": 0.753,
    "peak_A": 2.7
@@ -508,16 +471,25 @@
   "R_ankle_roll": {
    "actuator": "c047",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.405,
    "worst_motion": "forward-walk-x1.1",
-   "worst_motion_A": 0.662,
+   "worst_motion_A": 0.653,
    "peak_A": 2.7
+  },
+  "R_shoulder_pitch": {
+   "actuator": "sts3250",
+   "rail": "12V",
+   "basis": "loads",
+   "continuous_A": 0.585,
+   "worst_motion": "side-rock-reach-0.5hz",
+   "worst_motion_A": 1.039,
+   "peak_A": 4.2
   },
   "R_shoulder_roll": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.477,
    "worst_motion": "overhead-wave-2.5hz",
    "worst_motion_A": 1.053,
@@ -526,10 +498,19 @@
   "R_shoulder_yaw": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.475,
    "worst_motion": "excited-beat-bounce-2.5hz",
    "worst_motion_A": 1.056,
+   "peak_A": 4.2
+  },
+  "R_elbow": {
+   "actuator": "sts3250",
+   "rail": "12V",
+   "basis": "loads",
+   "continuous_A": 0.558,
+   "worst_motion": "knuckle-walk-0.8s",
+   "worst_motion_A": 1.058,
    "peak_A": 4.2
   },
   "R_hand_close": {
@@ -544,17 +525,17 @@
   "L_hip_roll": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
-   "continuous_A": 0.778,
+   "basis": "loads",
+   "continuous_A": 0.764,
    "worst_motion": "side-shuffle-0.8s",
-   "worst_motion_A": 1.409,
+   "worst_motion_A": 1.372,
    "peak_A": 4.2
   },
   "L_hip_yaw": {
    "actuator": "c047",
    "rail": "12V",
-   "basis": "loads_legs",
-   "continuous_A": 0.32,
+   "basis": "loads",
+   "continuous_A": 0.318,
    "worst_motion": "forward-walk-x1.1",
    "worst_motion_A": 0.753,
    "peak_A": 2.7
@@ -562,16 +543,25 @@
   "L_ankle_roll": {
    "actuator": "c047",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.405,
    "worst_motion": "forward-walk-x1.1",
-   "worst_motion_A": 0.662,
+   "worst_motion_A": 0.653,
    "peak_A": 2.7
+  },
+  "L_shoulder_pitch": {
+   "actuator": "sts3250",
+   "rail": "12V",
+   "basis": "loads",
+   "continuous_A": 0.585,
+   "worst_motion": "side-rock-reach-0.5hz",
+   "worst_motion_A": 1.039,
+   "peak_A": 4.2
   },
   "L_shoulder_roll": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.477,
    "worst_motion": "overhead-wave-2.5hz",
    "worst_motion_A": 1.053,
@@ -580,10 +570,19 @@
   "L_shoulder_yaw": {
    "actuator": "sts3250",
    "rail": "12V",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": 0.475,
    "worst_motion": "excited-beat-bounce-2.5hz",
    "worst_motion_A": 1.056,
+   "peak_A": 4.2
+  },
+  "L_elbow": {
+   "actuator": "sts3250",
+   "rail": "12V",
+   "basis": "loads",
+   "continuous_A": 0.558,
+   "worst_motion": "knuckle-walk-0.8s",
+   "worst_motion_A": 1.058,
    "peak_A": 4.2
   },
   "L_hand_close": {
@@ -616,177 +615,117 @@
   "R_hip_pitch": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.042,
-    0.179
+    0.039,
+    0.167
    ],
    "worst_motion": "crouch-scan-0.5hz",
    "worst_motion_A": [
-    0.097,
-    0.345
+    0.087,
+    0.319
    ],
    "peak_A": 11.16
   },
   "R_knee": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.033,
-    0.276
+    0.031,
+    0.258
    ],
-   "worst_motion": "deep-squat-x3",
+   "worst_motion": "forward-walk-x1.1",
    "worst_motion_A": [
-    0.059,
-    0.465
+    0.053,
+    0.432
    ],
    "peak_A": 11.16
   },
   "R_ankle_pitch": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.034,
-    0.178
+    0.033,
+    0.17
    ],
    "worst_motion": "knuckle-drop-0.45s",
    "worst_motion_A": [
-    0.068,
-    0.322
+    0.061,
+    0.294
    ],
    "peak_A": 11.16
   },
   "L_hip_pitch": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.042,
-    0.179
+    0.039,
+    0.167
    ],
    "worst_motion": "crouch-scan-0.5hz",
    "worst_motion_A": [
-    0.097,
-    0.345
+    0.087,
+    0.319
    ],
    "peak_A": 11.16
   },
   "L_knee": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.033,
-    0.276
+    0.031,
+    0.258
    ],
-   "worst_motion": "deep-squat-x3",
+   "worst_motion": "forward-walk-x1.1",
    "worst_motion_A": [
-    0.059,
-    0.465
+    0.053,
+    0.432
    ],
    "peak_A": 11.16
   },
   "L_ankle_pitch": {
    "actuator": "rs05",
    "rail": "pack",
-   "basis": "loads_legs",
+   "basis": "loads",
    "continuous_A": [
-    0.034,
-    0.178
+    0.033,
+    0.17
    ],
    "worst_motion": "knuckle-drop-0.45s",
    "worst_motion_A": [
-    0.068,
-    0.322
-   ],
-   "peak_A": 11.16
-  },
-  "R_shoulder_pitch": {
-   "actuator": "rs05",
-   "rail": "pack",
-   "basis": "loads_legs",
-   "continuous_A": [
-    0.023,
-    0.088
-   ],
-   "worst_motion": "side-rock-reach-0.5hz",
-   "worst_motion_A": [
-    0.035,
-    0.158
-   ],
-   "peak_A": 11.16
-  },
-  "R_elbow": {
-   "actuator": "rs05",
-   "rail": "pack",
-   "basis": "loads_elbow",
-   "continuous_A": [
-    0.021,
-    0.047
-   ],
-   "worst_motion": "knuckle-walk-2s",
-   "worst_motion_A": [
-    0.029,
-    0.083
-   ],
-   "peak_A": 11.16
-  },
-  "L_shoulder_pitch": {
-   "actuator": "rs05",
-   "rail": "pack",
-   "basis": "loads_legs",
-   "continuous_A": [
-    0.023,
-    0.088
-   ],
-   "worst_motion": "side-rock-reach-0.5hz",
-   "worst_motion_A": [
-    0.035,
-    0.158
-   ],
-   "peak_A": 11.16
-  },
-  "L_elbow": {
-   "actuator": "rs05",
-   "rail": "pack",
-   "basis": "loads_elbow",
-   "continuous_A": [
-    0.021,
-    0.047
-   ],
-   "worst_motion": "knuckle-walk-2s",
-   "worst_motion_A": [
-    0.029,
-    0.083
+    0.061,
+    0.294
    ],
    "peak_A": 11.16
   }
  },
  "whole_robot": {
   "continuous_A": [
-   4.33,
-   5.57
+   5.06,
+   6.06
   ],
   "continuous_W": [
-   155.9,
-   200.5
+   182.3,
+   218.3
   ],
   "runtime_h_at_continuous": [
-   0.72,
-   0.92
+   0.66,
+   0.79
   ],
   "every_joint_on_its_worst_motion_A": [
-   6.4,
-   8.6
+   7.8,
+   9.5
   ],
-  "all_rs05_at_peak_and_servos_at_stall_demand_A": 134.1,
+  "all_rs05_at_peak_and_servos_at_stall_demand_A": 97.0,
   "per_cell_A": "same as pack current (1P)",
   "notes": [
    "continuous: RMS torque over the whole 402 s target tape, every joint at once; the estimate spans copper loss + standby (low) to that plus RMS torque x peak joint speed as an upper bound on mechanical power (high). Drive and transmission losses beyond this model are unmeasured.",
    "worst motion: each joint group's hardest target motion RMS, all at the same time: a stress sum, not one motion.",
-   "Peak demand: all 10 RS05 at 11 Apk and 5.5 N m x 16 rad/s, all servos at catalog stall current and head at 45 W, referred to a loaded 30 V pack. This is a simultaneous demand scenario. Delivered peak and duration depend on converter, BMS, cell sag and fuse behavior.",
+   "Peak demand: all 6 RS05 at 11 Apk and 5.5 N m x 16 rad/s, all servos at catalog stall current and head at 45 W, referred to a loaded 30 V pack. This is a simultaneous demand scenario. Delivered peak and duration depend on converter, BMS, cell sag and fuse behavior.",
    "Servo estimates use the 12 V maker currents and omit current changes from speed and transients. Hand and neck use 0.9 A rated each (43.2 W total at 12 V); they idle most of the time, so this is high.",
    "Runtime estimate uses 80% of nominal energy. Pack sag and thermal duty are unmeasured.",
    "instantaneous motion peaks (landing, quick crouch) are not in the RMS figures: the RS05 simulation model's torque traces replace these numbers when that task has them."
@@ -795,15 +734,15 @@
  "protection": [
   "Pack: 10S BMS (cell over/under voltage, over current, cell temperature) with the r33 charge-temperature interlock.",
   "Main: XT60 service disconnect; the BQ76952 CHG/DSG high-side FETs are the load switch, its PCHG/PDSG P-FETs with a resistor the precharge; 40 A main fuse (1025HC40, 72 VDC). Interrupt capacity and time-current coordination with the branch fuses are still to check against the pack short-circuit current.",
-  "Each RS05 limb: a 20 A fuse (0679L, 125 VDC); shared 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected, targets turn-on above 42 V. Margin below 60 V at each motor is unverified. Dump energy and resistor rating need the torque traces.",
+  "Each RS05 leg: a 20 A fuse (0679L, 125 VDC); shared 2 x 470 uF 63 V bulk on the distribution board. No reverse blockers (T-qkhhnx): regenerated energy returns to the pack; one central brake clamp across the motor bus, always connected, targets turn-on above 42 V. Margin below 60 V at each motor is unverified. Dump energy and resistor rating need the torque traces.",
   "Each low-voltage rail has branch protection. Specify overload duration and voltage droop separately from the continuous regulator rating. Protect the head input and give the neck a separate switched feed from the same rail.",
   "Supervisor (r33 Power_supervisor): monitors pack voltage/current/temperatures, sequences rails and motor main, and signals the host on a fault. A hardware e-stop drops the RS05 main, disables both limb servo rails and cuts the switched neck feed while retaining head and supervisor power.",
   "Enable RS05 canTimeout for loss of commands. The phase-current setting is not a pack current limit. Impedance-mode limit_cur behavior and coordinated peak durations require verification before setting a host or supervisor budget."
  ],
  "compute": [
-  "ROCK 4D (RK3576) host: its CAN controller (CAN1 on header pins 27/28 or 29/37) has CAN FD but no on-board transceiver; it is the fallback for one bus. Two USB CAN adapters (gs_usb, SocketCAN) give two identical buses.",
+  "ROCK 4D (RK3576) host: its CAN controller (CAN1 on header pins 27/28 or 29/37) has CAN FD but no on-board transceiver; it is the fallback for the USB CAN adapter (gs_usb, SocketCAN).",
   "Two Feetech TTL buses use Waveshare Bus Servo Adapter (A) in USB mode (jumper B). Run signal and ground from each adapter. Feed servo V+ separately from its assigned rail, keeping the right limb and neck supplies isolated on TTL-R. CAN uses a continuous twisted pair with short motor drops and common signal reference; disable host-tap termination.",
-  "USB: the ROCK 4D has 2 x USB 3.0 and 2 x USB 2.0 Type-A; these four buses take all four. Whether the head needs a USB port for anything else is open.",
+  "USB: the ROCK 4D has 2 x USB 3.0 and 2 x USB 2.0 Type-A; these three buses leave one free.",
   "Design cadence is 50 Hz (robot/model/timestep/README.md); evaluate 200 Hz as a stretch case. The host sends one impedance command per RS05 per step and uses its reply with periodic active reports disabled. Keep mixed-servo feedback at individual addressed reads until common sync-read support is confirmed."
  ],
  "changes_from_r33": [
@@ -811,23 +750,23 @@
   "BMS: the native 3S board is replaced by a 10S monitor (BQ76952 class) on the custom power board round (T-jj3wtm).",
   "Three regulated 12 V rails (right, left, head+neck) replace raw pack power for the bus servos. A D42V110F12 can reach 12.36 V at +3 %, 0.36 V over the STS3250's 12 V rated input but under the 12.6 V a full 3S pack gave in the selected design; measure the delivered voltage at the servo before first power-up (Codex review proposed an 11.5 V limb buck, not kept: no named part).",
   "Neck: the XM335 functions (S18V20ALV x2, neck OV/current isolation, 0.1 ohm limiters, XM335 180 uF, neck clamps) go; the neck is two ST3215 on 12V-H, as the motor map already says.",
-  "Motor distribution keeps its four limb branches, now for the RS05 chains (R/L leg 3, R/L arm 2) at pack voltage; the draft shares one clamp and two bulk capacitors across the four fused branches.",
+  "Motor distribution: two fused branches, one per leg (3 RS05 each), at pack voltage, instead of four limb branches; they share one clamp and two bulk capacitors. The arms are on 12 V.",
   "Supervisor 5 V: D24V22F5 (max 36 V in) cannot run on 42 V; a D36V28F5 (5.3-50 V in) replaces it (T-qkhhnx).",
   "The r33 central 5 V D42V110F5 is dropped (T-qkhhnx, 2026-12-21): the head the owner accepted (M-f78pta) makes the ROCK 4D's 5 V itself with a Pololu D24V50F5 on the protected 12 V head feed, and the torso had no room left for it.",
-  "New: two CAN buses and two Feetech buses to the ROCK 4D over four USB ports (2 x CANable 2.0, 2 x Bus Servo Adapter); the right-side pair sits in the head next to the ROCK 4D, the left-side pair in the torso (the head has room for one pair, owner 2026-12-21: \"Move them to the head\"), so two USB cables run through the neck.",
+  "New: one CAN bus and two Feetech buses to the ROCK 4D over three USB ports (CANable 2.0, 2 x Bus Servo Adapter). The CAN adapter and the right servo adapter sit in the head next to the ROCK 4D, the left servo adapter in the torso: through the neck run one USB cable and the CAN line, up and back. Six drums need no second CAN bus: a command and a reply each take 1.9 ms, 38 % of the bus at 200 Hz.",
   "Regeneration: the RS05 manual warns that back-driven motors need a supply that absorbs the energy. T-qkhhnx drops the per-branch reverse blockers: regenerated energy returns to the pack through the closed CHG FET, and one central brake clamp across the motor bus catches it when the pack is full or the BMS / e-stop opens the main."
  ],
  "parts": [
   {
    "item": "RobStride RS05 joint module",
-   "qty": 10,
+   "qty": 6,
    "supplier": "AIFitLab (RobStride reseller) / Seeed",
    "price": "$103 at 5+, $110 at 1",
    "source": "docs/research/actuators-power-and-electronics.md, deal survey 2026-12-06 and motor map prices"
   },
   {
    "item": "Feetech STS3250 12 V",
-   "qty": 6,
+   "qty": 10,
    "supplier": "AliExpress listing / OpenELAB",
    "price": "$64.18 / $73.99",
    "source": "robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)"
@@ -868,7 +807,7 @@
    "source": "Pololu D24V50F5 (2851): 6-38 V in, 5 V 5 A typ, 17.8 x 20.3 x 8.8 mm, www.pololu.com/product/2851/specs, read 2026-12-21; the accepted head's local 5 V (M-f78pta)"
   },
   {
-   "item": "Pololu D36V28F5 supervisor 5 V (5.3-50 V in, replaces D24V22F5, max 36 V), on the brake clamp board",
+   "item": "Pololu D36V28F5 supervisor 5 V (5.3-50 V in, replaces D24V22F5, max 36 V), on the supervisor board",
    "qty": 1,
    "supplier": "Pololu 3782",
    "price": "unknown",
@@ -876,7 +815,7 @@
   },
   {
    "item": "CANable 2.0 USB-CAN (candleLight / gs_usb, CAN 2.0 1 Mbps)",
-   "qty": 2,
+   "qty": 1,
    "supplier": "Openlight Labs store (canable.io)",
    "price": "not stated on the page",
    "source": "canable.io (CANable 2.0), read 2026-12-19"
@@ -890,21 +829,21 @@
   },
   {
    "item": "AMASS XT30(2+2)-F motor drops for the RS05 harness",
-   "qty": 10,
+   "qty": 6,
    "supplier": "unknown",
    "price": "unknown",
    "source": "RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information, \"Product Literature/RS05/RS05User Manual260713.pdf\". Driver details cross-checked against the 260713 Chinese manual (https://www.scribd.com/document/1100115634) and earlier 251112 English issue."
   },
   {
-   "item": "120 ohm CAN terminators at the elbow and ankle ends",
-   "qty": 4,
+   "item": "120 ohm CAN terminators at the two ankle ends",
+   "qty": 2,
    "supplier": "unknown",
    "price": "unknown",
    "source": "RobStride RS05 User Manual (CAN 2.0, file 260713, v1.0 2025-11-25), github.com/RobStride/Product_Information, \"Product Literature/RS05/RS05User Manual260713.pdf\". Driver details cross-checked against the 260713 Chinese manual (https://www.scribd.com/document/1100115634) and earlier 251112 English issue."
   },
   {
-   "item": "Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 4 RS05 limbs, 10 A x 3 regulator inputs, 1 A supervisor feed",
-   "qty": 8,
+   "item": "Bel Fuse 0679L SMD fuses (125 VDC): 20 A x 2 RS05 legs, 10 A x 3 regulator inputs, 1 A supervisor feed",
+   "qty": 6,
    "supplier": "Bel Fuse",
    "price": "unknown",
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
@@ -924,8 +863,8 @@
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
   },
   {
-   "item": "Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp with supervisor (RP2040-Zero)",
-   "qty": 3,
+   "item": "Custom boards: BMS (BQ76952, CHG/DSG FETs as main switch, SI2325DS precharge), distribution, brake clamp, supervisor (RP2040-Zero)",
+   "qty": 4,
    "supplier": "to make",
    "price": "unknown",
    "source": "robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source"
