@@ -466,7 +466,7 @@ Searched 2026-12-27; no new real-ape video set with dense hand-marked joints was
 | source | holds | joints | access, licence |
 |---|---|---|---|
 | **DeepWild 1.0** (Wiltshire 2023), have it | 110 clips of wild chimps (Bossou, Kalinzu, Sonso, Waibira) and bonobos (Wamba), mostly 960x540 and 1920x1080, 25-50 fps | 18, by hand, 2,147 frames | Drive, 5 GB without images; code MIT, no footage terms found |
-| ChimpACT | 163 zoo clips | 16, by hand, every 10th frame (about 16,000) | form (the owner asks), 5 GB, CC BY-NC 4.0 |
+| **ChimpACT sample**, have it | 4 clips of 40 s from Leipzig zoo, 720x576 and 1280x720, 1-4 apes in view, infants, climbing frames | 16, by hand, every 10th frame: 400 frames, 1,053 apes; hidden joints marked too | Drive, 345 MB, CC BY-NC 4.0; owner: enough to start, the full set (163 clips, form) is not needed |
 | APTv2 | 2,749 YouTube clips of 30 species, some apes | 17, by hand, 15 frames a clip | OneDrive; footage rights not theirs |
 | ChimpBehave | 1,362 pieces from Basel Zoo, 1920x1080 | none usable; 9 actions | Drive, 8.9 GB; owner: not yet |
 | PanAf500 | 500 forest clips with chimps and gorillas, 720x404 | none; box and action per frame | Bristol, 1.45 GB, non-commercial; owner: not yet |
@@ -485,3 +485,6 @@ Pexels and Pixabay forbid collection for machine learning. `deepwild.py` fetches
 
 This is with left and right limbs sorted out afterwards: **the model names them no better than a coin (49-51 % swapped)**, and its confidence does not tell good joints from bad. So it can check
 painted clips, whose sides we know, but cannot mark real videos alone; hand-marked frames come first, and some DeepWild clips stay out of training as the test.
+
+On 240 apes of the ChimpACT sample the same model is weaker: seen elbows, knees and shoulders within 10 % in 57, 62 and 57 %, hidden ones in 14-22 %, left and right swapped in 24 %. Small,
+sitting and overlapping apes are the hard case.
