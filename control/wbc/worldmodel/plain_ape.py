@@ -208,7 +208,7 @@ def body(s, J, extra, B, mid, top):
         cone(at(x0, z0), at(x1, z1), r0, r1, wide=(w0, w1), group='trunk')
     head, neck = J['head'], J['neck']
     cone(top + B @ [-.16 * tr, 0, .02 * tr], head + [-.03, 0, -.015], r['neck'] * 1.25, r['neck'] * .92)
-    hs, F = s['head']['size'], rot('z', math.atan2(*(head - neck)[[1, 0]]) * .5)
+    hs, F = s['head']['size'], extra.get('head', rot('z', math.atan2(*(head - neck)[[1, 0]]) * .5))  # moves.py turns the head of a rolling ape
     at = lambda x, y, z: head + F @ (np.array([x, y, z]) * hs)
     fy = F @ [0, 1, 0]
     cone(at(-.035, 0, .015), at(.03, 0, .02), .080 * hs, .074 * hs, fy, .98, part='head')
@@ -220,7 +220,7 @@ def body(s, J, extra, B, mid, top):
     e = s['head']['ear']
     for sg in (1, -1):
         c = at(-.012, sg * .086, .008)
-        cone(c, c + [0, 0, .014 * e], .017 * e, .019 * e, F @ [.35, sg, 0] / np.hypot(1, .35), .42, part='face')
+        cone(c, c + F @ [0, 0, .014 * e], .017 * e, .019 * e, F @ [.35, sg, 0] / np.hypot(1, .35), .42, part='face')
     for side, sg in (('l', 1), ('r', -1)):
         j = lambda n: J[f'{side}_{n}']
         cone(top + B @ [-.10 * tr, sg * .25 * s['shoulders'], 0], j('shoulder'), r['chest'][1] * .62, r['arm'][0] * 1.02)
@@ -414,13 +414,14 @@ def main():
     ap.add_argument('--fit', type=float, nargs=4, metavar=('X0', 'Y0', 'X1', 'Y1'), help='place the ape of the first frame in this box, as shares of\n                    the picture (to match a photograph used as first frame)')
     ap.add_argument('--move', default='knuckle_walk', help='one of moves.MOVES')
     ap.add_argument('--start', type=float, default=0., help='seconds into the walk at which the clip begins')
+    ap.add_argument('--fps', type=float, help='other frame rate than the format has')
     ap.add_argument('--format', choices=('wan', 'ltx'), default='wan')
     ap.add_argument('--check', action='store_true', help='one pose from side, front, back and above instead of the video')
     a = ap.parse_args()
     global FPS, N, W, H, CX, CY
     if a.format == 'ltx':
         FPS, N, W, H = 24, 97, 960, 544
-    N = a.frames or N
+    N, FPS = a.frames or N, a.fps or FPS
     dev = 'cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu'
     for name in a.species:
         s = SPECIES[name]
@@ -439,9 +440,9 @@ def main():
         else:
             import moves
             sks = [moves.skeleton(name, a.move, s, q, t) for t in times]
-            pole = moves.pole(name, a.move)
-            xs = [moves.centre(sk)[0] + .05 for sk in sks]
-            tall = max(size, 1.02 * (max(max(sk[0]['head'][2] + .12 * s['head']['size'], sk[0]['l_hand'][2] + .04, sk[0]['r_hand'][2] + .04) - low for sk, low in zip(sks, moves.floor(sks, a.move)))))
+            pole = moves.pole(name, a.move, s)
+            xs = [moves.centre(sk, a.move)[0] + .05 for sk in sks]
+            tall = max(size, 1.02 * (max(max(sk[0]['head'][2] + .12 * s['head']['size'], sk[0]['l_hand'][2] + .04, sk[0]['r_hand'][2] + .04, sk[0]['l_toe'][2] + .04, sk[0]['r_toe'][2] + .04) - low for sk, low in zip(sks, moves.floor(sks, a.move)))))
         lows = [0.] * len(sks) if a.move == 'knuckle_walk' else moves.floor(sks, a.move)
         if a.fit:  # one small trial frame gives the ape's box; zoom and shift the picture so that it lands in the wanted one
             size_, k = frame_box(s, sks[0], watch(sks[0], xs[0], tall, *views[0], lows[0]), size, f, dev), a.fit
@@ -464,15 +465,16 @@ def main():
                 ray = np.stack([(xx + .5 - W * CX) / f, -(yy + .5 - H * CY) / f, -np.ones_like(xx, float)], -1) @ cam[1].T
                 g = np.where(ray[..., 2] < -1e-6, -eye[2] / np.minimum(ray[..., 2], -1e-6), np.inf)
                 stem = None
-                if pole:  # x, y, radius
-                    o, d = eye[:2] - pole[:2], ray[..., :2]
-                    A_, B_, C_ = (d**2).sum(-1), (d * o).sum(-1), o @ o - pole[2]**2
+                if pole:  # across its axis: two coordinates and the radius
+                    ax = [0, 1] if pole[0] == 'z' else [1, 2]
+                    o, d = eye[ax] - pole[1:3], ray[..., ax]
+                    A_, B_, C_ = (d**2).sum(-1), (d * o).sum(-1), o @ o - pole[3]**2
                     disc = B_ * B_ - A_ * C_
                     tp = np.where(disc > 0, (-B_ - np.sqrt(np.maximum(disc, 0))) / A_, np.inf)
                     hit = (tp > 0) & (tp < g)
                     P_ = eye + ray * np.where(hit, tp, 0)[..., None]
-                    n_ = (P_[..., :2] - pole[:2]) / pole[2]
-                    stem = hit, .35 + .65 * np.clip(n_ @ np.array([.42, .9]), 0, 1), np.arctan2(n_[..., 1], n_[..., 0]), P_[..., 2] / size
+                    n_ = (P_[..., ax] - pole[1:3]) / pole[3]
+                    stem = hit, .35 + .65 * np.clip(n_ @ np.array([.42, .9]), 0, 1), np.arctan2(n_[..., 1], n_[..., 0]), P_[..., 2 if pole[0] == 'z' else 0] / size
                     g = np.where(hit, tp, g)
                 ape = D < g + .02 * size
                 near = np.where(ape, D, g)

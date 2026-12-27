@@ -27,8 +27,14 @@ P
 }
 late() { python3 -I -c "import json,datetime,time,sys; sys.exit(0 if time.time() > datetime.datetime.fromisoformat(json.load(open('.bookkeeping/worldmodel-runpod/pod.json'))['expires_utc']).timestamp() - 200 else 1)"; }
 mkdir -p "$dir/looks" "$dir/painted"
-until rr "grep -q ALL /root/looks.log"; do sleep 20; late && break; done
-rr get "/root/out/*.mp4" "$dir/looks/"
+seen=" "
+fetch() {  # finished text clips only
+    for c in $(rr "grep -o '^[a-z0-9_]* exit 0' /root/looks.log | cut -d' ' -f1"); do
+        case "$seen" in *" $c "*) ;; *) rr get "/root/out/$c.mp4" "$dir/looks/" && seen="$seen$c " ;; esac
+    done
+}
+until rr "grep -q ALL /root/looks.log"; do fetch; $py "$here/variety.py" read "$set" "$dir" "$pose" > /dev/null; sleep 5; late && break; done  # read while the GPU makes the next ones
+fetch
 rm -f "$dir/go"
 $py "$here/variety.py" pick "$set" "$dir" "$pose" || { echo "PICK FAILED, POD STILL UP"; exit 1; }
 echo "LOOK AT $dir/sheet.png, then variety.py choose"

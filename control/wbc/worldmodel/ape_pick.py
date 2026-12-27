@@ -1,6 +1,6 @@
 """The frame whose ape is built and posed most like our plain one, as a first picture for ltx.sh.
 
-    .venv-pose/bin/python control/wbc/worldmodel/ape_pick.py --plain PLAIN.npz --truth DIR/truth.npz --fps 24 --found A.npz B.npz ...
+    .venv-pose/bin/python control/wbc/worldmodel/ape_pick.py --plain PLAIN.npz --truth DIR/truth.npz --found A.npz B.npz ...
 
 All .npz are ape_pose.py's. Both sides come from the same finder, so its own habits cancel. Every frame is moved and scaled (not bent) onto every moment of our
 stride, also mirrored; the score is the mean joint distance left over, in % of our shoulder-to-hip distance, the trunk counting double. Prints the best frame per
@@ -57,12 +57,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--plain', type=Path, required=True)
     ap.add_argument('--truth', type=Path, required=True)
-    ap.add_argument('--fps', type=float, default=24)
     ap.add_argument('--found', type=Path, nargs='+', required=True)
     ap.add_argument('--room', type=float, nargs=2, default=(0, 0), metavar=('UP', 'DOWN'), help='space the movement needs above and below the first pose, in heights of the ape: what does not fit the picture adds to the score')
     ap.add_argument('--json', type=Path)
     a = ap.parse_args()
     t, z = np.load(a.truth), np.load(a.plain)
+    a.fps = float(t['fps'])
     Q, _ = joints(z)
     J = list(t['joints'])
     p = lambda j: t['px'][:, J.index(j)]

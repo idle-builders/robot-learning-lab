@@ -19,22 +19,43 @@ from pathlib import Path
 LOOKS, EVERY = 2, 2  # text clips per planned clip; every how many of their frames is scored
 # movement: how the first picture is described, how the whole clip is, seconds in which the first pose may lie (None = anywhere in one cycle)
 STAND = 'stands still on all fours on its knuckles'
+SEAT = 'sits upright on its rump on the ground, knees bent, feet flat in front, forearms resting on its knees'
 DO = dict(
     knuckle_walk=('walks on its knuckles', 'walks on its knuckles', None),
-    upright_walk=('walks upright on its two hind legs with bent hips and knees, trunk leaning forward, long arms hanging down', 'walks upright on its two hind legs with bent hips and knees, long arms hanging down', None),
-    carry_walk=('walks on three limbs, one hand holding a fruit against its chest', 'walks on three limbs, one hand holding a fruit against its chest', None),
+    upright_walk=('stands upright on two bent hind legs like a person, one foot a step ahead, trunk leaning a little forward, both long arms hanging down in the air, the hands far off the ground', 'walks upright on its two hind legs with bent hips and knees, long arms hanging down', None),
+    carry_walk=('hobbles along on two feet and one hand; the arm nearer to the camera is folded up and presses a yellow fruit against its chest, that hand far off the ground',
+                'hobbles along on two feet and its far hand only; the arm nearer to the camera stays folded and presses a fruit against its chest', None),
     gallop=('gallops fast on all fours', 'gallops fast on all fours', None),
     climb=('climbs up a bare vertical wooden pole, hands and feet on the pole and its body close to it', 'climbs steadily up a bare vertical wooden pole with hands and feet', None),
     chest_beat=(STAND, 'stands on all fours, rises onto its hind legs, drums on its chest with both hands and drops back onto its knuckles', .15),
     look_around=(STAND, 'stands on all fours, rises onto its hind legs, looks around and drops back onto its knuckles', .15),
     sit_down=(STAND, 'stands on all fours, sits down on its rump, rests with its arms on its knees and gets up again', .25),
-    squat_jump=('stands upright on two bent hind legs, arms hanging down', 'crouches deeply, jumps straight up with both arms thrown high and lands on its feet', .15))
-ROOM = dict(look_around=.7, chest_beat=.6, squat_jump=1.4, sit_down=.17, climb=.17, gallop=.15)  # free space above the first pose the movement needs, in heights of the ape (measured on our own clips)
-CYCLE = dict(knuckle_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), carry_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), upright_walk=dict(chimp=.72, bonobo=.8, gorilla=1.4),
+    squat_jump=('stands upright on two bent hind legs, arms hanging down', 'crouches deeply, jumps straight up with both arms thrown high and lands on its feet', .15),
+    sit_eat=(SEAT, 'sits on its rump, picks food from the ground with one hand and puts it in its mouth again and again', None),
+    sit_scratch=(SEAT, 'sits on its rump and scratches its own side with long strokes of one hand', .3),
+    sit_beg=(SEAT, 'sits on its rump, holds one open hand out in front with a straight arm, waits and takes it back', .4),
+    forage=(STAND, 'stands on all fours, picks food from the ground with one hand and puts it in its mouth, the other three limbs stay on the ground', .4),
+    drink=(STAND, 'stands on all fours, lowers its chest on bent arms until its mouth is at the ground, drinks and comes up again', .4),
+    reach_up=(STAND, 'stands on all fours, rises onto its hind legs, reaches high above its head with one arm, brings the hand down to its mouth and drops back onto its knuckles', .15),
+    swagger=(STAND, 'stands on all fours, rises onto its hind legs, waves both raised arms in a threat display and drops back onto its knuckles', .15),
+    climb_down=('clings to a bare vertical wooden pole, hands and feet on the pole and its body close to it', 'climbs steadily down a bare vertical wooden pole, rump first, with hands and feet', None),
+    arm_hang=('hangs by both straight arms from a long bare horizontal branch that crosses the whole picture, body upright, knees bent, feet in the air far above the ground',
+              'hangs by its arms from a long bare horizontal branch, swings to and fro, lets go with one hand and takes hold again', None),
+    swing_along=('hangs by its long arms from a long bare horizontal branch that crosses the whole picture, one arm reaching ahead, knees bent, feet in the air far above the ground',
+                 'swings hand over hand along a long bare horizontal branch, feet in the air', None),
+    rock_back=(SEAT, 'sits on its rump, rolls onto its back, rocks there playfully with its feet in its hands and rolls up again', .3),
+    somersault=(STAND, 'crouches, does a playful forward roll over its back and ends on all fours', .2))
+ROOM = dict(look_around=.7, chest_beat=.6, squat_jump=1.4, sit_down=.17, climb=.17, gallop=.15, reach_up=1.3, swagger=.95, arm_hang=.05, swing_along=.05, sit_eat=.05, sit_scratch=.05)  # free space above the first pose the movement needs, in heights of the ape (measured on our own clips)
+CYCLE = dict(sit_eat=dict.fromkeys(('chimp', 'bonobo', 'gorilla'), 2.2), arm_hang=dict.fromkeys(('chimp', 'bonobo', 'gorilla'), 1.0), swing_along=dict.fromkeys(('chimp', 'bonobo', 'gorilla'), 2.0),
+             climb_down=dict(chimp=1.6, bonobo=1.25, gorilla=2.), knuckle_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), carry_walk=dict(chimp=1.08, bonobo=1.0, gorilla=1.58), upright_walk=dict(chimp=.72, bonobo=.8, gorilla=1.4),
              gallop=dict(chimp=.52, bonobo=.52, gorilla=.62), climb=dict(chimp=1.6, bonobo=1.25, gorilla=2.))
 MOVE_SET = dict(chimp='upright_walk look_around carry_walk sit_down sit_down gallop climb climb upright_walk'.split(),
                 bonobo='upright_walk look_around carry_walk sit_down sit_down gallop climb climb squat_jump squat_jump squat_jump'.split(),
                 gorilla='upright_walk look_around carry_walk sit_down sit_down gallop climb climb chest_beat chest_beat chest_beat'.split())
+NEW = dict(chimp='carry_walk upright_walk look_around sit_eat sit_scratch swagger arm_hang climb_down rock_back drink'.split(),
+           bonobo='upright_walk reach_up sit_beg sit_eat swing_along arm_hang somersault forage carry_walk rock_back'.split(),
+           gorilla='chest_beat chest_beat sit_eat sit_down reach_up forage climb_down drink look_around upright_walk'.split())
+SETS = dict(moves=MOVE_SET, new=NEW)
 VIEWS = dict(  # camera turn, height, words
     side=(12, .35, 'Seen exactly from the side, facing left'),
     low=(0, .12, 'Seen from the side by a camera close to the ground, facing left'),
@@ -78,7 +99,7 @@ def deck(values, n, rnd):
 
 def plan(which):
     rnd = random.Random(which)
-    clips = [(a, m) for a in BODY for m in (MOVE_SET[a] if which == 'moves' else ['knuckle_walk'] * 10)]
+    clips = [(a, m) for a in BODY for m in (SETS[which][a] if which in SETS else ['knuckle_walk'] * 10)]
     rnd.shuffle(clips)
     n = len(clips)
     places = deck(list(OUTSIDE), n, rnd)
@@ -113,20 +134,29 @@ def find(names, pose, here):
     subprocess.run(['bash', here / 'ape_pose.sh', pose, *names], check=True, stdout=subprocess.DEVNULL)
 
 
-def pick(P, d, pose, here):
+def older(a, b):
+    return not a.exists() or a.stat().st_mtime < b.stat().st_mtime
+
+
+def pick(P, d, pose, here, only_read=False):
     import cv2
     import imageio.v3 as iio
     import numpy as np
     names = []
     for p in P:
         r = d / 'ref' / p['clip'] / p['ape']
-        iio.imwrite(pose / f'in/ref-{p["clip"]}.mp4', np.load(r / 'natural.npy'), fps=24, codec='libx264', quality=10, macro_block_size=8)
-        np.save(pose / f'in/ref-{p["clip"]}.npy', boxes(np.load(r / 'truth.npz')['mask']))
+        g = pose / f'in/ref-{p["clip"]}.mp4'
+        if older(g, r / 'truth.npz'):
+            np.save(pose / f'in/ref-{p["clip"]}.npy', boxes(np.load(r / 'truth.npz')['mask']))
+            iio.imwrite(g, np.load(r / 'natural.npy'), fps=24, codec='libx264', quality=10, macro_block_size=8)
         names.append(f'ref-{p["clip"]}')
         for f in sorted((d / 'looks').glob(f'{p["clip"]}_?.mp4')) + sorted((d / 'looks').glob(f'{p["clip"]}[ab].mp4')):
-            iio.imwrite(pose / 'in' / f.name, iio.imread(f)[::EVERY], fps=12, codec='libx264', quality=9, macro_block_size=8)
+            if older(pose / 'in' / f.name, f):
+                iio.imwrite(pose / 'in' / f.name, iio.imread(f)[::EVERY], fps=12, codec='libx264', quality=9, macro_block_size=8)
             names.append(f.stem)
     find(names, pose, here)
+    if only_read:
+        return
     sheet = []
     for k in ('pick', 'first'):
         (d / k).mkdir(exist_ok=True)
@@ -237,11 +267,13 @@ def main():
     if what == 'refs':
         for p in P:
             if not (d / 'ref' / p['clip'] / p['ape'] / 'truth.npz').exists():
-                subprocess.run([sys.executable, here / 'plain_ape.py', '--species', p['ape'], '--move', p['move'], '--out', d / 'ref' / p['clip'], '--format', 'ltx', '--frames', str(max(3, round(p['window'] * 24))),
+                subprocess.run([sys.executable, here / 'plain_ape.py', '--species', p['ape'], '--move', p['move'], '--out', d / 'ref' / p['clip'], '--format', 'ltx', '--fps', '12', '--frames', str(max(3, round(p['window'] * 12))),
                                 f'--yaw={p["yaw"]}', '--up', str(p['up']), '--scene', p['scene']], check=True)
         return
     if what == 'choose':
         return choose(P, d, sys.argv[4:])
+    if what == 'read':  # the finder's part of pick for the clips that are here already
+        return pick(P, d, Path(sys.argv[4]), here, True)
     if what == 'pick':
         return pick(P, d, Path(sys.argv[4]), here)
     if what == 'check':

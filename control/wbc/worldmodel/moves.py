@@ -67,6 +67,7 @@ def pose(s, mid, pitch, feet, hands, yaw=0., roll=0., twist=0., lean=0., head=(0
         ankle = np.asarray(ball, float) + F @ [-.55 * s['foot'], 0, s.get('ankle', .30) * s['foot']]
         hip, knee = two(mid + Bh @ [0, sg * s['hips'] / 2, 0], ankle, s['thigh'], s['shank'], ahead @ [1, sg * knees, .15])
         knuckle, wrist = (np.asarray(x, float) for x in hands[side])
+        wrist = knuckle + (wrist - knuckle) / max(np.linalg.norm(wrist - knuckle), 1e-6) * s['grip'] * s['hand']  # a hand between two poses keeps its length
         back = -math.cos(pitch) * ahead[:, 0] - math.sin(pitch) * np.array([0, 0, 1.]) * .9  # elbows point back on all fours and down when upright
         sh, elbow = two(top + Bs @ [0, sg * s['shoulders'] / 2, 0], wrist, s['arm'], s['fore'], back + ahead[:, 1] * sg * elbows - ahead[:, 0] * .25)
         J.update({f'{side}_hip': hip, f'{side}_knee': knee, f'{side}_ankle': ankle, f'{side}_toe': np.asarray(ball, float), f'{side}_shoulder': sh, f'{side}_elbow': elbow,
@@ -166,7 +167,7 @@ def rise(s, q, t, name, busy=None, up=(.3, 1.2), down=(3.0, 3.8), pitch=66, high
         if busy:
             b, w, look = busy(s, t, side, sg, top, pt)
             free = [np.asarray(f) * (1 - w) + np.asarray(x) * w for f, x in zip(free, b)]
-        off = ease(t, up[0] + .1, up[1] - .15) - ease(t, down[0] + .05, down[1] - .05)
+        off = ease(t, up[0] - .05, up[1] - .30) - ease(t, down[0] + .25, down[1] + .05)
         arc = np.array([.05, sg * .05, 0]) * math.sin(math.pi * min(max(off, 0), 1))
         hands[side] = tuple(np.asarray(g) * (1 - off) + np.asarray(f) * off + arc for g, f in zip(ground[side], free))
     return pose(s, mid, pt, feet, hands, head=(look[0] * k, look[1] * k))
@@ -196,16 +197,16 @@ def look_around(s, q, t, name):
 
 
 def carry(s, q, t, name):
-    """Knuckle walk on three limbs, the right hand holding something against the chest; trunk a little steeper (Watson 2009, D'Aout 2004: described, not measured)."""
+    """Knuckle walk on three limbs, the left hand (the camera's side: a hidden one gets painted twice) holding something against the chest; trunk a little steeper (Watson 2009, D'Aout 2004: described, not measured)."""
     J, extra, B, mid, top = A.skeleton(s, q, t)
-    k = top + B @ [-.10 * s['trunk'], -.05, -s['r']['chest'][1] * 1.15]
-    w = k + np.array([-.03, -.10, -.06])
-    sh, elbow = two(J['r_shoulder'], w, s['arm'], s['fore'], (-.6, -.5, -.6))
-    J.update(r_shoulder=sh, r_elbow=elbow, r_wrist=w, r_hand=k)
+    k = top + B @ [-.10 * s['trunk'], .05, -s['r']['chest'][1] * 1.15]
+    w = k + np.array([-.03, .10, -.06])
+    sh, elbow = two(J['l_shoulder'], w, s['arm'], s['fore'], (-.6, .5, -.6))
+    J.update(l_shoulder=sh, l_elbow=elbow, l_wrist=w, l_hand=k)
     z = (w - k) / np.linalg.norm(w - k)
     x = np.cross([0, 1., 0], z)
     x /= np.linalg.norm(x)
-    extra['r']['fist'] = np.stack([x, np.cross(z, x), z], 1)
+    extra['l']['fist'] = np.stack([x, np.cross(z, x), z], 1)
     return J, extra, B, mid, top
 
 
@@ -328,6 +329,242 @@ def squat_jump(s, q, t, name):
     return pose(s, mid, pitch, feet, hands, knees=.5)
 
 
+def grip(s, k, way):
+    """Knuckles at k, the wrist one hand's length behind them against `way`."""
+    way = np.asarray(way, float)
+    return np.asarray(k, float), np.asarray(k, float) - way / np.linalg.norm(way) * s['grip'] * s['hand']
+
+
+def blend(a, b, k):
+    return tuple(np.asarray(x) * (1 - k) + np.asarray(y) * k for x, y in zip(a, b))
+
+
+def mouth(s, J):
+    return J['head'] + np.array([.115, 0, -.085]) * s['head']['size']
+
+
+def seated(s, q, lean=72):
+    """Sitting on the rump, feet flat in front: hips' middle, trunk angle, feet and hands resting on the shins."""
+    leg, _ = reach(s, q)
+    _, _, feet, _ = stand4(s, q)
+    rest = {}
+    for side, sg in (('l', 1), ('r', -1)):
+        w = np.array([feet[side][0][0] + .10 * leg, sg * (s['track'][1] * 1.2 + .10), .40 * leg])
+        rest[side] = grip(s, w + [.13 * leg, -sg * .02, -.09], (.13 * leg, -sg * .02, -.09))
+    return np.array([-.42 * leg, 0, s['r']['pelvis'][1] * .95]), R(lean), feet, rest
+
+
+def sitting(s, q, t, act):
+    """Stays seated, breathing and swaying a little, while act(rest pose, near hand at rest) moves the near (left) hand and the head. Sitting is 62 % of a wild chimp's day (Hunt 1991)."""
+    mid, p, feet, hands = seated(s, q)
+    p += R(2.5) * math.sin(2 * math.pi * t / 3.1)
+    hands['l'], turn = act(pose(s, mid, p, feet, hands, knees=.45), hands['l'])
+    return pose(s, mid, p, feet, hands, knees=.45, elbows=.45, head=turn)
+
+
+def sit_eat(s, q, t, name):
+    """Takes something from the ground beside the feet and puts it in the mouth, again and again (posture; times assumed)."""
+    def act(sk, rest):
+        J = sk[0]
+        c = t % 2.2
+        low = grip(s, [J['l_toe'][0] + .10, J['l_toe'][1] + .16, .05], (.5, 0, -.9))
+        lip = grip(s, mouth(s, J) + [.01, .015, -.01], (-.35, -.45, .8))
+        k = ease(c, .45, 1.0) - ease(c, 1.6, 2.15)
+        h = blend(low, lip, k)
+        out = np.array([.10, .06, 0]) * math.sin(math.pi * k)
+        return (h[0] + out, h[1] + out), (0., -R(18) * (1 - k))
+    return sitting(s, q, t, act)
+
+
+def sit_scratch(s, q, t, name):
+    """Long strokes over its own side, the rough scratching of chimpanzees (described; times assumed)."""
+    def act(sk, rest):
+        J, _, B, mid, top = sk
+        stroke = math.sin(2 * math.pi * 1.5 * t)
+        side = grip(s, mid + B @ [(.55 + .16 * stroke) * s['trunk'], .02, -s['r']['chest'][1] * 1.12], (-.35, -.8, .1))
+        k = ease(t, .3, .9) - ease(t, 3.2, 3.8)
+        return blend(rest, side, k), (R(16) * k, -R(14) * k)
+    return sitting(s, q, t, act)
+
+
+def sit_beg(s, q, t, name):
+    """Holds the open hand out in front, waits and takes it back: the begging gesture of chimpanzees and bonobos (described; times assumed)."""
+    def act(sk, rest):
+        sh = sk[0]['l_shoulder']
+        far = sh + np.array([.93 * (s['arm'] + s['fore']), .06, -.10 + .02 * math.sin(2 * math.pi * t / 1.1)])
+        k = ease(t, .4, 1.2) - ease(t, 2.9, 3.7)
+        return blend(rest, grip(s, far, (1, 0, .1)), k), (0., R(6) * k)
+    return sitting(s, q, t, act)
+
+
+def forage(s, q, t, name):
+    """Stands on three limbs, picks something from the ground with the near hand and eats it (posture; times assumed)."""
+    h, p, feet, hands = stand4(s, q)
+    c = t % 2.4
+    k = ease(c, .75, 1.3) - ease(c, 1.75, 2.3)
+    mid = np.array([0, 0, h])
+    J = pose(s, mid, p, feet, hands)[0]
+    low = grip(s, hands['l'][0] + [.16, .05, .05], (.45, 0, -.9))
+    lip = grip(s, mouth(s, J) + [.01, .015, -.01], (.2, -.45, .85))
+    hand = blend(low, lip, k)
+    out = np.array([.10, .07, 0]) * math.sin(math.pi * k)
+    return pose(s, mid, p, feet, dict(hands, l=(hand[0] + out, hand[1] + out)), head=(0., -R(30) * (1 - k)))
+
+
+def drink(s, q, t, name):
+    """Lowers chest and mouth to the ground on bent arms and legs and comes up again (posture; times assumed)."""
+    h, p, feet, hands = stand4(s, q)
+    k = ease(t, .4, 1.4) - ease(t, 3.0, 3.9)
+    sip = .012 * math.sin(2 * math.pi * 1.6 * t) * k
+    low = .66 * h
+    p1 = math.asin(max(-.6, (.27 * s['head']['size'] - low) / s['trunk']))
+    return pose(s, np.array([-.06 * k, 0, h + (low - h) * k]), p + (p1 - p) * k + sip, feet, hands, elbows=.25 + .5 * k, knees=.22 + .3 * k, head=(0., -R(48) * k))
+
+
+def pluck(s, t, side, sg, top, pt):
+    """The near hand goes far up, takes hold and comes down to the mouth; the other hangs."""
+    sh = top + [0, sg * s['shoulders'] / 2, 0]
+    free = hang(s, sh, side, -R(4), R(30))
+    if sg < 0:
+        return free, 1., (0., 0.)
+    high = grip(s, sh + np.array([.26, .02, .92]) * (s['arm'] + s['fore']), (.15, 0, 1))
+    front = grip(s, top + np.array([.30, .03, .10]), (-.3, -.3, .8))
+    k, m = ease(t, .9, 1.7), ease(t, 2.0, 2.8)
+    return blend(blend(free, high, k), front, m), 1., (0., R(24) * float(track(t, (1.0, 0), (1.5, 1), (2.1, 1), (2.7, 0))))
+
+
+def reach_up(s, q, t, name):
+    """Up on two legs to reach for food overhead, the most common reason apes stand upright (Hunt 1992: described; times assumed)."""
+    return rise(s, q, t, name, pluck, down=(3.1, 3.9), pitch=78, high=.90)
+
+
+def flail(s, t, side, sg, top, pt):
+    """Both arms up and out, waved in turn."""
+    sh = top + [0, sg * s['shoulders'] / 2, 0]
+    u = math.sin(2 * math.pi * .9 * t + (0 if sg > 0 else math.pi))
+    a, l = R(20 + 45 * u), .90 * (s['arm'] + s['fore'])
+    k = sh + np.array([.62 * l * math.cos(a), sg * .50 * l, .75 * l * math.sin(a) + .15 * l])
+    return grip(s, k, (.5, sg * .3, .6)), ease(t, .8, 1.4) - ease(t, 2.6, 3.1), (0., 0.)
+
+
+def swagger(s, q, t, name):
+    """Upright display with both arms waved (chimpanzee bipedal swagger: described; times assumed)."""
+    return rise(s, q, t, name, flail, pitch=74, high=.86)
+
+
+def climb_down(s, q, t, name):
+    """The climb backwards: apes come down rump first, hands above (King 2024: described; the timing is taken from the way up)."""
+    return climb(s, q, 5.5 - t, name)  # from high enough that it is still off the ground after four seconds
+
+
+def bar(s):
+    """Height and radius of the branch an ape hangs from: the feet stay off the ground."""
+    return .45 + s['thigh'] + s['shank'] + s['trunk'] + s['arm'] + s['fore'], .035
+
+
+def dangling(s, sh, axis, k=1.):
+    """Feet below a hanging trunk with bent knees; axis points from the hips to the shoulders."""
+    leg = s['thigh'] + s['shank']
+    hips = sh - axis * s['trunk']
+    ahead = np.array([axis[2], 0, -axis[0]])
+    return {side: (hips - axis * .74 * leg + ahead * (.24 + .10 * sg * k) * leg + [0, sg * .10, 0], R(28)) for side, sg in (('l', 1), ('r', -1))}
+
+
+def on_bar(s, x, y=0.):
+    high, rad = bar(s)
+    return grip(s, (x, y, high + rad * .6), (.25, 0, 1))
+
+
+def arm_hang(s, q, t, name):
+    """Hangs from a branch by both hands and swings, lets go with the near hand and takes hold again (4.4 % of a wild chimp's day, Hunt 1991). Swings at the speed of a free pendulum."""
+    high, rad = bar(s)
+    arm = s['arm'] + s['fore'] + s['grip'] * s['hand']
+    T = 2 * math.pi * math.sqrt((arm + .55 * s['trunk']) / 9.81)
+    a = R(13) * math.cos(2 * math.pi * t / T)
+    one = ease(t, 1.1, 1.6) - ease(t, 2.6, 3.2)
+    top = np.array([math.sin(a), 0, -math.cos(a)]) * (.90 + .05 * one) * arm + [0, 0, high]
+    b = a * 1.25 + R(4) * math.sin(2 * math.pi * t / T)
+    axis = np.array([-math.sin(b), 0, math.cos(b)])
+    mid = top - axis * s['trunk']
+    hands = dict(l=on_bar(s, .13), r=on_bar(s, -.13))
+    loose = hang(s, top + [0, s['shoulders'] / 2, 0], 'l', a + R(6), R(35))
+    dip = np.array([.10, .10, 0]) * math.sin(math.pi * one)
+    hands['l'] = tuple(x + dip for x in blend(hands['l'], loose, one))
+    return pose(s, mid, R(90) + b, dangling(s, top, axis), hands, roll=0., knees=.35, elbows=.6, twist=-R(14) * one, head=(R(10) * one, -R(38)))
+
+
+def swing_along(s, q, t, name):
+    """Hand over hand along a branch, one hand always holding on; a step takes half a pendulum swing (no ape's timing is published in usable form)."""
+    high, rad = bar(s)
+    arm = s['arm'] + s['fore'] + s['grip'] * s['hand']
+    T = math.pi * math.sqrt((arm + .55 * s['trunk']) / 9.81)
+    d = 1.05 * (s['arm'] + s['fore'])
+    n = math.floor(t / T + .5)
+    u = t / T - n  # -.5 .. .5 around the moment under the holding hand
+    x = d * (u + .05 * math.sin(2 * math.pi * u))
+    turn = R(24) * math.sin(math.pi * u) * (1 if n % 2 == 0 else -1)  # left hand holds on even steps
+    top = np.array([n * d + x, 0, high - math.sqrt((.90 * arm)**2 - x * x)])
+    b = R(17) * math.sin(math.pi * u) * math.cos(math.pi * u) * 2 * .8
+    axis = np.array([-math.sin(b), 0, math.cos(b)])
+    hands = {}
+    for side, odd in (('l', 0), ('r', 1)):
+        if n % 2 == odd:
+            hands[side] = on_bar(s, n * d)
+        else:
+            w = min(max((u + .5 - .10) / .80, 0), 1)
+            g = float(A.smooth(np.array(w)))
+            k, wr = on_bar(s, (n - 1 + 2 * g) * d)
+            low = np.array([0, (.20 if side == 'l' else -.20), -.50 * arm]) * math.sin(math.pi * g)**2
+            hands[side] = k + low, wr + low
+    return pose(s, top - axis * s['trunk'], R(90) + b, dangling(s, top, axis, math.sin(math.pi * u)), hands, twist=turn, yaw=-turn * .3, knees=.35, elbows=.6, head=(-turn * .7, -R(38)))
+
+
+def tumble(s, sk, angle, x=0.):
+    """A whole pose turned head-backwards by `angle` and laid on the ground again, moved ahead by x."""
+    J, extra, B, mid, top = sk
+    M = A.rot('y', -angle)
+    J = {k: M @ (v - mid) for k, v in J.items()}
+    top, B = M @ (top - mid), M @ B
+    hs = s['head']['size']
+    low = min([-s['r']['pelvis'][1] * .95, top[2] - s['r']['chest'][1] * .9, J['head'][2] - .10 * hs, (M @ (sk[0]['neck'] - mid))[2] - s['r']['neck']] +
+              [J[f'{a}_{b}'][2] - r for a in 'lr' for b, r in (('toe', 0.), ('ankle', .04), ('knee', .05), ('elbow', .04), ('wrist', .03), ('hand', 0.))])
+    v = np.array([mid[0] + x, 0, -low])
+    look = {k: {n: (M @ m if n in ('fist', 'sole', 'toes') else m) for n, m in e.items()} for k, e in extra.items()}
+    d = sk[0]['head'] - sk[0]['neck']
+    look['head'] = M @ A.rot('z', math.atan2(d[1], d[0]) * .5)
+    return {k: p + v for k, p in J.items()}, look, B, v, top + v
+
+
+def rock_back(s, q, t, name):
+    """From sitting back onto the back, rocking there with the feet in its hands, and up again: play (described; times assumed)."""
+    mid, p, feet, rest = seated(s, q)
+    leg, _ = reach(s, q)
+    k = ease(t, .4, 1.3) - ease(t, 3.0, 3.9)
+    feet = {side: (b + np.array([-.05 * leg, sg * .04, .42 * leg]) * k, R(-10) * k) for (side, (b, _)), sg in zip(feet.items(), (1, -1))}
+    hold = {side: grip(s, feet[side][0] + [.02, sg * .05, .05], (.7, -sg * .5, -.1)) for side, sg in (('l', 1), ('r', -1))}
+    hands = {side: blend(rest[side], hold[side], k) for side in 'lr'}
+    a = (R(108) + R(13) * math.sin(2 * math.pi * .75 * (t - 1.3))) * k
+    return tumble(s, pose(s, mid, p - R(12) * k, feet, hands, knees=.6, elbows=.45 + 3 * k, head=(0., -R(20) * k)), a, -.16 * a)
+
+
+def somersault(s, q, t, name):
+    """Crouch, forward roll over the back, crouch: play (described; times assumed)."""
+    h, p, feet, ground = stand4(s, q)
+    leg, _ = reach(s, q)
+    k = ease(t, .3, 1.0) - ease(t, 2.6, 3.4)
+    a = 2 * math.pi * float(A.smooth(np.array((t - .8) / 1.9)))
+    low = np.array([0, 0, .40 * leg])
+    mid = np.array([0, 0, h]) * (1 - k) + (low + [-.10 * leg, 0, 0]) * k
+    tuck = {side: grip(s, feet[side][0] + [.16 * leg, sg * .06, .10], (.3, -sg * .3, -.9)) for side, sg in (('l', 1), ('r', -1))}
+    hands = {side: blend(ground[side], tuck[side], k) for side in 'lr'}
+    sk = pose(s, mid, p + (R(8) - p) * k, feet, hands, knees=.5, elbows=.5 + 2.5 * k, head=(0., -R(55) * k))
+    if a <= 0 or a >= 2 * math.pi:
+        J, extra, B, m, top = sk
+        v = np.array([.30 * a, 0, 0])
+        return {n: x + v for n, x in J.items()}, extra, B, m + v, top + v
+    return tumble(s, sk, -a, .30 * a)
+
+
 MOVES = dict(  # function, who, what of it is measured
     knuckle_walk=(None, ('chimp', 'bonobo', 'gorilla'), 'timing'),
     upright_walk=(upright, ('chimp', 'bonobo', 'gorilla'), 'timing'),
@@ -337,7 +574,8 @@ MOVES = dict(  # function, who, what of it is measured
     sit_down=(sit, ('chimp', 'bonobo', 'gorilla'), 'posture'),
     gallop=(gallop, ('chimp', 'bonobo', 'gorilla'), 'posture'),
     climb=(climb, ('chimp', 'bonobo', 'gorilla'), 'timing'),
-    squat_jump=(squat_jump, ('bonobo',), 'timing'))
+    squat_jump=(squat_jump, ('bonobo',), 'timing'),
+    **{f.__name__: (f, ('chimp', 'bonobo', 'gorilla'), 'posture') for f in (sit_eat, sit_scratch, sit_beg, forage, drink, reach_up, swagger, climb_down, arm_hang, swing_along, rock_back, somersault)})
 
 
 def skeleton(name, move, s, q, t):
@@ -345,16 +583,22 @@ def skeleton(name, move, s, q, t):
     return A.skeleton(s, q, t) if f is None else f(s, q, t, name)
 
 
-def pole(name, move):
-    """x, y and radius of the pole the ape climbs, or None."""
-    return (0., 0., CLIMB[name][4]) if move == 'climb' else None
+def pole(name, move, s=None):
+    """The pole the ape climbs ('z', x, y, radius) or the branch it hangs from ('x', y, z, radius), or None."""
+    if move in ('climb', 'climb_down'):
+        return 'z', 0., 0., CLIMB[name][4]
+    return ('x', 0., *bar(s)) if move in ('arm_hang', 'swing_along') else None
 
 
 def floor(sks, move):
-    """Height the camera rides at: it goes up with a climbing ape and stays on the ground otherwise."""
-    return [sk[3][2] - .55 * np.linalg.norm(sk[4] - sk[3]) - .25 if move == 'climb' else 0. for sk in sks]
+    """Height the camera rides at: it goes up and down with a climbing ape, waits below a hanging one and stays on the ground otherwise."""
+    if move in ('arm_hang', 'swing_along'):
+        return [min(sk[0][f'{side}_toe'][2] for sk in sks for side in 'lr') - .25] * len(sks)
+    return [sk[3][2] - .55 * np.linalg.norm(sk[4] - sk[3]) - .25 if move in ('climb', 'climb_down') else 0. for sk in sks]
 
 
-def centre(sk):
+def centre(sk, move=None):
     """Point the camera follows, on the ground: smooth, because it comes from hips and shoulders."""
+    if move == 'arm_hang':  # the camera does not swing with it
+        return np.zeros(3)
     return (sk[3] + sk[4]) / 2 * [1, 1, 0]
