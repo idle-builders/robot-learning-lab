@@ -1,6 +1,7 @@
 """Joints of an ape in whole videos: the trained reader (reader.py, picture model) on every frame.
 
     .venv-pose/bin/python control/wbc/worldmodel/read_video.py pack JOB_DATA_DIR READER.pt PAINTED_DIR CLIP.mp4=TRACK.npz=SPECIES [...]      laptop: videos, steady boxes, weights, one reference pose per species
+    .venv-pose/bin/python control/wbc/worldmodel/read_video.py again JOB_DATA_DIR EARLIER_JOB_DATA_DIR CLIP.mp4=SPECIES [...]      the same for new clips, boxes from a detector on every frame (seconds a clip)
     python read_video.py read --data DIR --out DIR      GPU (launch.py's job read-video)
 
 TRACK holds the ape's box per frame (ape_track.py). Out: per clip uv (frames, 19, 2) in pixels, xyz (frames, 19, 3) right, up, towards the camera from the hips, in shares of the species' reach.
@@ -44,6 +45,46 @@ def pack(out, weights, painted, jobs):
     np.savez_compressed(out / 'clips.npz', **row)
     shutil.copyfile(weights, out / 'reader-dino.pt')
     print(len(jobs), 'clips', round(sum(p.stat().st_size for p in out.iterdir()) / 1e6), 'MB')
+
+
+def boxes(clip):
+    """The ape's box on every frame, NaN where the detector misses it; the one that overlaps the last box most."""
+    from rtmlib import YOLOX
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agility'))
+    from ape_track import ANIMALISH, DET
+    global DETECTOR
+    DETECTOR = globals().get('DETECTOR') or YOLOX(DET, model_input_size=(640, 640), det_mode='multiclass', score_thr=.2)
+    cap, out, last = cv2.VideoCapture(str(clip)), [], None
+    while True:
+        ok, im = cap.read()
+        if not ok:
+            return np.array(out)
+        b, k = DETECTOR(im)
+        b = np.array([q for q, c in zip(b, k) if int(c) in ANIMALISH], float).reshape(-1, 4)
+        area = (b[:, 2] - b[:, 0]) * (b[:, 3] - b[:, 1])
+        if len(b) and last is not None:
+            both = (np.minimum(b[:, 2:], last[2:]) - np.maximum(b[:, :2], last[:2])).clip(0).prod(1)
+            area = both / (area + (last[2:] - last[:2]).prod() - both) * (both > 0)
+        if len(b) and area.max() > (0 if last is None else .3):
+            last = b[area.argmax()]
+            out.append(last)
+        else:
+            out.append(np.full(4, np.nan))
+
+
+def again(out, old, jobs):
+    import shutil
+    out.mkdir(parents=True, exist_ok=True)
+    z = np.load(old / 'clips.npz')
+    row = {k: z[k] for k in z.files if k.startswith('ref_')}
+    for j in jobs:
+        clip, species = j.split('=')
+        n, b = Path(clip).stem, boxes(clip)
+        print(n, len(b), 'frames, ape missed in', int(np.isnan(b[:, 0]).sum()), flush=True)
+        shutil.copyfile(clip, out / f'{n}.mp4')
+        row[f'box_{n}'], row[f'ape_{n}'] = steady(b), species
+    np.savez_compressed(out / 'clips.npz', **row)
+    shutil.copyfile(old / 'reader-dino.pt', out / 'reader-dino.pt')
 
 
 def read(data, out):
@@ -92,6 +133,8 @@ def read(data, out):
 if __name__ == '__main__':
     if sys.argv[1] == 'pack':
         pack(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5:])
+    elif sys.argv[1] == 'again':
+        again(Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:])
     else:
         ap = argparse.ArgumentParser()
         ap.add_argument('what')
