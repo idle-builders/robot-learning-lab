@@ -303,5 +303,5 @@ agreement after scaling 13-30 px rms). All methods use the balanced copy; only h
 
 ## 12. Which motor manages which of our animated ape movements, 10-130% speed (`ape_moves_*.py`, 2026-12-28)
 
-In its own document: [motor-selection.md](motor-selection.md). 125 motors, all 19 movements at all 13 speeds, legs and arms apart. At half speed cheap bus servos are enough for hip yaw, hip roll, ankle roll and shoulder yaw; hip pitch, knee, ankle pitch, shoulder pitch and elbow need gear motors
-such as EduLite 05 ($80) or RS00 ($125). With one motor per joint group (benders and turners, each split by load) a set for $1,807 manages all 19 movements at half speed, today's set 4.
+In its own document: [motor-selection.md](motor-selection.md). 125 motors, all 19 movements at all 13 speeds, for four joint groups: loaded benders (hip pitch, knee, shoulder pitch), light benders (ankle pitch, elbow), loaded turners (shoulder roll, shoulder yaw, hip yaw), light turners (hip roll, ankle roll).
+With RS00, EduLite 05, Makiina 38:1 and HX8-U45H-M in that order a set for $1,807 manages all 19 movements at half speed, today's set 4.

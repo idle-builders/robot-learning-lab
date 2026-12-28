@@ -1,4 +1,4 @@
-"""What the ape movements ask of the joints, and which motor does which movement at what share of true speed, lower and upper body apart.
+"""What the ape movements ask of the joints, and which motor does which movement at what share of true speed, for each of four joint groups.
 
 Inverse dynamics on the 50 cm body (ape_moves_body.py), as ape_needs.py, with these differences:
 - What carries the body is known from the animation, not guessed from closeness: planted feet and knuckles, the seat, hands that grip a
@@ -11,10 +11,10 @@ Time. 100% ("true speed") = the ape's own time shortened by sqrt(robot leg / ape
 body falls, swings and jumps as the big one does. The ape's clock time, unscaled, is 51-56% on the same scale. A share k of true speed scales
 speeds by k and accelerations by k^2. Swept from 10% to 130%.
 
-Which motor: a movement is possible at share k when, on every joint of that half of the body, roughly COVER of all frames lie inside
+Which motor: a movement is possible at share k when, on every joint of the group, roughly COVER of all frames lie inside
 the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over all frames against the rated torque.
-Lower body = hip, knee, ankle; upper body = shoulder, elbow (the leg / arm split of demand.py and allocation.py). One half is swept at a time
-with today's motors on the other.
+The groups (TASKS) go by what the joints do, not by leg and arm: benders and turners, each split by load. One group is swept at a time;
+the other three carry the motors of REST, so that every motor is judged in a body of realistic weight.
 
     .venv-control/bin/python -B control/wbc/agility/ape_moves_needs.py --model DIR/ape0-chimp --clips painted.npz --out DIR [--only MOVE]
 """
@@ -47,7 +47,9 @@ PATH_COST, HASTE_COST = np.array([4., 4., 40.]), .05  # of (path forward, sidewa
 STRIDE = 2  # 60 frames per second of ape time
 LOWER = ('hip_yaw', 'hip_pitch', 'hip_roll', 'knee', 'ankle_pitch', 'ankle_roll')
 UPPER = ('shoulder_pitch', 'shoulder_roll', 'shoulder_yaw', 'elbow')
-HALVES = dict(lower=LOWER, upper=UPPER)
+# why these: docs/research/motor-selection.md, "Which joints belong together"
+TASKS = dict(loaded_benders=('hip_pitch', 'knee', 'shoulder_pitch'), light_benders=('ankle_pitch', 'elbow'), loaded_turners=('shoulder_roll', 'shoulder_yaw', 'hip_yaw'), light_turners=('hip_roll', 'ankle_roll'))
+REST = dict(loaded_benders='RobStride RS00', light_benders='edulite-05-48v', loaded_turners='makiina-38', light_turners='fashionstar-hx8-u45h-m')
 JOINTS = [f'{S}_{g}' for S in 'RL' for g in LOWER + UPPER]
 CASE_IN_CHILD = ('elbow', 'ankle_roll')  # tracking.heavier_servos: the motor sits in the moving link
 # today's motors (robot/model/motor-map), already in the model's link masses, kg
@@ -373,17 +375,17 @@ def _basis(key):
 
 
 def _sweep(job):
-    """One movement at one speed. Either one half of the body and all motors of nearly the same weight (5 g steps) on it, or a set (joint group -> motor) on the whole body."""
-    key, half, mids = job
+    """One movement at one speed. Either one joint group and all motors of nearly the same weight (5 g steps) on it, or a set (joint -> motor) on the whole body."""
+    key, part, mids = job
     mo, mot = _S['mos'][key], _S['mot']
     sets = isinstance(mids, dict)
-    D = dyn(mids if sets else {g: mids[0] for g in HALVES[half]})
+    D = dyn(mids if sets else {g: mids[0] if t == part else REST[t] for t, gs in TASKS.items() for g in gs})
     x = solve(D, mo, key[2])
     every, known = np.ones(len(mo['known']), bool), mo['known']
     out = []
     for mid in [mids] if sets else mids:
-        alloc = mid if sets else {g: mid for g in HALVES[half]}
-        row = dict(move=key[0], ape=key[1], k=key[2], half=half, motor=None if sets else mid, kg=D.mg / G, joints={})
+        alloc = mid if sets else {g: mid for g in TASKS[part]}
+        row = dict(move=key[0], ape=key[1], k=key[2], part=part, motor=None if sets else mid, kg=D.mg / G, joints={})
         for g, m in alloc.items():
             i = [JOINTS.index(f'{S}_{g}') for S in 'RL']
             row['joints'][g] = [round(v, 3) for v in judge(x, mot[m], i, every)] + [round(judge(x, mot[m], i, known)[0], 3) if known.any() else None]
@@ -456,7 +458,7 @@ def main():
             by = {}
             for m in a.motors or dict.fromkeys([*RELEVANT, *TODAY.values()]):
                 by.setdefault(round(200 * _S['mot'][m]['mass_kg']), []).append(m)
-            jobs = [(key, h, tuple(ms)) for h in HALVES for ms in by.values() for key in order]
+            jobs = [(key, t, tuple(ms)) for t in TASKS for ms in by.values() for key in order]
         with Pool(a.jobs, _start, (xml, mos, a.smooth, a.margin)) as pool:  # a new pool: the workers need 'known'
             for i, rows in enumerate(pool.imap_unordered(_sweep, jobs, chunksize=13)):
                 rep['sweep'] += rows
