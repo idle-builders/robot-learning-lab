@@ -1,8 +1,8 @@
-"""The reader's answers to look at: videos of the held-back painted clips and a sheet of held-back real apes.
+"""The readers' answers to look at: a video of the held-back painted clips and a sheet of held-back real apes.
 
-    .venv-pose/bin/python control/wbc/worldmodel/reader_look.py DATA_DIR ANSWERS.npz RUN OUT_DIR      RUN is e.g. both_0
+    .venv-pose/bin/python control/wbc/worldmodel/reader_look.py DATA_DIR ANSWERS.npz OUT_DIR RUN [RUN ...]      RUN is e.g. dino_both_0
 
-painted.mp4: the clip with the joints read from it, and the same 3D pose from the camera and from the ape's side, solid = read, pale = true. real.jpg: marks white, answers coloured.
+painted.mp4: per run the clip with the joints read from it and the same 3D pose from the ape's side, solid = read, pale = true (every third frame, slowed down). real.jpg: one row per run, marks white, answers coloured.
 """
 import sys
 from pathlib import Path
@@ -28,42 +28,52 @@ def sticks(im, q, pale=False, white=False, w=3):
 
 
 def main():
-    data, ans, run, out = Path(sys.argv[1]), np.load(sys.argv[2]), sys.argv[3], Path(sys.argv[4])
+    data, ans, out, runs = Path(sys.argv[1]), np.load(sys.argv[2]), Path(sys.argv[3]), sys.argv[4:]
+    label = lambda run: dict(dino='picture model', cosmos='Cosmos').get(run.split('_')[0], run)
     out.mkdir(parents=True, exist_ok=True)
-    D = R.Data(data, 1, None)
+    D = R.Data(data)
     P, S, n = D.painted, 360, 0
-    with imageio.get_writer(out / 'painted.mp4', fps=24, codec='libx264', quality=7, macro_block_size=8) as w:
-        for k, c in enumerate(np.flatnonzero(P['test'])):
-            X, Y, uv = ans[f'{run}_painted_xyz'][k], P['xyz'][c], ans[f'{run}_painted_uv'][k]
+    text = lambda im, s, x: cv2.putText(im, s, (x, 18), 0, .5, (255, 255, 255), 1, cv2.LINE_AA)
+    with imageio.get_writer(out / 'painted.mp4', fps=6, codec='libx264', quality=7, macro_block_size=8) as w:
+        k = -1
+        for c, F in D.clip():
+            if not P['test'][c]:
+                continue
+            k += 1
+            Y = P['xyz'][c]
             z = .45 * S / np.abs(Y).max()
             mid = (Y.reshape(-1, 3).max(0) + Y.reshape(-1, 3).min(0)) / 2
-            for t in range(int(P['first'][c]), 97):
-                im = cv2.resize(D.picture(D.p, c * 97 + t), (S, S), interpolation=cv2.INTER_AREA).copy()
-                tiles = [im.copy(), sticks(im, uv[t] * S)]
-                for ax, sg in ((0, 1), (2, -1)):
-                    g = np.full((S, S, 3), 245, np.uint8)
-                    f = lambda A: np.stack([S / 2 + sg * (A[:, ax] - mid[ax]) * z, S / 2 - (A[:, 1] - mid[1]) * z], -1)
-                    tiles.append(sticks(sticks(g, f(Y[t]), pale=True, w=6), f(X[t])))
+            f = lambda A: np.stack([S / 2 - (A[:, 2] - mid[2]) * z, S / 2 - (A[:, 1] - mid[1]) * z], -1)
+            for j, t in enumerate(ans['when']):
+                im = cv2.resize(F[t], (S, S), interpolation=cv2.INTER_AREA).copy()
+                tiles = [im.copy()]
+                for run in runs:
+                    tiles.append(sticks(im.copy(), ans[f'{run}_painted_uv'][k, j] * S))
+                    tiles.append(sticks(sticks(np.full((S, S, 3), 245, np.uint8), f(Y[t]), pale=True, w=6), f(ans[f'{run}_painted_xyz'][k, j])))
                 v = np.concatenate(tiles, 1)
                 v[:26] = 30
-                name = f'{P["species"][c]}: {P["move"][c].replace("_", " ")}' + (' (movement never trained)' if P['move'][c] in R.NEW_MOVES else ' (new clip)')
-                for x, s in ((8, name), (S + 8, 'joints read'), (2 * S + 8, '3D from the camera'), (3 * S + 8, '3D from the side')):
-                    cv2.putText(v, s, (x, 18), 0, .5, (255, 255, 255), 1, cv2.LINE_AA)
+                text(v, f'{P["species"][c]}: {P["move"][c].replace("_", " ")}' + (' (move never trained)' if P['move'][c] in R.NEW_MOVES else ' (new clip)'), 8)
+                for q, run in enumerate(runs):
+                    text(v, label(run), (1 + 2 * q) * S + 8)
+                    text(v, '3D from the side, pale = true', (2 + 2 * q) * S + 8)
                 w.append_data(v)
                 n += 1
-    it, rnd, rows = np.flatnonzero(D.real['test']), np.random.default_rng(3), []
-    cuts = [(z, i) for z in D.real['jpg'] for i in range(len(z['clip']))]
-    e = np.nanmedian(np.linalg.norm(ans[f'{run}_real_uv'] - D.real['px'][it], axis=-1) / D.real['size'][it][:, None], 1)
-    order = np.argsort(e)
-    for share, text in ((.1, 'good'), (.5, 'typical'), (.9, 'bad')):  # apes around these places in the ranking, not hand-picked
-        near = order[int(share * len(order)) - 40:int(share * len(order)) + 40]
+    it, rnd = np.flatnonzero(D.real['test']), np.random.default_rng(3)
+    e = np.stack([np.nanmedian(np.linalg.norm(ans[f'{run}_real_uv'] - D.real['px'][it], axis=-1) / D.real['size'][it][:, None], 1) for run in runs])
+    order, pick = np.argsort(e.mean(0)), []
+    for share in (.1, .5, .9):  # apes around these places in the ranking of the average error, not hand-picked
+        pick += list(rnd.choice(order[int(share * len(order)) - 40:int(share * len(order)) + 40], 3, replace=False))
+    want = np.zeros(len(D.real['test']), bool)
+    want[it[pick]] = True
+    pics = {i: cv2.resize(F[8], (300, 300)) for i, F in D.videos(want)}
+    rows = []
+    for q, run in enumerate(runs):
         r = []
-        for k in rnd.choice(near, 6, replace=False):
-            z, i = cuts[it[k]]
-            im = cv2.resize(D.picture(z, i * 5 + 2), (300, 300)).copy()
-            sticks(im, D.real['px'][it[k]] * 300, white=True, w=4)
+        for k in pick:
+            im = sticks(pics[it[k]].copy(), D.real['px'][it[k]] * 300, white=True, w=4)
             sticks(im, ans[f'{run}_real_uv'][k] * 300, w=2)
-            r.append(cv2.putText(im, f'{text}: {e[k] * 100:.0f} %', (6, 18), 0, .5, (255, 255, 0), 1, cv2.LINE_AA))
+            im[:26] = 30
+            r.append(text(im, f'{label(run)}: {e[q, k] * 100:.0f} %', 6))
         rows.append(np.concatenate(r, 1))
     cv2.imwrite(str(out / 'real.jpg'), np.concatenate(rows)[..., ::-1])
     print(n, 'frames')

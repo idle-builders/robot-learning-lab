@@ -51,13 +51,13 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
-    # MoCapAnything V2's decoder on DINOv2, as published and trained further (reader.py): any card
-    'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='T4', hard_deadline_s=7800, stall_s=2400, commands=[dict(name='reader', timeout_s=6600, argv=[
-        'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '6000'])], provider_policy=dict(executionTimeout=8_100_000, ttl=14_400_000),
-        question='How well does an existing any-skeleton estimator read ape joints, before and after training on our painted clips and hand-marked real ones?',
-        decision='The bar a reader on Cosmos has to beat, and whether painted clips help (owner, 2026-12-27: start small, look at the output, then upgrade).',
-        cheaper_check='None: its authors report no apes and no numbers on real videos.',
-        value='A working 3D reader for apes without a large model, or the evidence that one is needed.'),
+    # MoCapAnything V2's decoder on DINOv2 and on frozen Cosmos 3 Edge, same samples (reader.py); the video encoder wants more than a T4
+    'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='L4', hard_deadline_s=8700, stall_s=2400, commands=[dict(name='reader', timeout_s=8100, argv=[
+        'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '7500', '--see-until', '3000'])], provider_policy=dict(executionTimeout=9_000_000, ttl=14_400_000),
+        question='Does a frozen Cosmos 3 (4B) let the same decoder read ape joints better than a plain picture model does?',
+        decision='Whether Super is worth trying for reading joints (owner, 2026-12-27: small Cosmos first).',
+        cheaper_check='None: nobody has published joints of animals read from Cosmos.',
+        value='Saves the 128 GB model if a picture model reads as well; shows what Super has to add if not.'),
     # the plain ape's depth map keeps pose, size and place (first_picture.py); 19 GB, so an L4 or larger; a T4 swaps layers but has never finished a picture
     'first-pictures': dict(_BASELINE, stage_script='control/wbc/worldmodel/first_picture.py', gpu='L4', hard_deadline_s=6000, stall_s=1500, commands=[dict(name='pictures', timeout_s=4500, argv=[
         'control/wbc/worldmodel/first_picture.py', 'paint', '--data', 'data', '--out', 'evidence/pictures'])], provider_policy=dict(executionTimeout=6_300_000, ttl=10_800_000),

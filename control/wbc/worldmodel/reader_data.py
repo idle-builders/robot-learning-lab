@@ -6,7 +6,7 @@
 
 Real: T frames at about 24 a second with the marked frame in the middle; px in shares of the cut, NaN where nobody marked; size = the ape's larger side in the same shares.
 Painted: xyz = right, up, towards the camera, metres, from the hips' middle; the camera is recovered from the stored 3D and picture points (exact to 1e-12 px).
-Pictures are JPEG bytes in one long array with offsets, so nothing has to be unpickled.
+Pictures go one after another into a video beside the .npz (sample i has frames i * T to i * T + T - 1), so nothing has to be unpickled.
 """
 import csv
 import json
@@ -25,20 +25,21 @@ DW = ['left_shoulder', 'right_shoulder', 'lower_neck', 'left_elbow', 'right_elbo
 
 
 class Out:
-    def __init__(self):
-        self.jpg, self.n, self.rows = [], [0], defaultdict(list)
+    def __init__(self, video):
+        import imageio.v2 as imageio
+        self.w, self.n, self.rows = imageio.get_writer(video, fps=24, codec='libx264', quality=None, macro_block_size=8, output_params=['-crf', '17', '-preset', 'fast', '-g', '17']), 0, defaultdict(list)
 
-    def add(self, frames, **row):
+    def add(self, frames, **row):  # frames as cv2 gives them, blue first
         for f in frames:
-            b = cv2.imencode('.jpg', f, [cv2.IMWRITE_JPEG_QUALITY, 90])[1].ravel()
-            self.jpg.append(b)
-            self.n.append(self.n[-1] + len(b))
+            self.w.append_data(f[..., ::-1])
+            self.n += 1
         for k, v in row.items():
             self.rows[k].append(v)
 
     def save(self, path, **more):
-        np.savez(path, jpg=np.concatenate(self.jpg), offset=np.array(self.n), **{k: np.array(v) for k, v in self.rows.items()}, **more)
-        print(path, len(next(iter(self.rows.values()))), 'samples', len(self.n) - 1, 'pictures', round(self.n[-1] / 1e6), 'MB', flush=True)
+        self.w.close()
+        np.savez(path, **{k: np.array(v) for k, v in self.rows.items()}, **more)
+        print(path, len(next(iter(self.rows.values()))), 'samples', self.n, 'pictures', flush=True)
 
 
 def cut(im, o, s, side):
@@ -65,7 +66,7 @@ def around(cap, t, T, step, last):
 
 
 def deepwild(T, side):
-    D, out = Path('deepwild'), Out()
+    D, out = Path('deepwild'), Out('out/windows.mp4')
     vid = {re.sub(r'\W', '', p.stem).lower(): p for p in D.iterdir() if p.suffix.lower() == '.mp4'}
     for f in sorted(D.glob('*__CollectedData*.csv')):
         c = f.name.split('__')[0]
@@ -103,7 +104,7 @@ def deepwild(T, side):
 
 
 def chimpact(T, side):
-    z, out = zipfile.ZipFile('dl/sample.zip'), Out()
+    z, out = zipfile.ZipFile('dl/sample.zip'), Out('out/windows.mp4')
     for n in z.namelist():
         if not n.endswith('.json'):
             continue
@@ -156,7 +157,7 @@ def seen_from_camera(X, p):
 
 def painted(path, repaint, side):
     import imageio.v3 as iio
-    out = Out()
+    out = Out(path.with_suffix('.mp4'))
     for d in ('set', 'set2', 'set3', 'set4', 'set5'):
         for r in json.loads((repaint / d / 'check.json').read_text()):
             if not r['keep']:
@@ -184,8 +185,8 @@ def painted(path, repaint, side):
 if __name__ == '__main__':
     what, where, *more = sys.argv[1:]
     if what == 'painted':
-        painted(Path(where), Path(more[0]), int(more[1]) if len(more) > 1 else 448)
+        painted(Path(where), Path(more[0]), int(more[1]) if len(more) > 1 else 512)
     else:
         os.chdir(where)
-        T, side = (int(more[0]), int(more[1])) if more else (9, 336)
+        T, side = (int(more[0]), int(more[1])) if more else (17, 512)
         dict(deepwild=deepwild, chimpact=chimpact)[what](T, side)

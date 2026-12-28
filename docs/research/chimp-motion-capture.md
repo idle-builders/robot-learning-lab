@@ -662,3 +662,24 @@ aside, angles come from the places. 2,500 steps, **one random start each**, not 
 - Bones change length by 4.8 % within a clip; the skeleton of fixed lengths is not fitted yet.
 - The 3D score is the best case (same painter, same ape model); on real apes the 3D is unmeasured and only looks plausible.
 
+
+### Small Cosmos against the picture model, same samples (2026-12-28, rented RTX 6000 Ada, $2.02; before it 2 h of a Colab L4 that ran out of time)
+
+Cosmos 3 Edge (4B), frozen, instead of DINOv2 in front of the same decoder: 17 frames, little noise (.1), empty text, layers 5, 10, 16, 21 and 26 of 28, each shrunk to 256 numbers, the first layer set to imitate DINOv2.
+2,000 steps, three random starts each, equally many real apes with and without painted clips. Means of three starts:
+
+| | real forest: median off, % of ape's size | within 10 % | sides swapped | zoo: median | painted, 3D off, % of trunk: new movements / new clips |
+|---|---|---|---|---|---|
+| DINOv2, real and painted | **6.7** | 66 % | 15 % | 8.3 | **12.7 / 9.4** |
+| Cosmos, real and painted | 21.0 | 21 % | 40 % | 17.1 | 23.0 / 17.6 |
+| DINOv2, real only | **6.1** | 69 % | 14 % | 8.1 | 29 / 43 |
+| Cosmos, real only | 20.2 | 22 % | 39 % | 18.5 | 64 / 59 |
+
+- **Frozen small Cosmos reads joints far worse:** three times the error in the forest (resampling whole clips: 2.8-3.5 times), worse in 28 of 29 forest clips and in all 14 painted ones, in every random start.
+- Not a mix-up of the data: on held-back painted clips Cosmos finds the joints in the picture 6.7 % off (DINOv2 3.4 %), and its forest answers fit their own ape better than another one (21 against 35 %). It learns the
+  training pictures and does not carry over to real apes in a new place; forgiving swapped sides still leaves 18 %.
+- Tried only one way of reading it: one noise level, one shrinking (keeps 55-77 % of the spread per layer), one round of varied samples. The published readers of Cosmos adapt it first. So this does not show that Super, or
+  an adapted Cosmos, would fail; it does show that nothing comes for free.
+- Painted clips, now with equal numbers of real apes: 2D in the forest 10 % worse (6.7 against 6.1), 3D less than half the error. They are needed for depth only.
+
+Look: `reader_look.py DATA answers.npz OUT dino_both_0 cosmos_both_0`.
