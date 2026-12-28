@@ -2,7 +2,7 @@
 <title>Ape Movement Check</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Archivo+Narrow:wght@600;700&display=swap">
 <style>
-/* Layout: the player opens the page with the decision beside it (right under it on a phone), then what the numbers show, then the list of all animations. Look taken from data_clips.html */
+/* Layout: the player opens the page, beside it the picture the movement starts from and the decision (right under it on a phone), then the list. Only movements that passed export.py arrive here. Look taken from data_clips.html */
 :root{--bg:#f3f5f2;--card:#fff;--fg:#17201b;--dim:#5a675f;--line:#d3dad4;--accent:#1f6b52;--on-accent:#fff;--yes:#1d7a45;--no:#b23a2e;--warn:#8a5a00;--mark:#e3a008;--soft:#e6ece7;--stage:#27312c;--on-stage:#e6eee9;
 --body:Archivo,system-ui,sans-serif;--head:"Archivo Narrow",Archivo,system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111714;--card:#1a221e;--fg:#e8eeea;--dim:#9daba3;--line:#2f3a34;--accent:#6cc5a3;--on-accent:#0d1512;--yes:#5cc98a;--no:#f08a7d;--warn:#ffc94d;--mark:#ffc233;--soft:#222c27;color-scheme:dark}}
@@ -24,98 +24,84 @@ button:disabled,textarea:disabled{opacity:.55;cursor:default}
 label{font-weight:600;font-size:.95rem}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .set{display:flex;flex-wrap:wrap}.set button{border-radius:0;margin-left:-1px;flex:1 1 auto}.set button:first-child{border-radius:6px 0 0 6px;margin-left:0}.set button:last-child{border-radius:0 6px 6px 0}
-.desk{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-areas:"stage judge" "views judge" "more judge" "found found";gap:12px 20px;align-items:start;grid-template-rows:auto auto 1fr auto}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:"stage side" "views side" "more side";gap:12px 20px;align-items:start;grid-template-rows:auto auto 1fr}
 .desk>*{min-width:0}
-.play{grid-area:stage;display:grid;gap:8px}.views{grid-area:views}.more{grid-area:more;gap:8px 20px}.judge{grid-area:judge;display:grid;gap:12px}.found{grid-area:found;display:grid;gap:14px;margin-top:14px}
+.play{grid-area:stage;display:grid;gap:8px}.views{grid-area:views}.more{grid-area:more;gap:8px 20px}.side{grid-area:side;display:grid;gap:12px}.side>*{min-width:0}
 .stage{position:relative;background:var(--stage);color:var(--on-stage);border-radius:6px;overflow:hidden;aspect-ratio:3/2;max-height:72vh;width:100%}
-.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.stage.four canvas{touch-action:pan-y;cursor:pointer}
+.stage canvas,.stage img,.stage svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage canvas{touch-action:none}.stage img{object-fit:contain}.stage svg{pointer-events:none}.stage circle{fill:none;stroke:#fff;stroke-width:1.6;vector-effect:non-scaling-stroke}
+.stage.four canvas{touch-action:pan-y;cursor:pointer}.stage.start canvas{touch-action:auto}
 .stage>p{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;max-width:none;pointer-events:none}
 .tag{position:absolute;left:0;top:0;pointer-events:none;font-size:.8rem;line-height:1.2;padding:3px 7px;border-radius:4px;white-space:nowrap;background:#10161380;color:var(--on-stage)}
-.tag.bad{background:#ffc233;color:#1c1500;font-weight:600}
 .tag.name{background:none;font-weight:600;opacity:.85}
-.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;font-size:.8rem;color:var(--dim)}
-.time input{width:100%;margin:0;min-height:32px;accent-color:var(--accent)}
-.time canvas{width:100%;height:10px;display:block;border-radius:2px}
+.time{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;font-size:.9rem}
+.time label{font-size:.9rem;font-weight:500}.time input{width:100%;margin:0;min-height:36px;accent-color:var(--accent)}
 .drive{display:flex;gap:8px;align-items:center}.drive #run{min-width:84px;font-weight:600}.drive .set{flex-wrap:nowrap}
 #at{font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--dim);margin-left:auto;white-space:nowrap}
+.from{padding:0;overflow:hidden;display:block;width:100%;background:var(--stage);text-align:left}.from img{display:block;width:100%;max-height:230px;object-fit:contain}
+.credit{font-size:.86rem;margin-top:5px}.credit a{color:var(--accent)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .yes,.two .no{min-height:54px;font-weight:600}
 textarea{width:100%;min-height:76px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);resize:vertical;display:block;margin-top:4px}
 .saved{min-height:1.4em;font-size:.9rem;color:var(--dim)}
-.before{background:var(--soft);padding:10px 12px;border-radius:6px;font-size:.95rem}
-#physics{display:grid;gap:8px}#told{display:grid;gap:6px;max-height:300px;overflow:auto}#told button{text-align:left;font-size:.93rem;line-height:1.35}#told button b{display:block;font-size:.82rem;color:var(--dim)}#told p{font-size:.93rem;padding:6px 0}#told [aria-current="true"]{border-color:var(--mark);box-shadow:inset 0 0 0 1px var(--mark)}
-.finds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px 32px;align-items:start}.finds>div{display:grid;gap:6px;min-width:0}
-.pill{font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--soft);color:var(--dim);margin-left:8px;font-family:var(--body);white-space:nowrap}
-.pill.bad{background:var(--mark);color:#1c1500}.pill.ok{color:var(--yes)}
-table{border-collapse:collapse;width:100%;font-size:.93rem}th,td{text-align:left;vertical-align:top;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}th{font-weight:600}thead th{color:var(--dim);font-size:.82rem}td.bad{color:var(--warn);font-weight:600}
-td{font-variant-numeric:tabular-nums}
+.passed{display:grid;gap:6px;font-size:.93rem}
 .key{display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-right:5px;vertical-align:-.03em}
-.link{min-height:36px;padding:4px 10px;justify-self:start;font-size:.9rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
 .clip{text-align:left;padding:9px 11px;display:grid;align-content:start;font-size:.88rem;line-height:1.35}.clip b{font-size:.96rem}
 .clip[aria-current="true"]{outline:3px solid var(--accent)}
 .state.yes{color:var(--yes);font-weight:600}.state.no{color:var(--no);font-weight:600}
 section{display:grid;gap:12px}section>*{min-width:0}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;max-width:760px}.filters select{width:100%;margin-top:3px}
-details{max-width:72ch}summary{cursor:pointer;min-height:36px;font-weight:600}details p+p{margin-top:8px}
-@media (max-width:900px){.desk{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "judge" "views" "more" "found";grid-template-rows:none}
- .judge{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px}.judge .who,.judge .before,.judge #physics{grid-column:1/-1}.judge .who{order:-1}}
-@media (max-width:560px){.stage{aspect-ratio:10/8.6}.judge{grid-template-columns:minmax(0,1fr)}.views .set{width:100%}.views button{flex:1 1 30%;padding:8px 4px}.drive{flex-wrap:wrap}.drive #run{min-width:70px}.drive button{padding:8px 10px}#at{width:100%;margin:0}h1{font-size:1.25rem}}
+.filters{display:flex;flex-wrap:wrap;gap:10px}.filters label{flex:0 1 200px}.filters select{width:100%;margin-top:3px}
+#none{font-size:1.15rem;padding-block:24vh;text-align:center;max-width:none}
+@media (max-width:900px){.desk{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "side" "views" "more";grid-template-rows:none}
+ .side{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 16px;align-items:start;grid-template-areas:"pic who" "pic judge" "text text" "passed passed"}.pic{grid-area:pic}.who{grid-area:who}.judge{grid-area:judge}.say{grid-area:text}.passed{grid-area:passed}}
+@media (max-width:560px){.stage{aspect-ratio:10/8.6}.side{grid-template-columns:minmax(0,1fr);grid-template-areas:"who" "judge" "text" "pic" "passed"}.views .set{width:100%}.views button{flex:1 1 30%;padding:8px 4px}.drive{flex-wrap:wrap}.drive #run{min-width:70px}.drive button{padding:8px 10px}#at{width:100%;margin:0}h1{font-size:1.25rem}}
 </style>
-<main>
+<p id="none" hidden></p>
+<main id="all" hidden>
 <section class="desk" aria-label="Player">
   <div class="play">
-    <div class="stage" id="stage"><canvas id="c" tabindex="0" aria-label="The moving ape. Drag to turn it, pinch or scroll to zoom."></canvas><div id="tags" aria-hidden="true"></div><p id="wait">Loading</p></div>
-    <div class="time">
-      <label for="slide" style="font-size:.8rem;font-weight:500">Time</label><input type="range" id="slide" min="0" max="1" value="0" step="1">
-      <span>Balance</span><canvas id="s0"></canvas><span>Contact</span><canvas id="s1"></canvas>
+    <div class="stage" id="stage"><img id="under" alt="" hidden><canvas id="c" tabindex="0" aria-label="The moving ape. Drag to turn it, pinch or scroll to zoom."></canvas><svg id="rings" hidden aria-hidden="true"></svg><div id="tags" aria-hidden="true"></div><p id="wait">Loading</p></div>
+    <div id="moving" style="display:grid;gap:8px">
+      <div class="time"><label for="slide">Time</label><input type="range" id="slide" min="0" max="1" value="0" step="1"></div>
+      <div class="drive">
+        <button id="run">Pause</button>
+        <span class="set" role="group" aria-label="One picture at a time"><button id="back" aria-label="One picture back">&#8722; 1</button><button id="fwd" aria-label="One picture forward">+ 1</button></span>
+        <span class="set" id="speed" role="group" aria-label="Speed"></span>
+        <span id="at"></span>
+      </div>
     </div>
-    <div class="drive">
-      <button id="run">Pause</button>
-      <span class="set" role="group" aria-label="One picture at a time"><button id="back" aria-label="One picture back">&#8722; 1</button><button id="fwd" aria-label="One picture forward">+ 1</button></span>
-      <span class="set" id="speed" role="group" aria-label="Speed"></span>
-      <span id="at"></span>
-    </div>
+    <div id="laid" hidden><div class="time"><label for="strong">Ape strength</label><input type="range" id="strong" min="0" max="100" value="70"></div>
+      <p class="dim" style="font-size:.9rem">The first moment of the movement, laid over the picture it starts from.<span id="ringed"> White rings are the joints marked on the picture.</span></p></div>
   </div>
-  <div class="judge">
-    <div class="who"><h1 id="name">Ape movement check</h1><p id="facts" class="dim"></p></div>
-    <div style="display:grid;gap:8px;align-content:start"><div class="two" role="group" aria-label="Your decision on this movement"><button class="yes" id="yes" disabled>Approve</button><button class="no" id="no" disabled>Reject</button></div>
-      <div class="two"><button id="prev">Previous</button><button id="next">Next</button></div></div>
-    <div><label for="text">Your comment on the movement</label><textarea id="text" disabled></textarea><div class="saved" id="saved" aria-live="polite"></div></div>
-    <p class="before" id="before"></p>
-    <div id="physics" hidden><h3>Physics check</h3><div id="told"></div></div>
+  <div class="side">
+    <div class="pic"><button class="from" id="from" aria-label="Lay the ape over the start picture"><img id="thumb" alt="Start picture"></button><p class="credit dim" id="credit"></p></div>
+    <div class="who"><h1 id="name"></h1><p id="facts" class="dim"></p></div>
+    <div class="judge" style="display:grid;gap:8px;align-content:start"><div class="two" role="group" aria-label="Your decision on this movement"><button class="yes" id="yes" disabled>Approve</button><button class="no" id="no" disabled>Reject</button></div>
+      <div class="two" id="turns"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+    <div class="say"><label for="text">Your comment</label><textarea id="text" disabled></textarea><div class="saved" id="saved" aria-live="polite"></div></div>
+    <div class="passed" id="passed"></div>
   </div>
   <div class="views"><div class="set" id="views" role="group" aria-label="View"></div></div>
-  <div class="row more"><span class="set" id="look" role="group" aria-label="Body"></span><span class="set" id="cam" role="group" aria-label="Camera"></span>
-    <p class="dim" style="font-size:.9rem"><span class="key" style="background:#4aa3ff"></span>its left <span class="key" style="background:#ff6a5e;margin-left:10px"></span>its right <span class="key" style="background:#ffc233;margin-left:10px"></span>problem</p></div>
-  <div class="found"><h2>What the numbers show</h2><div class="finds" id="finds"></div>
-    <details><summary>How this is worked out</summary>
-      <p>These are the exact animations the painted videos were made from, picture by picture. Each was calculated again and compared with the joints stored with its video. <span id="same"></span></p>
-      <p><b>Balance point.</b> The middle of the body's weight. Each body part has its measured share of a chimpanzee's weight, also for the bonobo and the gorilla. It is dropped straight down to the ground. The area on the ground lies around the hands, feet and rump that touch it. An ape that stands still outside this area falls over. It counts as a problem when it lasts longer than 0.3 seconds, because a body that starts to tip is falling by then. While walking, running or in the air it is normal and not marked.</p>
-      <p><b>Contact.</b> The movement's own timing says when a hand or foot should be planted or holding. Only then is the gap measured, from the drawn surface of the hand or foot to the ground, pole, branch or its own body. A gap or a cut of more than 1.5 centimetres is marked, which is the thickness of the fur in this body.</p>
-      <p><b>The drawn body.</b> It has no fingers. The hand is a closed fist, so it can touch a pole but never close around it. The pole and the branch have no ends in the animation. Here they are cut off so that you can see past them.</p>
-    </details></div>
+  <div class="row more" id="more"><span class="set" id="look" role="group" aria-label="Body"></span><span class="set" id="cam" role="group" aria-label="Camera"></span>
+    <p class="dim" style="font-size:.9rem"><span class="key" style="background:#4aa3ff"></span>its left <span class="key" style="background:#ff6a5e;margin-left:10px"></span>its right</p></div>
 </section>
-<section aria-labelledby="hl"><h2 id="hl">All animations</h2>
-  <div class="filters"><label>Movement<select id="fm"></select></label><label>Ape<select id="fa"></select></label><label>Decision<select id="fs"></select></label></div>
+<section id="list" aria-labelledby="hl"><h2 id="hl">All movements</h2>
+  <div class="filters" id="filters"><label>Ape<select id="fa"></select></label><label>Decision<select id="fs"></select></label></div>
   <p id="total" class="dim"></p><div class="grid" id="grid"></div></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
 <script>
-const $=i=>document.getElementById(i),MOVE={knuckle_walk:'Knuckle walk',gallop:'Gallop',climb:'Climb up',climb_down:'Climb down',sit_down:'Sit down',squat_jump:'Jump from a squat',reach_up:'Reach up',arm_hang:'Hang by the arms',look_around:'Look around',chest_beat:'Chest beat',swagger:'Swagger',carry_walk:'Walk carrying something',forage:'Forage',drink:'Drink',swing_along:'Swing along',upright_walk:'Walk upright',sit_beg:'Sit and beg',sit_eat:'Sit and eat',sit_scratch:'Sit and scratch'};
-const LIMB=['Left hand','Right hand','Left foot','Right foot'],PART={head:'head',trunk:'trunk',arm:'upper arm',fore:'forearm',thigh:'thigh',shank:'shin',foot:'heel'},TOL=.015,FPS=24,UNIT=4e-4,LONG=.3;
-const cap=s=>s[0].toUpperCase()+s.slice(1),cm=v=>{const c=Math.abs(v)*100;return c<9.95?c.toFixed(1):Math.round(c)+''},sec=n=>(n/FPS).toFixed(1);
+const $=i=>document.getElementById(i),UNIT=4e-4,cap=s=>s[0].toUpperCase()+s.slice(1);
 let L=[],cur=null,D=null,i=0,run=true,speed=1,view='turn',look='solid',follow=true,db=null,ready=false,R={},turn=0,dirty=true;
 const press=(b,on)=>b.setAttribute('aria-pressed',on),verdict=id=>R[id]?.verdict||null;
-const title=c=>MOVE[c.move]+(L.filter(x=>x.move===c.move).length>1?' '+c.number:'');
 function set(box,items,now,pick){$(box).replaceChildren(...items.map(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.id=box+'-'+k;press(b,k===now);b.onclick=()=>{pick(k);[...$(box).children].forEach(x=>press(x,x===b));dirty=true};return b}))}
 const el=(t,text,cls)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 
 /* ---- the stage ---- */
-const has3=!!window.THREE;let gl,scene,over,persp,ortho,turnC,flatC,body,ghost,pre,shade,bones,marks,area,pole,ground;
+const has3=!!window.THREE;let gl,scene,over,persp,ortho,shot,turnC,flatC,body,ghost,pre,shade,bones,marks,area,pole,ground,net;
 const COL=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255],mix=(a,b,k)=>a.map((v,j)=>v*(1-k)+b[j]*k);
-const CLAY=COL(0xc9bfae),LEFT=COL(0x4aa3ff),RIGHT=COL(0xff6a5e),MID=COL(0xf4f7f5),WARN=COL(0xffc233),GOOD=COL(0x86e3bb),PLAIN=COL(0xdfe8e2);
+const CLAY=COL(0xc9bfae),LEFT=COL(0x4aa3ff),RIGHT=COL(0xff6a5e),MID=COL(0xf4f7f5),PLAIN=COL(0xdfe8e2);
 const tint=p=>p==='trunk'?CLAY:p==='head'?mix(CLAY,[1,1,1],.1):p==='face'?mix(CLAY,[.35,.25,.2],.35):mix(CLAY,p[0]==='l'?LEFT:RIGHT,/hand|foot/.test(p)?.6:.18);
 const VERT=`attribute float end;attribute vec3 a,b,lat,col;attribute vec4 r;uniform float flatten;varying vec3 n,c;
 void main(){vec3 d=b-a;float L=length(d);vec3 ax=L>1e-5?d/L:vec3(1.,0.,0.);vec3 l=lat-ax*dot(lat,ax);if(dot(l,l)<1e-6){l=abs(ax.z)<.9?cross(ax,vec3(0.,0.,1.)):cross(ax,vec3(1.,0.,0.));}l=normalize(l);vec3 e=cross(ax,l);
@@ -136,28 +122,29 @@ const put=(g,k,a,b,ra,rb,col,lat=[0,0,1],wa=1,wb=1)=>{const A=g.attributes;A.a.a
 const sent=(g,n)=>{g.instanceCount=n;for(const k of ['a','b','lat','col','r'])g.attributes[k].needsUpdate=true};
 const mesh=(g,m,o=0)=>{const x=new THREE.Mesh(g,m);x.frustumCulled=false;x.renderOrder=o;return x};
 function build(){
-  gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.autoClear=false;gl.setClearColor(0x27312c);
+  gl=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});gl.setPixelRatio(Math.min(devicePixelRatio||1,2));gl.autoClear=false;
   scene=new THREE.Scene();over=new THREE.Scene();
   persp=new THREE.PerspectiveCamera(30,1.5,.05,200);ortho=new THREE.OrthographicCamera(-1,1,1,-1,.1,200);persp.up.set(0,0,1);
+  shot=new THREE.PerspectiveCamera();shot.matrixAutoUpdate=false;
   ground=new THREE.Mesh(new THREE.BoxGeometry(60,60,20),new THREE.MeshBasicMaterial({color:0x3a4740,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4}));ground.position.z=-10;scene.add(ground);
-  const net=new THREE.GridHelper(60,120,0x55645b,0x4a5850);net.rotation.x=Math.PI/2;net.position.z=.0005;scene.add(net);
+  net=new THREE.GridHelper(60,120,0x55645b,0x4a5850);net.rotation.x=Math.PI/2;net.position.z=.0005;scene.add(net);
   const g=cones(48);body=mesh(g,mat());pre=mesh(g,mat({colorWrite:false}),1);ghost=mesh(g,mat({transparent:true,depthWrite:false},{alpha:{value:.5}}),2);
   shade=mesh(g,mat({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2},{flatten:{value:1}}));scene.add(body,pre,ghost,shade);
   const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(400*9),3).setUsage(THREE.DynamicDrawUsage));
   area=mesh(ag,new THREE.MeshBasicMaterial({transparent:true,opacity:.38,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),1);scene.add(area);
-  bones=mesh(cones(48,12,3),mat());marks=mesh(cones(460,10,2),mat());over.add(bones,marks);
-  pole=mesh(cones(1,32,2),mat({transparent:true}));scene.add(pole);
+  bones=mesh(cones(48,12,3),mat());marks=mesh(cones(200,10,2),mat());over.add(bones,marks);
+  pole=mesh(cones(400,32,6),mat({transparent:true}));scene.add(pole);
   turnC=new THREE.OrbitControls(persp,$('c'));turnC.enableDamping=false;turnC.minDistance=.6;turnC.maxDistance=30;turnC.zoomSpeed=.8;
   flatC=new THREE.OrbitControls(ortho,$('c'));flatC.enableRotate=false;flatC.screenSpacePanning=true;flatC.mouseButtons={LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};flatC.touches={ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_PAN};
   for(const k of [turnC,flatC])k.addEventListener('change',()=>dirty=true);
   $('c').addEventListener('webglcontextrestored',()=>dirty=true);
-  new ResizeObserver(()=>{const b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return;gl.setSize(b.width,b.height,false);aim();strips();dirty=true}).observe($('stage'));
+  new ResizeObserver(()=>{const b=$('stage').getBoundingClientRect();if(!b.width||!b.height)return;gl.setSize(b.width,b.height,false);aim();dirty=true}).observe($('stage'));
   $('c').addEventListener('click',e=>{if(view!=='four')return;const b=$('stage').getBoundingClientRect(),k=(e.clientX-b.left>b.width/2?1:0)+(e.clientY-b.top>b.height/2?2:0);$('views-'+FOUR[k]).click()});
 }
 // the ape faces +x with its left side at +y: where the eye is and which way is up in the picture
 const FLAT={left:[[0,1,0],[0,0,1],'Left side'],front:[[1,0,0],[0,0,1],'Front'],back:[[-1,0,0],[0,0,1],'Behind'],above:[[0,0,1],[1,0,0],'Above']},FOUR=['left','front','back','above'];
 const sub=(a,b)=>a.map((v,k)=>v-b[k]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a);return a.map(v=>v/n)};
-const rides=()=>D.pole&&D.pole[0]==='z',mid=()=>D.follow[D.n>>1],spot=k=>{const f=follow?D.follow[k]:mid();return[f[0],0,f[1]]};
+const rides=()=>D.follow[D.n-1][2]!==0,spot=k=>D.follow[follow?k:D.n>>1];
 function extent(eye,up){ // how much of the picture the ape needs from this side, measured from the point the camera follows
   const u=cross(up,eye),v=up,B=[1e9,-1e9,1e9,-1e9];
   for(let k=0;k<D.n;k+=2){const s=spot(k);for(let j=0;j<18;j++){const p=sub([D.J[(k*18+j)*3],D.J[(k*18+j)*3+1],D.J[(k*18+j)*3+2]],s),x=dot(p,u),y=dot(p,v);B[0]=Math.min(B[0],x);B[1]=Math.max(B[1],x);B[2]=Math.min(B[2],y);B[3]=Math.max(B[3],y)}
@@ -170,8 +157,8 @@ function place(cam,name,k,aspect){
 }
 let last=[0,0,0];
 function aim(){ // put the camera at its starting place for this animation and view
-  if(!D||!has3)return;const b=$('stage').getBoundingClientRect(),as=b.width/b.height;last=spot(i);turnC.enabled=view==='turn';flatC.enabled=!!FLAT[view];
-  if(view==='turn'){const w=(90-D.yaw)*Math.PI/180,eye=unit([3.4*Math.cos(w),3.4*Math.sin(w),D.up]),r=unit(cross([0,0,1],eye)),e=extent(eye,cross(eye,r)),t=last.map((v,j)=>v+e.c[j]);persp.aspect=as;
+  if(!D||!has3)return;if(view==='start'){turnC.enabled=flatC.enabled=false;return}const b=$('stage').getBoundingClientRect(),as=b.width/b.height;last=spot(i);turnC.enabled=view==='turn';flatC.enabled=!!FLAT[view];
+  if(view==='turn'){const back=D.camera.back,eye=Math.hypot(back[0],back[1])>.3?unit(back):[0,.96,.28],r=unit(cross([0,0,1],eye)),e=extent(eye,cross(eye,r)),t=last.map((v,j)=>v+e.c[j]);persp.aspect=as;
     const d=Math.max(e.h,e.w/as)/Math.tan(persp.fov*Math.PI/360)+.4;persp.position.set(...t.map((v,j)=>v+eye[j]*d));turnC.target.set(...t);persp.updateProjectionMatrix();turnC.update()}
   else if(FLAT[view]){const t=place(ortho,view,i,as);flatC.object=ortho;flatC.target.set(...t)}
   dirty=true;
@@ -179,106 +166,68 @@ function aim(){ // put the camera at its starting place for this animation and v
 function shift(){const s=spot(i),d=sub(s,last);last=s;if(view==='turn'){persp.position.add(new THREE.Vector3(...d));turnC.target.add(new THREE.Vector3(...d))}else if(FLAT[view]){ortho.position.add(new THREE.Vector3(...d));flatC.target.add(new THREE.Vector3(...d))}}
 const BONES=[];{const N='neck head l_shoulder l_elbow l_wrist l_hand r_shoulder r_elbow r_wrist r_hand l_hip l_knee l_ankle l_toe r_hip r_knee r_ankle r_toe'.split(' '),x=n=>N.indexOf(n);
   for(const s of 'lr')for(const [a,b] of [['shoulder','elbow'],['elbow','wrist'],['wrist','hand'],['hip','knee'],['knee','ankle'],['ankle','toe'],['shoulder','neck'],['hip','neck']])BONES.push([x(s+'_'+a),b==='neck'?0:x(s+'_'+b),s==='l'?LEFT:RIGHT]);BONES.push([1,0,MID])}
-const off=(k,j)=>{const g=D.gap[k][j];return g!=null&&Math.abs(g)>TOL},J=(k,j)=>[...D.J.subarray((k*18+j)*3,(k*18+j)*3+3)];
+const J=(k,j)=>[...D.J.subarray((k*18+j)*3,(k*18+j)*3+3)];
+const rod=(g,m,Q,rad,col)=>{if(Q.length<2)put(g,m++,Q[0],Q[0],rad,rad,col);else for(let q=0;q+1<Q.length;q++)put(g,m++,Q[q],Q[q+1],rad,rad,col);return m};
 function fill(){ // everything that belongs to picture i
-  const n=D.parts.length,g=body.geometry,A=g.attributes,at=i*n*9;
+  const n=D.parts.length,g=body.geometry,A=g.attributes,at=i*n*9,start=view==='start',how=start?'see':look;
   for(let k=0;k<n;k++){const o=at+k*9;for(let q=0;q<3;q++){A.a.array[k*3+q]=D.C[o+q]*UNIT;A.b.array[k*3+q]=D.C[o+3+q]*UNIT;A.lat.array[k*3+q]=D.C[o+6+q]/32000}}
   sent(g,n);
-  body.visible=look==='solid';pre.visible=ghost.visible=look==='see';shade.visible=look!=='joints';bones.visible=look!=='solid';
+  body.visible=how==='solid';pre.visible=ghost.visible=how==='see';shade.visible=how!=='joints'&&!start;bones.visible=how!=='solid';ground.visible=net.visible=!start;marks.visible=area.visible=how!=='solid'&&!start;ghost.material.uniforms.alpha.value=start?.75:.5;
   const b=bones.geometry;let m=0;for(const [p,q,c] of BONES)put(b,m++,J(i,p),J(i,q),.009,.009,c);
   for(let j=0;j<18;j++)put(b,m++,J(i,j),J(i,j),.018,.018,j<2?MID:(j>=2&&j<6)||(j>=10&&j<14)?LEFT:RIGHT);sent(b,m);
-  const M=marks.geometry,c=D.com[i],H=D.hull[i],still=D.mode[i]==='still',out=D.out[i]>.01,bad=D.tips[i],holds=D.mode[i]==='holds',tone=bad?WARN:still&&!out?GOOD:PLAIN;m=0;
-  if(!holds){put(M,m++,c,[c[0],c[1],0],.005,.005,tone);put(M,m++,[c[0],c[1],.004],[c[0],c[1],.004],.03,.03,tone)}
-  put(M,m++,c,c,.034,.034,tone);
-  for(let k=0;k<H.length&&H.length>2;k++)put(M,m++,[...H[k],.004],[...H[(k+1)%H.length],.004],.005,.005,tone);
-  for(let j=0;j<4;j++)if(off(i,j)){const p=D.point[i][j];put(M,m++,p,p,.022,.022,WARN);if(D.gap[i][j]>0&&D.target[i][j]==='ground')put(M,m++,p,[p[0],p[1],0],.005,.005,WARN)}
-  if(bad){const w=D.way[i];put(M,m++,[c[0]-w[0],c[1]-w[1],.01],[c[0],c[1],.01],.008,.008,WARN)}
-  sent(M,m);
-  const V=area.geometry.attributes.position;let k=0;for(let q=1;q+1<H.length;q++)for(const p of [H[0],H[q],H[q+1]])V.setXYZ(k++,p[0],p[1],.003);V.needsUpdate=true;area.geometry.setDrawRange(0,k);area.material.color.setRGB(...tone);
+  m=0;for(const o of D.objects)m=rod(pole.geometry,m,o.at[o.at.length>1?i:0],o.radius,COL(0xa9835a));sent(pole.geometry,m);pole.visible=m>0;pole.material.uniforms.alpha.value=start?.55:1;
+  const M=marks.geometry,c=D.com[i],H=D.hull[i];m=0;
+  if(!D.holds[i]){put(M,m++,c,[c[0],c[1],0],.005,.005,PLAIN);put(M,m++,[c[0],c[1],.004],[c[0],c[1],.004],.03,.03,PLAIN)}
+  put(M,m++,c,c,.034,.034,PLAIN);for(let k=0;k<H.length&&H.length>2;k++)put(M,m++,[...H[k],.004],[...H[(k+1)%H.length],.004],.005,.005,PLAIN);sent(M,m);
+  const V=area.geometry.attributes.position;let k=0;for(let q=1;q+1<H.length;q++)for(const p of [H[0],H[q],H[q+1]])V.setXYZ(k++,p[0],p[1],.003);V.needsUpdate=true;area.geometry.setDrawRange(0,k);area.material.color.setRGB(...PLAIN);
+}
+function shoot(W,H){ // the stored camera of the start picture, with the picture fitted into the stage
+  const c=D.camera,[w,h]=c.size,s=Math.min(W/w,H/h),x=(W-s*w)/2+s*c.centre[0],y=(H-s*h)/2+s*c.centre[1],n=.05,f=200;
+  shot.matrix.makeBasis(new THREE.Vector3(...c.right),new THREE.Vector3(...c.up),new THREE.Vector3(...c.back)).setPosition(...c.position);
+  shot.projectionMatrix.set(2*s*c.focal/W,0,1-2*x/W,0,0,2*s*c.focal/H,2*y/H-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);shot.updateMatrixWorld(true);
 }
 let tags=[];
 function tag(n,text,cls,x,y,w,h){const t=tags[n]||(tags[n]=$('tags').appendChild(el('span')));t.hidden=false;t.textContent=text;t.className='tag '+cls;const b=t.getBoundingClientRect();
   t.style.transform=`translate(${Math.max(4,Math.min(x,w-b.width-4))}px,${Math.max(4,Math.min(y,h-b.height-4))}px)`;return n+1}
-const short=(k,j)=>{const g=D.gap[k][j],to=D.target[k][j];return D.through[k][j]?`${cap(to)} runs through the hand`:to==='ground'?`${cm(g)} cm ${g>0?'above':'into'} the ground`:g>0?`${cm(g)} cm from ${to[0]==='o'?'its '+to:'the '+to}`:`${cm(g)} cm into ${to[0]==='o'?'its '+to:'the '+to}`};
 function draw(){
-  if(!D||!has3)return;fill();const b=$('stage').getBoundingClientRect(),W=b.width,H=b.height;let n=0;
+  if(!D||!has3)return;fill();const b=$('stage').getBoundingClientRect(),W=b.width,H=b.height,start=view==='start';let n=0;
   const P=view==='four'?FOUR.map((v,k)=>[v,k%2*W/2,k<2?0:H/2,W/2,H/2]):[[view,0,0,W,H]];
-  gl.setScissorTest(true);
+  gl.setClearColor(0x27312c,start?0:1);gl.setScissorTest(true);if(start)shoot(W,H);
   for(const [v,x,y,w,h] of P){
-    const cam=v==='turn'?persp:ortho;if(view==='four')place(ortho,v,i,w/h);cam.updateMatrixWorld();
+    const cam=v==='turn'?persp:start?shot:ortho;if(view==='four')place(ortho,v,i,w/h);cam.updateMatrixWorld();
     gl.setViewport(x,H-y-h,w,h);gl.setScissor(x,H-y-h,w-(view==='four'&&!x?1:0),h-(view==='four'&&!y?1:0));gl.clear();gl.render(scene,cam);gl.clearDepth();gl.render(over,cam);
     if(view==='four')n=tag(n,FLAT[v][2],'name',x+4,y+4,x+w,y+h);
-    const at=p=>{const q=new THREE.Vector3(...p).project(cam);return[x+(q.x+1)/2*w,y+(1-q.y)/2*h,q.x>-1&&q.x<1&&q.y>-1&&q.y<1]},used=[];
-    const say=(p,t,cls)=>{let [a,c,ok]=at(p);if(!ok)return;a+=12;while(used.some(u=>Math.abs(u-c)<24))c+=24;used.push(c);n=tag(n,t,cls,a,c,x+w,y+h)};
-    if(D.tips[i])say([D.com[i][0],D.com[i][1],0],view==='four'?`${cm(D.out[i])} cm`:`Balance ${cm(D.out[i])} cm ${way(i)} the feet`,'bad');
-    else if(view!=='four')say(D.com[i],'Balance point','');
-    for(let j=0;j<4;j++)if(off(i,j))say(D.point[i][j],view==='four'?(D.through[i][j]?'through':cm(D.gap[i][j])+' cm'):`${LIMB[j]}: ${short(i,j)}`,'bad');
-    if(D.cut&&D.cut[i][0]<-TOL)say(J(i,D.cut[i][1]==='head'?1:0),view==='four'?cm(D.cut[i][0])+' cm':`${cap(PART[D.cut[i][1]])}: ${cm(D.cut[i][0])} cm into the ${cur.object}`,'bad');
+    else if(marks.visible){const q=new THREE.Vector3(...D.com[i]).project(cam);if(Math.abs(q.x)<1&&Math.abs(q.y)<1)n=tag(n,'Balance point','',(q.x+1)/2*W+12,(1-q.y)/2*H,W,H)}
   }
   gl.setScissorTest(false);for(;n<tags.length;n++)tags[n].hidden=true;
 }
-const rests=(k,j)=>j<2&&/pole|branch/.test(D.target[k][j])?'Touches, no grip':'Touches';
-const way=k=>{const w=D.way[k];return Math.abs(w[0])>=Math.abs(w[1])?(w[0]>0?'in front of':'behind'):(w[1]>0?'left of':'right of')};
 
 /* ---- time ---- */
-function show(k){if(!D)return;i=(k%D.n+D.n)%D.n;$('slide').value=i;$('at').textContent=`Picture ${i+1} of ${D.n}, ${(i/FPS).toFixed(2)} s`;if(has3)shift();live();dirty=true}
+function show(k){if(!D)return;i=(k%D.n+D.n)%D.n;$('slide').value=i;$('at').textContent=`${(i/D.fps).toFixed(2)} of ${((D.n-1)/D.fps).toFixed(2)} seconds`;if(has3&&view!=='start')shift();dirty=true}
 function setRun(on){run=on;$('run').textContent=on?'Pause':'Play'}
 let old=0,owed=0;
-function tick(t){const dt=Math.min(.2,(t-old)/1000);old=t;if(run&&D){owed+=dt*FPS*speed;const k=Math.floor(owed);if(k){owed-=k;show(i+k)}}if(dirty&&D){dirty=false;draw()}requestAnimationFrame(tick)}
-function strips(){if(!D)return;const css=getComputedStyle(document.documentElement),q=n=>css.getPropertyValue(n).trim();
-  [k=>D.tips[k]?2:D.out[k]>.01?1:0,k=>D.wrong[k]?2:0].forEach((f,s)=>{const c=$('s'+s),w=c.clientWidth*2,g=c.getContext('2d');c.width=w;c.height=20;g.fillStyle=q('--soft');g.fillRect(0,0,w,20);for(let k=0;k<D.n;k++){const v=f(k);if(v){g.fillStyle=q(v>1?'--mark':'--line');g.fillRect(k/D.n*w,0,w/D.n+1,20)}}})}
-
-/* ---- what the numbers show ---- */
-function derive(){
-  D.tips=Array(D.n).fill(false);let s=-1;D.longest=0;
-  for(let k=0;k<=D.n;k++){const o=k<D.n&&D.mode[k]==='still'&&D.out[k]>.01;if(o&&s<0)s=k;if(!o&&s>=0){D.longest=Math.max(D.longest,k-s);if((k-s)/FPS>LONG)D.tips.fill(true,s,k);s=-1}}
-  D.wrong=D.gap.map((g,k)=>g.some((v,j)=>off(k,j))||(D.cut&&D.cut[k][0]<-TOL)||D.sunk[k][0]<-TOL);
-}
-const most=(f,ok=()=>true)=>{let b=-1;for(let k=0;k<D.n;k++)if(ok(k)&&(b<0||f(k)>f(b)))b=k;return b};
-function card(name,state,cls,lines,at){const d=el('div'),h=el('h3',name);h.append(el('span',state,'pill '+cls));d.append(h,...lines.map(t=>typeof t==='string'?el('p',t):t));
-  if(at>=0){const b=el('button','Show the worst picture','link');b.onclick=()=>{setRun(false);show(at);$('stage').scrollIntoView({block:'center'})};d.append(b)}return d}
-let cells=[];
-function finds(){
-  const F=[],all=D.n,modes=new Set(D.mode),nOut=D.out.filter(v=>v>.01).length;
-  if(modes.has('holds'))F.push(card('Balance','Not judged here','',[`It holds on to the ${cur.object}, so its weight does not have to be above its feet.`],-1));
-  else if(modes.has('still')){const t=D.tips.filter(Boolean).length,w=most(k=>D.out[k]??-1,k=>D.mode[k]==='still');
-    F.push(t?card('Balance','Problem','bad',[...(steady()||[]),`The balance point lies outside the touching hands and feet for ${sec(t)} of ${sec(all)} seconds, at most ${cm(D.out[w])} centimetres ${way(w)} them.`,'An ape that holds still like this falls over.'],w):card('Balance','Fine','ok',[D.longest?`It is outside the touching hands, feet or rump for only ${(D.longest/FPS).toFixed(2)} seconds at a time, while the ape shifts its weight.`:'The balance point stays above the hands, feet or rump that touch the ground.'],-1))}
-  else F.push(card('Balance','Normal here','',[nOut?`The balance point is outside the touching hands and feet in ${nOut} of ${all} pictures. That is normal while moving: the next hand or foot catches the body.`:'The balance point stays above the touching hands and feet.'],-1));
-  const T=el('table'),head=el('thead'),hr=el('tr'),tb=el('tbody');['','Should touch','Now','Worst'].forEach(t=>hr.append(el('th',t)));head.append(hr);T.append(head,tb);cells=[];let bad=false,at=-1,big=0;
-  for(let j=0;j<4;j++){const w=most(k=>Math.abs(D.gap[k][j]),k=>D.gap[k][j]!=null),r=el('tr'),h=el('th'),kk=el('span',null,'key');kk.style.background=j%2?'#ff6a5e':'#4aa3ff';h.append(kk,LIMB[j]);const now=el('td'),to=[...new Set(D.target.map(t=>t[j]).filter(Boolean))];cells.push(now);
-    r.append(h,el('td',to.length?cap(to.join(', then ')):'Nothing'),now,el('td',w<0?'':off(w,j)?short(w,j):rests(w,j),w>=0&&off(w,j)?'bad':''));tb.append(r);if(w>=0&&off(w,j)){bad=true;const g=Math.abs(D.gap[w][j]);if(g>big){big=g;at=w}}}
-  const x=[T];if(cur.object)x.push(`This body has no fingers. Its hand is a closed fist, so it cannot close around the ${cur.object}, even where the gap is zero.`);
-  if(cur.move==='sit_eat'||cur.move==='forage')x.push('The left hand stops above the ground where it picks up food. Food of that thickness would fill the gap, but none is drawn.');
-  F.push(card('Hands and feet',bad?'Problem':cur.object?'No grip':'Touch',bad||cur.object?'bad':'ok',x,at));
-  if(D.cut){const w=most(k=>-D.cut[k][0]),n=D.cut.filter(c=>c[0]<-TOL).length;F.push(n?card(`Body and ${cur.object}`,'Problem','bad',[`The ${PART[D.cut[w][1]]} goes up to ${cm(D.cut[w][0])} centimetres into the ${cur.object}, in ${n} of ${all} pictures.`],w):card(`Body and ${cur.object}`,'Fine','ok',[`Apart from the hands and feet nothing goes into the ${cur.object}.`],-1))}
-  {const w=most(k=>-D.sunk[k][0]);if(D.sunk[w][0]<-TOL)F.push(card('Body and ground','Problem','bad',[`The ${PART[D.sunk[w][1]]} goes ${cm(D.sunk[w][0])} centimetres into the ground.`],w))}
-  if(cur.jump){const j=cur.jump;F.push(card('Jump height',`${Math.round((j.top-j.leave)*100)} cm`,'',[`From the moment the feet leave the ground, the balance point rises ${Math.round((j.top-j.leave)*100)} centimetres, to ${j.top.toFixed(2)} metres. The feet get ${Math.round(j.feet*100)} centimetres off the ground. It is in the air for about ${j.seconds.toFixed(1)} seconds.`,'Measured on real bonobos: jumps of 72 to 78 centimetres, 0.74 seconds in the air (Scholz 2006).'],most(k=>D.com[k][2])))}
-  F.push(card('Objects',cur.missing?'Something is missing':cur.object?`${cap(cur.object)} drawn`:'None needed',cur.missing?'bad':'ok',[cur.object?`The ${cur.object} is ${Math.round(D.pole[3]*200)} centimetres thick and stands exactly where the animation has it.`:'The animation has only the ground.',...(cur.missing?['Missing in the animation: '+cur.missing]:[])],-1));
-  $('finds').replaceChildren(...F);live();
-}
-function steady(){ // the upright moment itself, away from getting up and down
-  if(!['chest_beat','look_around','swagger','reach_up'].includes(cur.move))return null;const k=Math.round((2-cur.start)*FPS);
-  return[D.out[k]>.01?`While it stands upright, the balance point is ${cm(D.out[k])} centimetres ${way(k)} the feet.`:'While it stands upright, the balance point is above the feet. The problem is getting up or down.']}
-function live(){for(const b of $('told').querySelectorAll('button')){const t=i/FPS,on=t>=b.dataset.s-.02&&t<=+b.dataset.e+.02;if(b.hasAttribute('aria-current')!==on)on?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')}cells.forEach((c,j)=>{const g=D.gap[i][j],t=g==null?'Free':off(i,j)?short(i,j):rests(i,j);if(c.textContent!==t){c.textContent=t;c.className=g!=null&&off(i,j)?'bad':''}})}
+function tick(t){const dt=Math.min(.2,(t-old)/1000);old=t;if(run&&D&&view!=='start'){owed+=dt*D.fps*speed;const k=Math.floor(owed);if(k){owed-=k;show(i+k)}}if(dirty&&D){dirty=false;draw()}requestAnimationFrame(tick)}
+function look_(v){ // turn to a view; the start picture belongs to the first moment only
+  const s=v==='start';if(s)show(0);view=v;$('stage').classList.toggle('four',v==='four');$('stage').classList.toggle('start',s);$('moving').hidden=$('more').hidden=s;$('laid').hidden=$('under').hidden=!s;$('rings').toggleAttribute('hidden',!s);$('c').style.opacity=s?$('strong').value/100:1;aim();dirty=true}
+$('strong').oninput=()=>{if(view==='start')$('c').style.opacity=$('strong').value/100};
+$('from').onclick=()=>{$('views-start').click();$('stage').scrollIntoView({block:'nearest'})};
 
 /* ---- the list, opening one, saving ---- */
-const pick=()=>L.filter(c=>($('fm').value==='all'||c.move===$('fm').value)&&($('fa').value==='all'||c.ape===$('fa').value)&&({all:1,open:!verdict(c.id),yes:verdict(c.id)==='yes',no:verdict(c.id)==='no',pyes:c.painted?.verdict==='yes',pno:c.painted?.verdict==='no'})[$('fs').value]);
-function grid(){const A=pick(),done=L.filter(c=>verdict(c.id)).length;$('total').textContent=`${A.length} of ${L.length} shown. You have decided on ${done} movements.`;
-  $('grid').replaceChildren(...A.map(c=>{const b=el('button',null,'clip'),v=verdict(c.id);if(c===cur)b.setAttribute('aria-current','true');b.append(el('b',title(c)),el('span',cap(c.ape)),el('span',(v==='yes'?'Approved':v==='no'?'Rejected':'Undecided')+(R[c.id]?.comment?', comment':''),'state '+(v||'')),el('span',c.painted?.verdict?`Video ${c.painted.verdict==='yes'?'approved':'rejected'}`:'Video undecided','dim'));b.onclick=()=>{open(c);$('stage').scrollIntoView({block:'start'})};return b}));
-  if(!A.length)$('grid').append(el('p','No animations match. Change a filter above.','dim'))}
+const pick=()=>L.filter(c=>($('fa').value==='all'||c.species===$('fa').value)&&({all:1,open:!verdict(c.id),yes:verdict(c.id)==='yes',no:verdict(c.id)==='no'})[$('fs').value]);
+function grid(){const A=pick(),done=L.filter(c=>verdict(c.id)).length;$('total').textContent=`${A.length===L.length?L.length+' in all':A.length+' of '+L.length+' shown'}. You have decided on ${done}.`;
+  $('grid').replaceChildren(...A.map(c=>{const b=el('button',null,'clip'),v=verdict(c.id);if(c===cur)b.setAttribute('aria-current','true');b.append(el('b',c.title),el('span',cap(c.species)),el('span',(v==='yes'?'Approved':v==='no'?'Rejected':'Undecided')+(R[c.id]?.comment?', comment':''),'state '+(v||'')));b.onclick=()=>{open(c);$('stage').scrollIntoView({block:'start'})};return b}));
+  if(!A.length)$('grid').append(el('p','No movements match. Change a choice above.','dim'))}
 const kept=new Map(),bytes=s=>new Int16Array(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer);
 function data(c){let p=kept.get(c.id);if(!p){p=fetch(`moves/${c.id}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>({...d,C:bytes(d.cones),J:Float32Array.from(bytes(d.joints),v=>v*UNIT)}));p.catch(()=>kept.delete(c.id));kept.set(c.id,p)}return p}
+function credit(c){const s=c.source,p=$('credit');p.replaceChildren(`Start picture: ${s.kind==='video'?'from a film':'photograph'} by ${s.maker||'unknown'}${s.licence?', '+s.licence:''}. `);if(/^https:\/\//.test(s.url||'')){const a=el('a','Where it is from');a.href=s.url;a.target='_blank';a.rel='noopener';p.append(a)}}
 async function open(c){
-  if(!c)return;flush();const my=++turn;cur=c;$('name').textContent=title(c);$('facts').textContent=`${cap(c.ape)}, ${(c.pictures/FPS).toFixed(1)} seconds, ${c.pictures} pictures`;$('saved').textContent='';$('text').value=R[c.id]?.comment||'';
-  const p=c.painted,b=$('before');b.replaceChildren(el('b',p?.verdict==='yes'?'You approved the painted video.':p?.verdict==='no'?'You rejected the painted video.':'You have not decided on the painted video.'));if(p?.comment)b.append(` Your comment: \u201c${p.comment.trim()}\u201d`);
-  const F=c.findings||[];$('physics').hidden=!F.length;$('told').replaceChildren(...F.map(f=>{if(f.start==null)return el('p',f.text);const b=el('button'),e=f.end??f.start;b.append(el('b',e-f.start>.05?`${f.start.toFixed(1)} to ${e.toFixed(1)} seconds`:`At ${f.start.toFixed(1)} seconds`),f.text);b.dataset.s=f.start;b.dataset.e=e;b.onclick=()=>{setRun(false);show(Math.min(D.n-1,Math.round(f.start*FPS)))};return b}));
-  judge();grid();$('wait').hidden=false;$('wait').textContent='Loading';
-  try{const d=await data(c);if(my!==turn)return;D=d;derive();i=0;owed=0;$('slide').max=D.n-1;$('wait').hidden=has3;if(!has3)$('wait').textContent='The 3D view did not load. Check your connection and reload the page.';
-    if(has3){D.parts.forEach((q,k)=>{body.geometry.attributes.col.array.set(tint(q),k*3);body.geometry.attributes.r.array.set(D.size[k],k*4)});
-      const o=D.pole;pole.visible=!!o;if(o){const X=D.follow.map(f=>f[0]),z=o[0]==='z',a=z?[o[1],o[2],-.1]:[Math.min(...X)-1.6,o[1],o[2]],e=z?[o[1],o[2],Math.max(...D.com.map(q=>q[2]))+1.7]:[Math.max(...X)+1.6,o[1],o[2]];put(pole.geometry,0,a,e,o[3],o[3],COL(0xa9835a));sent(pole.geometry,1)}
-      last=spot(0);aim()}
-    finds();strips();show(0);const A=pick(),nx=A[A.indexOf(c)+1];if(nx)data(nx).catch(()=>{});
-  }catch(e){if(my===turn){D=null;$('wait').hidden=false;$('wait').textContent='This animation did not load. Tap Next and come back to it.';console.error(e)}}
+  if(!c)return;flush();const my=++turn;cur=c;$('name').textContent=c.title;$('facts').textContent=`${cap(c.species)}, ${(c.pictures/c.fps).toFixed(1)} seconds`;$('saved').textContent=ready||!asked?'':NOSAVE;$('text').value=R[c.id]?.comment||'';
+  $('thumb').src=$('under').src=`pictures/${c.id}.jpg`;credit(c);$('passed').replaceChildren(el('p',c.passed),...c.published.map(t=>el('p',t)));judge();grid();$('wait').hidden=false;$('wait').textContent='Loading';
+  try{const d=await data(c);if(my!==turn)return;D=d;i=0;owed=0;$('slide').max=D.n-1;$('wait').hidden=has3;if(!has3)$('wait').textContent='The 3D view did not load. Check your connection and reload the page.';
+    const [w,h]=D.camera.size,G=$('rings');G.setAttribute('viewBox',`0 0 ${w} ${h}`);G.replaceChildren(...D.camera.marks.map(p=>{const q=document.createElementNS('http://www.w3.org/2000/svg','circle');q.setAttribute('cx',p[0]);q.setAttribute('cy',p[1]);q.setAttribute('r',w/130);return q}));$('ringed').hidden=!D.camera.marks.length;
+    if(has3){D.parts.forEach((q,k)=>{body.geometry.attributes.col.array.set(tint(q),k*3);body.geometry.attributes.r.array.set(D.size[k],k*4)});last=spot(0);aim()}
+    show(0);const A=pick(),nx=A[A.indexOf(c)+1];if(nx)data(nx).catch(()=>{});
+  }catch(e){if(my===turn){D=null;$('wait').hidden=false;$('wait').textContent='This movement did not load. Tap Next and come back to it.';console.error(e)}}
 }
 function judge(){const r=R[cur?.id]||{};press($('yes'),r.verdict==='yes');press($('no'),r.verdict==='no');if(document.activeElement!==$('text'))$('text').value=r.comment||''}
 const chain={};
@@ -292,21 +241,21 @@ $('text').oninput=()=>{const id=cur.id,text=$('text').value;clearTimeout(timer);
 function go(k){let A=pick();if(!A.length)A=L;const n=A.indexOf(cur);open(n<0?A[0]:A[(n+k+A.length)%A.length])}
 $('next').onclick=()=>go(1);$('prev').onclick=()=>go(-1);
 $('run').onclick=()=>setRun(!run);const step=k=>{setRun(false);show(i+k)};$('back').onclick=()=>step(-1);$('fwd').onclick=()=>step(1);$('slide').oninput=()=>{setRun(false);show(+$('slide').value)};
-const options=(s,items)=>$(s).replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o}));
+const NOSAVE='This view cannot save. Open the page while signed in to claude.ai.';let asked=false;
+const options=(s,items)=>$(s).replaceChildren(...items.map(([v,t])=>{const o=el('option',t);o.value=v;return o})),sentence=t=>{$('none').textContent=t;$('none').hidden=false};
 (async()=>{
+  try{const r=await fetch('moves.json');if(!r.ok)throw 0;L=await r.json()}catch{sentence('The movements did not load. Reload the page.');return}
+  if(!L.length){sentence('No movement is ready for you yet.');return}
+  $('all').hidden=false;$('list').hidden=$('turns').hidden=L.length<2;$('filters').hidden=L.length<9;
   set('speed',[[1,'Full'],[.5,'Half'],[.25,'Quarter']],speed,s=>speed=s);
-  set('views',[['turn','Turn freely'],['left','Left side'],['front','Front'],['back','Behind'],['above','Above'],['four','All four']],view,v=>{view=v;$('stage').classList.toggle('four',v==='four');aim()});
+  set('views',[['start','Start picture'],['turn','Turn freely'],['left','Left side'],['front','Front'],['back','Behind'],['above','Above'],['four','All four']],view,look_);
   set('look',[['solid','Solid'],['see','See through'],['joints','Joints only']],look,v=>look=v);
   set('cam',[[1,'Camera follows'],[0,'Camera stays']],1,v=>{follow=!!v;aim()});
   if(has3)try{build()}catch(e){$('wait').textContent='This device cannot show 3D.';console.error(e);return}
-  try{const r=await fetch('moves.json');if(!r.ok)throw 0;L=await r.json()}catch{$('wait').textContent='The list of animations did not load. Reload the page.';return}
-  const oldCode=L.filter(c=>c.code).length,worst=Math.max(...L.map(c=>c.difference_mm));$('same').textContent=`The largest difference in any joint is ${worst<.001?'less than a thousandth of a millimetre':worst.toFixed(3)+' millimetres'}. ${oldCode} animations were made with an earlier version of the movement, and that version is shown here.`;
-  options('fm',[['all','All movements'],...[...new Set(L.map(c=>c.move))].map(m=>[m,`${MOVE[m]} (${L.filter(c=>c.move===m).length})`])]);options('fa',[['all','All apes'],...[...new Set(L.map(c=>c.ape))].map(a=>[a,cap(a)])]);
-  options('fs',[['all','All'],['open','Movement undecided'],['yes','Movement approved'],['no','Movement rejected'],['pno','Painted video rejected'],['pyes','Painted video approved']]);
-  for(const s of ['fm','fa','fs'])$(s).onchange=()=>{grid();const A=pick();if(A.length&&!A.includes(cur))open(A[0])};
+  options('fa',[['all','All apes'],...[...new Set(L.map(c=>c.species))].map(a=>[a,cap(a)])]);options('fs',[['all','All'],['open','Undecided'],['yes','Approved'],['no','Rejected']]);
+  for(const s of ['fa','fs'])$(s).onchange=()=>{grid();const A=pick();if(A.length&&!A.includes(cur))open(A[0])};
   open(L[0]);requestAnimationFrame(tick);
-  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',strips);new MutationObserver(strips).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  const none=()=>{$('saved').textContent='This view cannot save. Open the page while signed in to claude.ai.'};
+  const none=()=>{asked=true;$('saved').textContent=NOSAVE};
   db=await window.claude?.use?.('db')??null;if(!db){none();return}
   db.collection('moves').onSnapshot(s=>{const there=new Set(s.docs.map(d=>d.id));if(!s.metadata?.fromCache)for(const k in R)if(!there.has(k)&&!chain[k])delete R[k];
     for(const d of s.docs)R[d.id]={...d.data()};if(!ready&&!s.metadata?.fromCache){ready=true;for(const k of ['yes','no','text'])$(k).disabled=false}judge();grid()},none);
