@@ -28,7 +28,7 @@ Judged per method: impossible frames (ape_needs.py's floor-force test), segment 
 sink into the floor. Moves are written to OUT/<method>/moves and a summary to OUT/compare-<moves>.json.
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-chimp .venv-control/bin/python -B control/wbc/agility/ape_multiview.py \
-        --track .cache/work/ape-video/multiview/track --out .cache/work/chimp/multiview --moves biped-hops ...
+        --track artifacts/ape-video/multiview/track --out artifacts/chimp/multiview --moves biped-hops ...
 """
 import argparse
 import json

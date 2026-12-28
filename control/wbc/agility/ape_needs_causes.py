@@ -12,7 +12,7 @@ from scipy.signal import savgol_filter
 import mujoco
 B = N.Body('artifacts/robot/model/ape0-chimp/ape0-rigid.xml'); m, d = B.m, B.d
 lim = .1 * B.mg
-MOVES = sys.argv[1] if len(sys.argv) > 1 else '.cache/work/chimp/chimp-cliptime/moves'
+MOVES = sys.argv[1] if len(sys.argv) > 1 else 'artifacts/chimp/chimp-cliptime/moves'
 print('move'.ljust(24), 'imposs  air  static  motion | heavy-smooth imposs | air vertical accel (g)')
 for f in sorted(glob.glob(f'{MOVES}/*.npz')):
     z = np.load(f); fps = float(z['fps'][0]); q = z['qpos']; pad = int(.25 * fps)

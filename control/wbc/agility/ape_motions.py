@@ -8,7 +8,7 @@ lowest point stays where the retarget put it, 0.25 s of rest at each end and cen
 touches. Then, as play.py --save: tape.py (0.5 s blends) and motions.py, giving DIR/eval for the WBC stages.
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-main .venv-control/bin/python -B control/wbc/agility/ape_motions.py \
-        --track .cache/work/ape-video/track --out DIR [--clips NAME ...] [--true-time]
+        --track artifacts/ape-video/track --out DIR [--clips NAME ...] [--true-time]
 
 --true-time plays each clip at the body's true time (ape_demand.py: the generated videos run slow, and a smaller body
 moves faster at equal Froude number); the default keeps the clip's own time.

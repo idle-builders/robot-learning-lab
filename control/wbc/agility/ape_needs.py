@@ -27,7 +27,7 @@ limit cannot be done at any tempo (k = 0).
 Calculation only, no simulation and no controller.
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-chimp .venv/bin/python -B control/wbc/agility/ape_needs.py \
-        --moves .cache/work/chimp/chimp-cliptime/moves --out DIR
+        --moves artifacts/chimp/chimp-cliptime/moves --out DIR
 """
 import argparse
 import json

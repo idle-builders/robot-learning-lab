@@ -36,8 +36,8 @@ joint, per-limb attribution ('ok' / 'tracker' / 'generator' shares, 'generator' 
 convergence, joints and bones at a bound, the fitted cameras and time offsets; OUT/mocap/<move>-chimp3d.npz holds the
 fitted 3D points, states and per-frame per-limb confidence.
 
-    .venv-control/bin/python -B control/wbc/agility/chimp_mocap.py --track .cache/work/ape-video/multiview/track \
-        --out .cache/work/chimp/multiview --moves biped-hops ...
+    .venv-control/bin/python -B control/wbc/agility/chimp_mocap.py --track artifacts/ape-video/multiview/track \
+        --out artifacts/chimp/multiview --moves biped-hops ...
 
 The solver's own error on known motion: chimp_mocap_check.py.
 """

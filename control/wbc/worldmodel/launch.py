@@ -106,7 +106,7 @@ def first_frames(work):
     out = Path(work) / 'data'
     out.mkdir(parents=True, exist_ok=True)
     for mv in ns['MOVES']:
-        clip = ROOT / f".cache/work/ape-video/flow/{ns['IMAGE'].get(mv, mv + '-a')}.mp4"
+        clip = ROOT / f"artifacts/ape-video/flow/{ns['IMAGE'].get(mv, mv + '-a')}.mp4"
         iio.imwrite(out / f'{mv}.png', next(iter(iio.imiter(clip))))
         print(mv, clip.name)
 
@@ -117,8 +117,8 @@ def data(work):
     import chimp_mocap as C
     out = Path(work) / 'data'
     out.mkdir(parents=True, exist_ok=True)
-    mv = ROOT / '.cache/work/ape-video/multiview'
-    fits = ROOT / '.cache/work/chimp/multiview/mocap'
+    mv = ROOT / 'artifacts/ape-video/multiview'
+    fits = ROOT / 'artifacts/chimp/multiview/mocap'
     for clip in CLIPS:
         z = np.load(fits / f'{clip}-chimp3d.npz')
         lag = json.loads((fits / f'fit-{clip}.json').read_text())['clips'][clip]['lag']

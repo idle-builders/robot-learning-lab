@@ -7,7 +7,7 @@ the larger one), the motor's stall torque as a dashed line, frames no floor forc
 cursor.
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-chimp .venv/bin/python -B control/wbc/agility/ape_needs_video.py \
-        --track .cache/work/ape-video/track --moves DIR/moves --needs DIR/traces --out DIR [--motor-Nm 3.63]
+        --track artifacts/ape-video/track --moves DIR/moves --needs DIR/traces --out DIR [--motor-Nm 3.63]
 """
 import argparse
 import os
