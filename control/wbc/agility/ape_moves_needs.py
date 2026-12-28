@@ -9,7 +9,7 @@ Inverse dynamics on the 50 cm body (ape_moves_body.py), as ape_needs.py, with th
 
 Time. 100% ("true speed") = the ape's own time shortened by sqrt(robot leg / ape leg): equal Froude number, the only speed at which a small
 body falls, swings and jumps as the big one does. The ape's clock time, unscaled, is 51-56% on the same scale. A share k of true speed scales
-speeds by k and accelerations by k^2.
+speeds by k and accelerations by k^2. Swept from 10% to 130%.
 
 Which motor: a movement is possible at share k when, on every joint of that half of the body, at least COVER of the explained frames lie inside
 the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over the clip against the rated torque.
@@ -39,7 +39,7 @@ W_TORQUE, REG = .1, .004  # joint torque (N m) and contact force (N) against 1 N
 UNEXPLAINED = .1  # of body weight
 MOVED = .06  # m
 COVER = .99
-STEPS = np.round(np.arange(1., .05, -.1), 1)
+STEPS = np.round(np.arange(1.3, .05, -.1), 1)
 KNOT_S = .1  # s of ape time between knots of the balancing path
 PATH_COST, HASTE_COST = np.array([4., 4., 40.]), .05  # of (path forward, sideways, up in m)^2 and (its acceleration in g)^2 against (unexplained share of weight)^2, per frame
 STRIDE = 2  # 60 frames per second of ape time
@@ -72,6 +72,8 @@ def motors():
     out['ak40-10'] = dict(id='ak40-10', name='CubeMars AK40-10 V3', peak=4.1, w0=45.55, rated=1.3, mass_kg=.19, volts=24, price_usd=135.9, inertia=97.35e-7 * 100, friction=.05)
     # the sidecar's figures are speed-scaled to 36 V; the maker's own are 402 rpm at 24 V (steadywin.cn, actuator-dynamics.json catalog_source)
     out['gim4305-10-24v'] = dict(out['gim4305-10'], id='gim4305-10-24v', w0=42.1, volts=24)
+    # the sidecar has it at 24 V; the maker rates it at 48 V, 430 rpm without load (robstride.com/products/eduLite05), as RS00 and RS02 are taken here
+    out['edulite-05-48v'] = dict(out['edulite-05'], id='edulite-05-48v', w0=45.03, volts=48)
     return out
 
 
@@ -267,8 +269,9 @@ def judge(x, mot, idx):
 _S = {}
 
 
-def _start(xml, clips, smooth):
-    _S.update(xml=xml, mot=motors(), dyn={}, mo={}, smooth=smooth)
+def _start(xml, clips, smooth, margin=1.):
+    mot = {k: dict(m, peak=m['peak'] / margin) for k, m in motors().items()}
+    _S.update(xml=xml, mot=mot, dyn={}, mo={}, smooth=smooth)
 
 
 def dyn(alloc):
@@ -330,6 +333,7 @@ def main():
     ap.add_argument('--smooth', type=float, default=B.SMOOTH_S)
     ap.add_argument('--needs-only', action='store_true')
     ap.add_argument('--sets', type=Path, help='JSON name -> {joint group: motor}: check these sets, their whole mass on the body, instead of the sweep')
+    ap.add_argument('--margin', type=float, default=1., help='every motor must have this many times the torque asked for')
     ap.add_argument('--jobs', type=int, default=8)
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
@@ -337,15 +341,15 @@ def main():
     clips = {k: clips[k] for k in ('clip', 'move', 'ape', 'xyz', 'names')}
     uniq = {k: v for k, v in B.unique(clips).items() if not a.only or k[0] in a.only}
     xml = str(a.model / 'ape0-rigid.xml')
-    _start(xml, None, a.smooth)
+    _start(xml, None, a.smooth, a.margin)
     rep = dict(mass_kg=dyn(None).mg / G, motions={}, sweep=[], motors=_S['mot'])
-    with Pool(a.jobs, _start, (xml, None, a.smooth)) as pool:
+    with Pool(a.jobs, _start, (xml, None, a.smooth, a.margin)) as pool:
         steps = (1., .1) if a.needs_only else STEPS
         store = a.out / 'motions.pkl'  # a few hundred MB of scratch: the balanced movements, about 15 min to make
-        if store.exists():
-            mos = pickle.loads(store.read_bytes())
-        else:
-            mos = dict(pool.imap_unordered(_motion, [(*u, float(k)) for u in uniq for k in steps]))
+        mos = pickle.loads(store.read_bytes()) if store.exists() else {}
+        new = [(*u, float(k)) for u in uniq for k in steps if (*u, float(k)) not in mos]
+        if new:
+            mos.update(pool.imap_unordered(_motion, new))
             store.write_bytes(pickle.dumps(mos))
         for mo in mos.values():
             mo['known'] = explained(solve(dyn(None), mo, mo['k']))

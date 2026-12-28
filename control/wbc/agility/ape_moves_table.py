@@ -3,8 +3,8 @@
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR            pick the cheapest sets -> DIR/sets.json (then ape_moves_needs.py --sets)
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR --draw PNG  Markdown tables to the terminal, picture to PNG
 
-A step of the speed sweep is judged only when at least JUDGED of its frames can be explained by the floor, pole or branch. A motor that manages every judged
-step of a movement that cannot be judged up to 100% gets a '+'.
+A step of the speed sweep is judged only when at least JUDGED of its frames can be explained by the floor, pole or branch. A motor that manages the fastest step
+that can be judged gets a '+' where that is below the fastest one swept (130%). A motor of the picture and of the sets is SUITABLE: price known and at most 170 USD, at most 420 g.
 """
 import argparse
 import itertools
@@ -18,10 +18,18 @@ from ape_moves_needs import COVER, HALVES, LOWER, TODAY, UPPER
 JUDGED = 2 / 3
 MEASURED = ('knuckle_walk', 'upright_walk', 'climb', 'squat_jump', 'chest_beat')  # moves.MOVES 'timing': timing from published numbers
 SHORT = {'c047': 'ST3215-C047', 'sts3250': 'STS3250', 'st3025': 'ST3025', 'st3215-hs': 'ST3215-HS', 'rsbl85-12': 'RSBL85-12', 'ak45-10': 'AK45-10', 'ak60-6': 'AK60-6', 'ake40-6': 'AKE40-6*',
-         'edulite-05': 'EduLite 05', 'gim3505-8': 'GIM3505-8', 'gim4305-10': 'GIM4305 (36 V)', 'gim4305-10-24v': 'GIM4305-10', 'dm-j3507': 'DM-J3507', 'dm-j4310': 'DM-J4310', 'rs05': 'RS05 (36 V)', 'ak40-10': 'AK40-10'}
+         'edulite-05': 'EduLite 05 (24 V)', 'edulite-05-48v': 'EduLite 05 (48 V)', 'gim3505-8': 'GIM3505-8', 'gim4305-10': 'GIM4305 (36 V)', 'gim4305-10-24v': 'GIM4305-10', 'dm-j3507': 'DM-J3507', 'dm-j4310': 'DM-J4310', 'rs05': 'RS05 (36 V)', 'ak40-10': 'AK40-10'}
 
 
 SAME = ('gim4305-10', 'RobStride RS05 (48 V)')  # rows of the motor list with the same result at a higher voltage: left out of tables and picture
+
+
+SUITABLE = dict(price_usd=170., mass_kg=.42)
+SPEEDS = (.6, .8, 1., 1.3)  # of the counts in the picture; the animations' own pace is .51-.56
+
+
+def suitable(m):
+    return m['price_usd'] is not None and all(m[k] <= v for k, v in SUITABLE.items())
 
 
 def label(mid):
@@ -33,6 +41,10 @@ def reach(rows, groups, heat=False):
     judged = [r for r in rows if r['explained'] >= JUDGED]
     good = [r['k'] for r in judged if min(r['cover'][g] for g in groups) >= COVER and not (heat and max(r['heat'][g] for g in groups) > 1)]
     return round(100 * max(good, default=0)), round(100 * max((r['k'] for r in judged), default=0))
+
+
+def tally(cells, tops, k):
+    return sum(c[0] >= round(100 * k) for c in cells), sum(t >= round(100 * k) for t in tops)
 
 
 class Report:
@@ -47,6 +59,10 @@ class Report:
     def cell(self, move, half, motor, groups=None, heat=False):
         """Worst ape of the movement."""
         return min((reach(rows, groups or HALVES[half], heat) for rows in self.by[move, half, motor]), key=lambda x: (x[0], x[1]))
+
+    def count(self, half, motor, k, heat=False):
+        """(movements the motor manages at share k or faster, movements that can be judged there). Or faster: one frame more or less decides at single steps of the sweep."""
+        return tally([self.cell(mv, half, motor, heat=heat) for mv in self.moves], [self.top(mv) for mv in self.moves], k)
 
     def top(self, move):
         return min(reach(rows, LOWER)[1] for rows in self.by[move, 'lower', 'st3025'])
@@ -65,7 +81,7 @@ AIMS = {'floor, calm': (HOLDS + HARD, 100), 'floor, all': (HOLDS, 90), 'everythi
 def pick(R):
     """Per aim and half the cheapest set of at most two kinds of 24-48 V motor that manages its movements, peaks only."""
     out = {}
-    mots = [m for m in R.mot if R.mot[m]['price_usd'] and R.mot[m]['volts'] >= 24]
+    mots = [m for m in R.mot if m not in SAME and suitable(R.mot[m]) and R.mot[m]['volts'] >= 24]
     for name, (skip, want) in AIMS.items():
         s = {}
         for half, groups in HALVES.items():
@@ -80,9 +96,9 @@ def pick(R):
         out[name] = s
         print(name, {g: label(m) if m else None for g, m in s.items()}, 'USD lower', cost(R, s, LOWER), 'upper', cost(R, s, UPPER))
     # sets of few kinds chosen by hand from the tables, to be checked with their whole mass on the body
-    gim, rs00, rs02 = 'gim4305-10-24v', 'RobStride RS00', 'RobStride RS02'
-    for name, low, up in (('EduLite 05 hip pitch, GIM4305 rest', dict({g: gim for g in LOWER}, hip_pitch='edulite-05'), gim), ('EduLite 05 legs, GIM4305 arms', 'edulite-05', gim),
-                          ('RS00 legs, GIM4305 arms', rs00, gim), ('RS05 everywhere', 'rs05', 'rs05'), ('RS00 everywhere', rs00, rs00), ('RS00 legs, RS02 arms', rs00, rs02), ('RS02 everywhere', rs02, rs02)):
+    gim, edu, rs00, rs02 = 'gim4305-10-24v', 'edulite-05-48v', 'RobStride RS00', 'RobStride RS02'
+    for name, low, up in (('EduLite 05 (24 V) hip pitch, GIM4305 rest', dict({g: gim for g in LOWER}, hip_pitch='edulite-05'), gim), ('EduLite 05 (48 V) legs, GIM4305 arms', edu, gim), ('EduLite 05 (48 V) everywhere', edu, edu),
+                          ('RS05 everywhere', 'rs05', 'rs05'), ('RS00 legs, GIM4305 arms', rs00, gim), ('RS00 legs, EduLite 05 (48 V) arms', rs00, edu), ('RS00 everywhere', rs00, rs00), ('RS02 everywhere', rs02, rs02)):
         out[name] = {**(low if isinstance(low, dict) else {g: low for g in LOWER}), **{g: up for g in UPPER}}
     return out
 
@@ -92,7 +108,7 @@ def cost(R, s, groups):
 
 
 def text(c, h):
-    a = f"{c[0]}{'+' if c[0] == c[1] < 100 and c[0] else ''}" if c[1] else 'n/j'
+    a = f"{c[0]}{'+' if c[0] == c[1] < 130 and c[0] else ''}" if c[1] else 'n/j'
     return a if h[0] >= c[0] else f'{a} ({h[0]})'
 
 
@@ -111,61 +127,67 @@ def markdown(R):
         print(f"| {mv.replace('_', ' ')} | {n} | {gap[0]:.0f} / {gap[1]:.0f} / {gap[2]:.0f}% | {R.top(mv)}% | " + ' | '.join(g(j) for j in ('hip_pitch', 'knee', 'ankle_pitch', 'shoulder_pitch', 'shoulder_roll', 'elbow')) + ' |')
     for half in HALVES:
         cols = columns(R)
+        ks = sorted({r['k'] for rr in R.by.values() for r in rr[0]})
+        print(f'\n**{half} body, how many movements** (in brackets: without a pause)\n\n| motor | g | USD | ' + ' | '.join(f'{100 * k:.0f}%' for k in ks) + ' |\n|---|---|---|' + '---|' * len(ks))
+        print('| can be judged | | | ' + ' | '.join(str(R.count(half, cols[0], k)[1]) for k in ks) + ' |')
+        for m in cols:
+            print(f"| {label(m)} | {1e3 * R.mot[m]['mass_kg']:.0f} | {R.mot[m]['price_usd'] or 0:.0f} | " + ' | '.join('{} ({})'.format(R.count(half, m, k)[0], R.count(half, m, k, True)[0]) for k in ks) + ' |')
         print(f'\n**{half} body**\n\n| movement | ' + ' | '.join(label(m) for m in cols) + ' |\n|---|' + '---|' * len(cols))
         for mv in R.moves:
             print(f"| {mv.replace('_', ' ')} | " + ' | '.join(text(R.cell(mv, half, m), R.cell(mv, half, m, heat=True)) for m in cols) + ' |')
 
 
-def draw(R, png, sets):
+def draw(R, png):
+    """Two tables one above the other, narrow enough for a phone: movement by motor, highest speed, and the counts under them."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.colors import LinearSegmentedColormap
-    ink, soft, paper = '#1c1c1a', '#6b6a65', '#fcfcfb'
+    ink, soft, paper, hot = '#1c1c1a', '#6b6a65', '#fcfcfb', '#c2410c'
     ramp = LinearSegmentedColormap.from_list('b', ['#eef5fd', '#cce3fd', '#9dc8f7', '#6aabf1', '#338ced', '#2370cd', '#1757ac'])
-    cols = columns(R)
+    cols = [m for m in columns(R) if suitable(R.mot[m])]
     plt.rcParams['font.family'] = 'Helvetica Neue'
-    fig, axes = plt.subplots(2, 1, figsize=(19, 22), facecolor=paper)
+    n, rows = len(cols), len(R.moves)
+    fig, axes = plt.subplots(2, 1, figsize=(13, 25), facecolor=paper)
     for ax, half in zip(axes, HALVES):
         ax.set_facecolor(paper)
-        table = [('today', None)] + [(None, m) for m in cols]
         for y, mv in enumerate(R.moves):
-            for x, (s, m) in enumerate(table):
-                x0 = x + (.35 if x else 0)
-                if s:
-                    c, h = sets_cell(sets, s, mv, half), sets_cell(sets, s, mv, half, True)
-                else:
-                    c, h = R.cell(mv, half, m), R.cell(mv, half, m, heat=True)
+            for x, m in enumerate(cols):
+                c, h = R.cell(mv, half, m), R.cell(mv, half, m, heat=True)
                 if not c[1]:
-                    ax.text(x0 + .5, y + .5, '–', ha='center', va='center', color=soft, fontsize=11)
+                    ax.text(x + .5, y + .5, '–', ha='center', va='center', color=soft, fontsize=13)
                     continue
-                v = c[0] / 100
-                ax.add_patch(plt.Rectangle((x0 + .03, y + .04), .94, .92, color=ramp(v), lw=0))
-                col = 'white' if v > .55 else ink
-                a = f"{c[0]}{'+' if c[0] == c[1] < 100 and c[0] else ''}"
-                hot = h[0] < c[0]
-                ax.text(x0 + .5, y + (.38 if hot else .5), a if c[0] else 'no', ha='center', va='center', color=col if c[0] else soft, fontsize=13, fontweight='medium')
-                if hot:
-                    ax.text(x0 + .5, y + .77, f'hot >{h[0]}' if h[0] else 'hot', ha='center', va='center', color=col, fontsize=8.5)
-        n = len(table) + .35
+                v = c[0] / 130
+                ax.add_patch(plt.Rectangle((x + .03, y + .04), .94, .92, color=ramp(v), lw=0))
+                ax.text(x + .5, y + .5, f"{c[0]}{'+' if c[0] == c[1] < 130 and c[0] else ''}" if c[0] else 'no', ha='center', va='center', color='white' if v > .55 else ink if c[0] else soft, fontsize=15)
+                if h[0] < c[0]:
+                    ax.add_patch(plt.Polygon([(x + .97, y + .04), (x + .97, y + .34), (x + .75, y + .04)], color=hot, lw=0))
+        for i, k in enumerate(SPEEDS):
+            y = rows + .5 + i
+            for x, m in enumerate(cols):
+                ax.text(x + .5, y + .5, str(R.count(half, m, k)[0]), ha='center', va='center', color=ink, fontsize=17, fontweight='bold')
+            ax.text(-.12, y + .5, f'manages at {100 * k:.0f}%, of {R.count(half, cols[0], k)[1]}', ha='right', va='center', color=ink, fontsize=13, fontweight='bold')
+        ax.plot([-4, n], [rows + .25] * 2, color=soft, lw=.8, clip_on=False)
         ax.set_xlim(0, n)
-        ax.set_ylim(len(R.moves), 0)
-        heads = ["today's\nset"] + [f"{label(m).replace(' (', chr(10) + '(').replace('EduLite ', 'EduLite' + chr(10)).replace('-', '-' + chr(10), 1)}\n{R.mot[m]['mass_kg'] * 1e3:.0f} g\n" + (f"${R.mot[m]['price_usd']:.0f}" if R.mot[m]['price_usd'] else 'no price') for m in cols]
-        ax.set_xticks([x + (.35 if x else 0) + .5 for x in range(len(table))], heads, fontsize=9.5, color=ink)
-        ax.xaxis.tick_top()
-        ax.set_yticks(np.arange(len(R.moves)) + .5, [f"{mv.replace('_', ' ')}{'' if mv in MEASURED else ' °'}  ({R.top(mv)}%)" for mv in R.moves], fontsize=12, color=ink)
+        ax.set_ylim(rows + .6 + len(SPEEDS), 0)
+        for x, m in enumerate(cols):
+            ax.text(x + .35, -.15, f"{label(m)}", rotation=55, ha='left', va='bottom', fontsize=13, color=ink, rotation_mode='anchor')
+            ax.text(x + .5, rows + .9 + len(SPEEDS), f"{R.mot[m]['mass_kg'] * 1e3:.0f} g\n${R.mot[m]['price_usd']:.0f}", ha='center', va='top', fontsize=12, color=soft)
+        ax.set_xticks([])
+        ax.set_yticks(np.arange(rows) + .5, [f"{mv.replace('_', ' ')}{'' if R.top(mv) >= 130 else f' (to {R.top(mv)}%)'}" for mv in R.moves], fontsize=14, color=ink)
         ax.tick_params(length=0)
         for sp in ax.spines.values():
             sp.set_visible(False)
-        what = 'Lower body: this motor on all 12 hip, knee and ankle joints' if half == 'lower' else 'Upper body: this motor on all 8 shoulder and elbow joints'
-        ax.set_title(what, loc='left', fontsize=16, color=ink, pad=14, fontweight='bold')
-    fig.text(.012, .985, 'Which motor manages which ape movement on the 50 cm robot, in % of true speed', fontsize=21, color=ink, fontweight='bold', va='top')
-    lines = ('100% = the ape\'s motion at robot size, 1.8x the pace of the clips (gorilla 2x); the clips\' own pace is 51–56%.  Large number: fastest pace with the short peaks inside the motor; "no": not even at 10%.',
-             '"hot >30": repeated without pause it overheats above 30%; "hot": at any pace.   In brackets: fastest pace at which the movement itself can be judged; "+": the motor still manages that.',
-             '° timing of the movement assumed, not measured.   Calculated for a perfect controller, without margin for pushes or errors: passing is necessary, not sufficient.   * AKE40-6 comes without driver.')
-    fig.text(.012, .967, '\n'.join(lines), fontsize=12, color=soft, va='top', linespacing=1.5)
-    fig.subplots_adjust(left=.125, right=.99, top=.862, bottom=.01, hspace=.19)
-    fig.savefig(png, dpi=110, facecolor=paper)
+        ax.text(-3.6, -3.1, 'LEGS: this motor on all 12 hip, knee and ankle joints' if half == 'lower' else 'ARMS: this motor on all 8 shoulder and elbow joints', fontsize=18, color=ink, fontweight='bold')
+    fig.text(.02, .988, 'How fast can each motor do our ape movements?', fontsize=25, color=ink, fontweight='bold', va='top')
+    lines = ('Number = fastest speed the motor manages, in %, tried from 10 to 130. 100 = the ape\'s movement scaled',
+             'to the 50 cm robot; the animation as it plays is about 55. "no" = not even at 10.',
+             '"+" = manages the fastest speed that can be judged ("to ..%"): beyond it the movement itself has no',
+             'possible floor forces. Orange corner = overheats when repeated without a pause at that speed.',
+             'Calculated for a perfect controller: no margin for pushes or errors.')
+    fig.text(.02, .970, '\n'.join(lines), fontsize=13.5, color=soft, va='top', linespacing=1.4)
+    fig.subplots_adjust(left=.265, right=.985, top=.845, bottom=.03, hspace=.27)
+    fig.savefig(png, dpi=100, facecolor=paper)
 
 
 def sets_cell(sets, name, move, half, heat=False):
@@ -180,7 +202,29 @@ def show_sets(R, sets, chosen):
         kg = next(r for r in sets['sweep'] if r['half'] == n)['rows'][0]['kg']
         print(f"\n{n}: {kg:.2f} kg, USD {cost(R, s, LOWER)} + {cost(R, s, UPPER)}; " + ', '.join(f'{g} {label(m)}' for g, m in s.items()))
         for half in HALVES:
+            c = [(k, *tally([sets_cell(sets, n, mv, half, h) for mv in R.moves], [R.top(mv) for mv in R.moves], k)) for h in (False, True) for k in SPEEDS]
+            print(f'  {half}: manages ' + ', '.join(f'{x} of {y} at {100 * k:.0f}%' for k, x, y in c[:len(SPEEDS)]) + '; without a pause ' + ', '.join(str(x) for _, x, _ in c[len(SPEEDS):]))
             print(f'  {half}: ' + ', '.join(f"{mv} {text(sets_cell(sets, n, mv, half), sets_cell(sets, n, mv, half, True))}" for mv in R.moves))
+
+
+def rules(R, others):
+    """How much the counts hang on the rule: 97% instead of 99% of the frames; every slower step managed too; and other runs (ape_moves_needs.py --margin, --smooth)."""
+    def strict(rows, half, cover):
+        top = 0
+        for r in sorted(rows, key=lambda r: r['k']):
+            if r['explained'] >= JUDGED:
+                if min(r['cover'][g] for g in HALVES[half]) < cover:
+                    break
+                top = round(100 * r['k'])
+        return top
+
+    def loose(rows, half, cover):
+        return round(100 * max((r['k'] for r in rows if r['explained'] >= JUDGED and min(r['cover'][g] for g in HALVES[half]) >= cover), default=0))
+    ways = dict(rule=(R, loose, COVER), **{'97% of the frames': (R, loose, .97), 'every slower step too': (R, strict, COVER)}, **{n: (O, loose, COVER) for n, O in others.items()})
+    for half in HALVES:
+        print(f'\n**{half} body**, movements managed at ' + ' / '.join(f'{100 * k:.0f}%' for k in SPEEDS) + '\n\n| motor | ' + ' | '.join(ways) + ' |\n|---|' + '---|' * len(ways))
+        for m in (m for m in columns(R) if suitable(R.mot[m])):
+            print(f'| {label(m)} | ' + ' | '.join(' / '.join(str(sum(min(f(rows, half, c) for rows in Q.by[mv, half, m]) >= round(100 * k) for mv in Q.moves)) for k in SPEEDS) for Q, f, c in ways.values()) + ' |')
 
 
 def against(R, O):
@@ -198,8 +242,11 @@ def main():
     ap.add_argument('dir', type=Path)
     ap.add_argument('--draw', type=Path, metavar='PNG')
     ap.add_argument('--against', type=Path, help='another run of ape_moves_needs.py, e.g. with other smoothing')
+    ap.add_argument('--rules', type=Path, nargs='*', metavar='DIR', help='counts under other rules, and of other runs')
     a = ap.parse_args()
     R = Report(a.dir)
+    if a.rules is not None:
+        return rules(R, {d.name: Report(d) for d in a.rules})
     if a.against:
         return against(R, Report(a.against))
     if not a.draw:
@@ -208,7 +255,7 @@ def main():
     sets, chosen = json.loads((a.dir / 'moves-sets.json').read_text()), json.loads((a.dir / 'sets.json').read_text())
     markdown(R)
     show_sets(R, sets, chosen)
-    draw(R, a.draw, sets)
+    draw(R, a.draw)
 
 
 if __name__ == '__main__':

@@ -301,29 +301,105 @@ agreement after scaling 13-30 px rms). All methods use the balanced copy; only h
   the rest is motion the 24 fps tracks cannot make consistent (a 200 ms smoothing in place of 60 ms takes the
   skeleton to 38% / 14% / 16%).
 
-## 12. Which motor manages which of the 50 kept ape clips (`ape_moves_*.py`, 2026-12-28)
+## 12. Which motor manages which of our animated ape movements, 10-130% speed (`ape_moves_*.py`, 2026-12-28)
 
-Owner 2026-12-28: estimate which motor can perform which of the generated movements we find realistic, with speed reduced step by step and upper and lower body apart. Calculation only: no physics
-rollout, no controller. Scripts: `ape_moves_body.py` (movement onto the body), `ape_moves_needs.py` (forces, motors), `ape_moves_table.py` (tables, picture, sets), `ape_moves_check.py` (hand check).
+Owner 2026-12-28: judge the motors against the movements we animated on our ape models, not against videos: which motor of reasonable price, weight and strength manages which movement, how much slower it has to go or how much
+faster (up to 30%) it still could, how many movements that makes per motor, legs and arms apart. Calculation only: no physics rollout, no controller. Input: the source animations (`moves.py`, `plain_ape.py`) of the 50 kept clips,
+19 movements. Scripts: `ape_moves_body.py` (movement onto the body), `ape_moves_needs.py` (forces, motors), `ape_moves_table.py` (tables, picture, sets), `ape_moves_check.py` (hand check).
 
-**Answer**
+**Answer.** Movements managed, one motor type on all joints of that half, today's motors on the other half. 100% = the ape's movement scaled to the robot; the animation as it plays is 51-56%.
 
-| motors | body | price of the 20 motors | what it manages, both halves together |
-|---|---|---|---|
-| today's set (ST3025 / STS3250 / C047) | 4.5 kg | $1,204 | drinking and begging at true speed, foraging at 80%; knuckle walk at 10-20% |
-| EduLite 05 at hip pitch, GIM4305-10 on the other legs and the arms | 6.0 kg | $860 + $560 = $1,420 | 10 of 19 at 90-100%: knuckle walk, drink, forage, look around, reach up, sit down, beg, eat, scratch, swagger; squat jump at 80% |
-| RS00 legs, GIM4305-10 arms | 7.7 kg | $1,500 + $560 = $2,060 | also three-limbed carrying, upright walk and squat jump at 90%, chest beat as far as it can be judged (70%): 14 of 19 |
-| RS02 everywhere | 10.9 kg | $1,740 + $1,160 = $2,900 | everything, hanging and climbing too: climbing 90-100%, swinging along 70%, gallop as far as it can be judged (50%) |
+| legs | g | USD | at 60% (of 18) | 80% (of 17) | 100% (of 15) | 130% (of 10) | what it does not manage at 80% or at the fastest speed that can be judged |
+|---|---|---|---|---|---|---|---|
+| RS00 | 310 | 125 | 18 | 17 | 15 | 9 | nothing |
+| EduLite 05 at 48 V | 242 | 80 | 17 | 16 | 14 | 8 | upright walk (30%), gallop, chest beat (60 of 70%) |
+| RS05 | 191 | 110 | 17 | 16 | 14 | 8 | upright walk (20%), gallop, chest beat (60 of 70%) |
+| EduLite 05 at 24 V | 242 | 80 | 16 | 15 | 12 | 6 | also carrying on three limbs (20%) |
+| GIM4305-10 | 150 | 70 | 15 | 15 | 13 | 5 | also carrying; at its limit at the hip, see sensitivity |
 
-- **The arms split into two worlds.** Hanging and climbing need 5-7 N m at the shoulder; everything on the ground but the gallop stays at 2 N m or below and needs speed instead (elbow 14-24 rad/s). GIM4305-10 is the cheapest that
-  covers the ground, RS00 the cheapest that hangs. No motor lighter than RS00 (310 g) hangs by one arm at more than 10%.
-- **Movements that drive the legs:** upright walk, gallop, chest beat and carrying on three limbs (hip pitch 5-7 N m); standing up and sitting down come next (4-5 N m). The knuckle walk needs 3.8 N m and 12 rad/s at the hip,
-  16 rad/s at the knee. Today's leg servos end at 3.6 N m and 8 rad/s.
-- **At the pace of the clips** (51-56% of true speed) RS05 or EduLite 05 legs manage all but upright walk and gallop (EduLite 05 also not carrying), when they are the only heavy motors on the body.
-- **Weight eats strength:** RS00 instead of GIM4305-10 arms adds 1.3 kg and takes carrying from 90 to 70%. The columns below change one half only; the sets above were recalculated with their whole weight.
-- **Heat:** the $1,420 set overheats when looking around, reaching up, swaggering (legs) or foraging (arms) is repeated without pause; hanging overheats even RS02 shoulders. Single performances are fine as far as this estimate goes.
+| arms | g | USD | at 60% (of 18) | 80% (of 17) | 100% (of 15) | 130% (of 10) | what it does not manage at 80% or at the fastest speed that can be judged |
+|---|---|---|---|---|---|---|---|
+| RS02 | 405 | 145 | 18 | 17 | 14 | 8 | nothing |
+| RS01 | 380 | 130 | 18 | 17 | 13 | 5 | chest beat (60 of 70%) |
+| RS00 | 310 | 125 | 17 | 17 | 12 | 5 | chest beat (50 of 70%) |
+| GIM4305-10 | 150 | 70 | 14 | 13 | 11 | 7 | climbing up and down, hanging, swinging along, gallop: not at any speed |
+| RS05 | 191 | 110 | 16 | 13 | 10 | 5 | climbing up and down (60-70%, overheats); hanging, swinging along, gallop not at any speed |
+
+- **Legs: RS00 is the lightest and cheapest that manages everything that can be judged.** EduLite 05 and RS05 miss the upright walk and the gallop. RS01, RS02 and RS06 give the legs nothing more; RS03 and RS04 are so heavy that they do worse.
+- **Arms: GIM4305-10 for everything on the ground but the gallop, RS00 or stronger for hanging and climbing.** Ground movements need speed (elbow 14-24 rad/s) at 2 N m or less, hanging and climbing 5-8 N m at the shoulder.
+- **Today's bus servos are too slow:** the best of them (ST3025, STS3250) manage 7 of 17 movements in the legs and 3 in the arms at 80%.
+- **Faster than 100%** is mostly limited by the movement: at 130% only 10 of 19 still have possible floor forces. RS00 legs do 9 of these 10 (not the carrying, 100%), GIM4305-10 arms 7, RS02 arms 8.
+
+**Whole sets, with their full weight on the body** (this costs a few movements against the tables above):
+
+| motors | body | legs + arms, USD | legs at 60 / 80 / 100 / 130% | arms at 60 / 80 / 100 / 130% |
+|---|---|---|---|---|
+| today's set (ST3025 / STS3250 / C047) | 4.5 kg | 691 + 513 = 1,204 | 8 / 7 / 5 / 4 | 4 / 3 / 2 / 1 |
+| EduLite 05 (24 V) hip pitch, GIM4305-10 rest | 6.0 kg | 860 + 560 = 1,420 | 15 / 15 / 12 / 6 | 14 / 13 / 11 / 8 |
+| EduLite 05 (48 V) legs, GIM4305 arms | 6.9 kg | 960 + 560 = 1,520 | 15 / 15 / 12 / 7 | 14 / 13 / 11 / 7 |
+| RS05 everywhere | 6.6 kg | 1320 + 880 = 2,200 | 15 / 14 / 12 / 5 | 14 / 13 / 11 / 5 |
+| EduLite 05 (48 V) everywhere | 7.6 kg | 960 + 640 = 1,600 | 15 / 13 / 11 / 5 | 14 / 13 / 8 / 6 |
+| RS00 legs, GIM4305 arms | 7.7 kg | 1500 + 560 = 2,060 | 18 / 17 / 15 / 9 | 14 / 13 / 10 / 7 |
+| RS00 legs, EduLite 05 (48 V) arms | 8.4 kg | 1500 + 640 = 2,140 | 18 / 17 / 14 / 9 | 14 / 13 / 8 / 6 |
+| RS00 everywhere | 9.0 kg | 1500 + 1000 = 2,500 | 18 / 16 / 14 / 9 | 17 / 16 / 12 / 5 |
+| RS02 everywhere | 10.9 kg | 1740 + 1160 = 2,900 | 18 / 17 / 15 / 9 | 18 / 16 / 13 / 8 |
+| can be judged | | | 18 / 17 / 15 / 10 | 18 / 17 / 15 / 10 |
+
+- GIM4305-10 takes at most 40 V, so beside 48 V motors it needs a supply of its own. The $1,420 set runs on 24 V throughout.
+- Searched for the cheapest set of at most two kinds per half: RS00 at hip pitch and knee with EduLite 05 (48 V) on the other leg joints costs $1,140 instead of $1,500 and keeps 18 / 17 / 14 / 9.
+- **Heat:** the $1,420 set manages 12 / 12 / 10 / 5 in the legs when a movement is repeated without a pause; RS00 legs lose nothing. Hanging overheats even RS00 and RS02 shoulders when their full weight is on the body.
 - **Independent of any motor:** 28 of the 32 motions fold the hip further than today's 85 deg stop (`package_complete_leg_hip.bom.yaml`), sitting up to 168 deg; the hanging ones fold the knee past its 95 deg.
   With the hip's order yaw, pitch, roll, a hip folded 90 deg (all fours) turns yaw and roll about the same axis, so the leg loses its own twist just where the knuckle walk uses it.
+
+**How sure the counts are.** Movements managed at 60 / 80 / 100 / 130%, under other rules. "97%": three instead of one frame in a hundred may lie outside the motor's line. "Every slower step too": a motor that fails at some slower
+step counts only up to there. "x1.3": the motor must have 30% more torque than asked for, a reserve for pushes and errors.
+
+**lower body**, movements managed at 60% / 80% / 100% / 130%
+
+| motor | rule | 97% of the frames | every slower step too | torque x1.3 |
+|---|---|---|---|---|
+| ST3215-C047 | 6 / 4 / 2 / 2 | 7 / 6 / 4 / 3 | 6 / 4 / 2 / 2 | 6 / 3 / 2 / 2 |
+| ST3215-HS | 7 / 6 / 4 / 3 | 7 / 7 / 5 / 4 | 6 / 5 / 4 / 3 | 7 / 6 / 4 / 2 |
+| GIM3505-8 | 7 / 6 / 4 / 3 | 8 / 7 / 5 / 4 | 7 / 6 / 4 / 3 | 6 / 4 / 3 / 1 |
+| STS3250 | 7 / 7 / 5 / 3 | 11 / 7 / 6 / 4 | 6 / 6 / 5 / 3 | 7 / 7 / 5 / 2 |
+| GIM4305-10 | 15 / 15 / 13 / 5 | 15 / 15 / 13 / 8 | 14 / 11 / 8 / 4 | 14 / 13 / 9 / 5 |
+| ST3025 | 8 / 7 / 6 / 4 | 11 / 8 / 6 / 5 | 6 / 6 / 6 / 4 | 7 / 7 / 5 / 3 |
+| EduLite 05 (24 V) | 16 / 15 / 12 / 6 | 18 / 16 / 14 / 7 | 16 / 14 / 12 / 6 | 15 / 14 / 9 / 6 |
+| EduLite 05 (48 V) | 17 / 16 / 14 / 8 | 18 / 16 / 15 / 9 | 16 / 15 / 14 / 8 | 15 / 15 / 12 / 6 |
+| RS05 (36 V) | 17 / 16 / 14 / 8 | 18 / 16 / 14 / 9 | 16 / 15 / 13 / 8 | 15 / 15 / 13 / 6 |
+| RS00 | 18 / 17 / 15 / 9 | 18 / 17 / 15 / 10 | 17 / 16 / 14 / 9 | 18 / 17 / 14 / 8 |
+| RS01 | 18 / 17 / 15 / 9 | 18 / 17 / 15 / 10 | 17 / 16 / 15 / 9 | 18 / 17 / 15 / 9 |
+| AK40-10 | 15 / 15 / 13 / 6 | 15 / 15 / 14 / 9 | 15 / 15 / 9 / 4 | 15 / 13 / 10 / 5 |
+| RS02 | 18 / 17 / 15 / 9 | 18 / 17 / 15 / 10 | 18 / 17 / 15 / 9 | 18 / 17 / 15 / 9 |
+| RSBL85-12 | 7 / 7 / 6 / 4 | 10 / 7 / 6 / 4 | 6 / 6 / 6 / 4 | 7 / 7 / 6 / 4 |
+| DM-J3507 | 14 / 13 / 9 / 5 | 15 / 15 / 13 / 8 | 11 / 9 / 7 / 4 | 11 / 9 / 6 / 3 |
+| AK45-10 | 16 / 14 / 12 / 7 | 17 / 16 / 14 / 7 | 16 / 14 / 12 / 7 | 16 / 13 / 10 / 6 |
+| DM-J4310 | 16 / 15 / 12 / 7 | 18 / 16 / 14 / 7 | 16 / 14 / 12 / 7 | 16 / 14 / 11 / 6 |
+
+**upper body**, movements managed at 60% / 80% / 100% / 130%
+
+| motor | rule | 97% of the frames | every slower step too | torque x1.3 |
+|---|---|---|---|---|
+| ST3215-C047 | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 | 1 / 1 / 0 / 0 |
+| ST3215-HS | 4 / 4 / 3 / 1 | 5 / 4 / 3 / 1 | 4 / 4 / 3 / 1 | 4 / 4 / 2 / 1 |
+| GIM3505-8 | 11 / 8 / 5 / 3 | 14 / 12 / 8 / 4 | 10 / 5 / 5 / 3 | 6 / 4 / 3 / 2 |
+| STS3250 | 4 / 3 / 2 / 1 | 4 / 3 / 2 / 1 | 4 / 3 / 2 / 1 | 4 / 2 / 1 / 0 |
+| GIM4305-10 | 14 / 13 / 11 / 7 | 14 / 13 / 12 / 9 | 14 / 13 / 11 / 7 | 14 / 13 / 9 / 6 |
+| ST3025 | 4 / 3 / 3 / 1 | 4 / 4 / 3 / 1 | 4 / 3 / 3 / 1 | 4 / 3 / 2 / 1 |
+| EduLite 05 (24 V) | 14 / 9 / 5 / 5 | 15 / 14 / 9 / 5 | 13 / 9 / 5 / 5 | 13 / 8 / 5 / 5 |
+| EduLite 05 (48 V) | 16 / 13 / 8 / 6 | 16 / 15 / 11 / 8 | 16 / 13 / 7 / 5 | 14 / 12 / 6 / 5 |
+| RS05 (36 V) | 16 / 13 / 10 / 5 | 16 / 15 / 12 / 8 | 16 / 13 / 10 / 5 | 14 / 13 / 7 / 5 |
+| RS00 | 17 / 17 / 12 / 5 | 18 / 17 / 15 / 7 | 17 / 16 / 11 / 5 | 17 / 14 / 9 / 5 |
+| RS01 | 18 / 17 / 13 / 5 | 18 / 17 / 15 / 7 | 18 / 17 / 13 / 5 | 17 / 17 / 11 / 5 |
+| AK40-10 | 14 / 13 / 8 / 5 | 14 / 13 / 11 / 8 | 14 / 12 / 7 / 5 | 14 / 12 / 6 / 5 |
+| RS02 | 18 / 17 / 14 / 8 | 18 / 17 / 15 / 8 | 18 / 17 / 14 / 6 | 18 / 16 / 11 / 7 |
+| RSBL85-12 | 3 / 2 / 1 / 1 | 3 / 2 / 1 / 1 | 3 / 2 / 1 / 1 | 3 / 2 / 1 / 1 |
+| DM-J3507 | 14 / 13 / 8 / 6 | 14 / 13 / 11 / 8 | 14 / 12 / 7 / 5 | 14 / 11 / 6 / 5 |
+| AK45-10 | 15 / 7 / 6 / 4 | 15 / 13 / 8 / 4 | 14 / 5 / 5 / 4 | 13 / 7 / 5 / 4 |
+| DM-J4310 | 15 / 8 / 5 / 4 | 15 / 14 / 8 / 5 | 14 / 8 / 5 / 4 | 13 / 8 / 5 / 4 |
+
+- GIM4305-10 at the hip pitch is on the edge (3.8 N m needed in the knuckle walk, 3.82 stall): with 30% reserve its legs fall from 13 to 9 at 100%. RS00, RS01 and RS02 legs hardly change.
+- In the arms a 30% reserve costs most motors two or three movements at 100%.
 
 **What 100% means.** Two questions, one scale:
 - *True speed at robot size* (main): lengths shrink to the robot's 17.3 cm leg, time by the square root of that (equal Froude number): 1.8x faster than the ape, gorilla 2.0x. It is the main one because gravity
@@ -341,99 +417,157 @@ A jump at 90% speed is a jump of 81% height, not a slower jump.
   within reach (convex least squares, per movement and speed; up to 7 cm, chest beat 10). Exact animation instead of tracked video makes this work, where section 10 had to give it up. What still cannot be explained, or needs more than 6 cm, is left out;
   a speed counts only when at least two thirds of the frames remain.
 - Of all force splits that carry the body, the one with the least joint torque counts. Each motor also turns its own rotor and friction and carries its own weight at its joint (as `tracking.heavier_servos`).
-- Possible = on every joint of that half 99% of the frames lie inside the motor's straight torque-speed line. Heat is separate: RMS torque over the clip against the rated torque.
+- Possible = on every joint of that half 99% of the frames lie inside the motor's straight torque-speed line, at that speed or a faster one (single steps hang on one frame). Heat is separate: RMS torque over the clip against the rated torque.
 - Upper and lower body: the split of `demand.py` and `allocation.py` (legs = hip, knee, ankle; arms = shoulder, elbow) and the legs-only comparisons of `actuators-power-and-electronics.md` and the RS05 study. A sweep of speed per half was
   not found in any branch; it is new here.
 - Hand check: a still crouch, knee 0.927 N m by hand and 0.926 calculated; a swinging arm agrees within 0.1%.
-- Smoothing (60 ms of ape time) at 42 ms: 97% of the table within one step of 10%, needs unchanged in the median. At 120 ms: 85% within one step, on average 5 points lower. Single cells can move by up to 60 points, so read the pattern, not one cell.
+- Smoothing (60 ms of ape time), tried up to 100% speed, at 42 ms: 97% of the table within one step of 10%, needs unchanged in the median. At 120 ms: 85% within one step, on average 5 points lower. Single cells can move by up to 60 points, so read the pattern, not one cell.
 
 **Needs at true speed** (or as judged; worst ape; N m / rad/s / W, each its own 99th percentile over the explained frames). Movements with many unexplained frames miss their hardest moments:
 chest beat (its assumed hand travel at 24 beats a second shakes a 4.5 kg body off its feet), gallop (nothing published, the invented trunk path does not fly), swinging along, and the landing of the squat jump.
 
 | movement | clips | not explained at 100% / 50% / 10% | judged up to | hip pitch | knee | ankle pitch | shoulder pitch | shoulder roll | elbow |
 |---|---|---|---|---|---|---|---|---|---|
-| knuckle walk | 18 | 12 / 0 / 0% | 100% | 3.8 / 12 / 7 | 1.8 / 16 / 11 | 1.6 / 13 / 7 | 1.4 / 14 / 10 | 1.1 / 1 / 0 | 1.4 / 18 / 14 |
-| arm hang | 2 | 25 / 29 / 28% | 100% | 0.4 / 2 / 1 | 0.2 / 2 / 0 | 0.0 / 4 / 0 | 1.6 / 23 / 8 | 5.7 / 3 / 4 | 1.1 / 20 / 4 |
-| carry walk | 2 | 12 / 11 / 15% | 100% | 5.0 / 12 / 22 | 2.7 / 18 / 33 | 2.0 / 13 / 13 | 1.6 / 16 / 10 | 0.8 / 1 / 0 | 1.0 / 22 / 8 |
-| climb | 2 | 18 / 0 / 0% | 100% | 2.2 / 18 / 14 | 1.9 / 19 / 12 | 1.2 / 11 / 3 | 4.6 / 22 / 24 | 2.4 / 6 / 7 | 3.9 / 9 / 8 |
-| climb down | 2 | 7 / 0 / 0% | 100% | 1.8 / 14 / 11 | 2.2 / 18 / 8 | 1.1 / 11 / 3 | 4.7 / 11 / 15 | 3.3 / 12 / 15 | 3.8 / 7 / 6 |
-| drink | 3 | 0 / 0 / 0% | 100% | 0.7 / 4 / 1 | 0.3 / 5 / 1 | 0.6 / 2 / 0 | 0.3 / 3 / 1 | 0.2 / 0 / 0 | 1.0 / 6 / 4 |
-| forage | 1 | 0 / 0 / 0% | 100% | 1.0 / 0 / 0 | 0.5 / 0 / 0 | 1.2 / 0 / 0 | 0.2 / 4 / 0 | 0.4 / 2 / 0 | 1.0 / 8 / 1 |
-| look around | 1 | 21 / 10 / 12% | 100% | 2.1 / 8 / 12 | 0.7 / 4 / 2 | 1.6 / 4 / 2 | 0.9 / 11 / 5 | 0.4 / 1 / 0 | 0.8 / 14 / 3 |
+| knuckle walk | 18 | 12 / 0 / 0% | 130% | 3.8 / 12 / 7 | 1.8 / 16 / 11 | 1.6 / 13 / 7 | 1.4 / 14 / 10 | 1.1 / 1 / 0 | 1.4 / 18 / 14 |
+| carry walk | 2 | 12 / 11 / 15% | 130% | 5.0 / 12 / 22 | 2.7 / 18 / 33 | 2.0 / 13 / 13 | 1.6 / 16 / 10 | 0.8 / 1 / 0 | 1.0 / 22 / 8 |
+| climb down | 2 | 7 / 0 / 0% | 130% | 1.8 / 14 / 11 | 2.2 / 18 / 8 | 1.1 / 11 / 3 | 4.7 / 11 / 15 | 3.3 / 12 / 15 | 3.8 / 7 / 6 |
+| drink | 3 | 0 / 0 / 0% | 130% | 0.7 / 4 / 1 | 0.3 / 5 / 1 | 0.6 / 2 / 0 | 0.3 / 3 / 1 | 0.2 / 0 / 0 | 1.0 / 6 / 4 |
+| forage | 1 | 0 / 0 / 0% | 130% | 1.0 / 0 / 0 | 0.5 / 0 / 0 | 1.2 / 0 / 0 | 0.2 / 4 / 0 | 0.4 / 2 / 0 | 1.0 / 8 / 1 |
+| sit beg | 1 | 0 / 0 / 0% | 130% | 0.5 / 0 / 0 | 0.1 / 0 / 0 | 0.1 / 0 / 0 | 0.2 / 2 / 0 | 0.1 / 0 / 0 | 0.1 / 4 / 1 |
+| sit down | 2 | 6 / 0 / 0% | 130% | 4.1 / 8 / 13 | 1.3 / 8 / 4 | 1.6 / 6 / 7 | 0.8 / 13 / 8 | 0.3 / 1 / 0 | 0.5 / 18 / 3 |
+| sit eat | 2 | 0 / 0 / 0% | 130% | 1.7 / 2 / 1 | 0.4 / 1 / 0 | 0.7 / 1 / 0 | 0.5 / 9 / 3 | 0.3 / 2 / 1 | 0.2 / 15 / 3 |
+| sit scratch | 1 | 0 / 0 / 0% | 130% | 1.6 / 1 / 1 | 0.3 / 1 / 0 | 0.5 / 1 / 0 | 0.2 / 8 / 1 | 0.3 / 3 / 1 | 0.2 / 10 / 2 |
+| swagger | 2 | 20 / 16 / 17% | 130% | 2.2 / 9 / 13 | 2.0 / 4 / 5 | 2.0 / 5 / 4 | 0.9 / 19 / 9 | 0.6 / 5 / 2 | 0.6 / 22 / 7 |
+| climb | 2 | 18 / 0 / 0% | 120% | 2.2 / 18 / 14 | 1.9 / 19 / 12 | 1.2 / 11 / 3 | 4.6 / 22 / 24 | 2.4 / 6 / 7 | 3.9 / 9 / 8 |
+| look around | 1 | 20 / 10 / 12% | 120% | 2.1 / 8 / 12 | 0.7 / 4 / 1 | 1.6 / 4 / 2 | 0.9 / 11 / 5 | 0.3 / 1 / 0 | 0.6 / 12 / 3 |
+| arm hang | 2 | 23 / 30 / 28% | 110% | 0.4 / 2 / 1 | 0.2 / 2 / 0 | 0.0 / 4 / 0 | 1.6 / 23 / 9 | 5.8 / 4 / 4 | 1.3 / 20 / 5 |
+| squat jump | 2 | 26 / 15 / 0% | 110% | 3.5 / 16 / 20 | 1.9 / 21 / 19 | 1.3 / 9 / 3 | 2.0 / 15 / 23 | 0.4 / 1 / 0 | 0.6 / 24 / 6 |
 | reach up | 2 | 24 / 19 / 18% | 100% | 4.6 / 10 / 11 | 2.8 / 7 / 15 | 1.8 / 5 / 6 | 1.3 / 20 / 14 | 0.5 / 2 / 1 | 0.6 / 18 / 6 |
-| sit beg | 1 | 0 / 0 / 0% | 100% | 0.5 / 0 / 0 | 0.1 / 0 / 0 | 0.1 / 0 / 0 | 0.2 / 2 / 0 | 0.1 / 0 / 0 | 0.1 / 4 / 1 |
-| sit down | 2 | 6 / 0 / 0% | 100% | 4.1 / 8 / 13 | 1.3 / 8 / 4 | 1.6 / 6 / 7 | 0.8 / 13 / 8 | 0.3 / 1 / 0 | 0.5 / 18 / 3 |
-| sit eat | 2 | 0 / 0 / 0% | 100% | 1.7 / 2 / 1 | 0.4 / 1 / 0 | 0.7 / 1 / 0 | 0.5 / 9 / 3 | 0.3 / 2 / 1 | 0.2 / 15 / 3 |
-| sit scratch | 1 | 0 / 0 / 0% | 100% | 1.6 / 1 / 1 | 0.3 / 1 / 0 | 0.5 / 1 / 0 | 0.2 / 8 / 1 | 0.3 / 3 / 1 | 0.2 / 10 / 2 |
-| squat jump | 2 | 26 / 15 / 0% | 100% | 3.5 / 16 / 20 | 1.9 / 21 / 19 | 1.3 / 9 / 3 | 2.0 / 15 / 23 | 0.4 / 1 / 0 | 0.6 / 24 / 6 |
-| swagger | 2 | 20 / 16 / 17% | 100% | 2.2 / 9 / 13 | 2.0 / 5 / 5 | 2.0 / 5 / 4 | 0.7 / 19 / 9 | 0.6 / 5 / 2 | 0.5 / 22 / 7 |
 | upright walk | 1 | 34 / 47 / 5% | 90% | 5.8 / 15 / 24 | 2.3 / 28 / 24 | 2.6 / 15 / 11 | 1.4 / 15 / 11 | 0.4 / 3 / 1 | 0.3 / 18 / 3 |
-| swing along | 2 | 57 / 17 / 66% | 80% | 0.5 / 6 / 3 | 0.3 / 4 / 1 | 0.0 / 8 / 0 | 2.6 / 21 / 11 | 7.4 / 10 / 7 | 1.8 / 26 / 12 |
+| swing along | 2 | 57 / 17 / 66% | 80% | 0.5 / 6 / 3 | 0.3 / 5 / 1 | 0.0 / 8 / 0 | 3.1 / 21 / 15 | 8.0 / 11 / 8 | 1.6 / 27 / 15 |
 | chest beat | 2 | 60 / 14 / 13% | 70% | 6.8 / 11 / 33 | 3.7 / 16 / 8 | 2.3 / 6 / 5 | 1.5 / 17 / 18 | 0.6 / 2 / 1 | 0.9 / 34 / 25 |
 | gallop | 2 | 56 / 30 / 93% | 50% | 6.5 / 19 / 48 | 3.6 / 25 / 26 | 3.2 / 26 / 41 | 3.7 / 22 / 40 | 3.7 / 2 / 2 | 2.7 / 24 / 24 |
 
-**Motors, % of true speed.** Lower body: the motor on all 12 leg joints; upper body: on all 8 arm joints; today's motors on the other half. In brackets: the share it can repeat without pause (0 = none), where that is lower.
-"+" = manages everything that can be judged. AKE40-6 comes without driver. RS05 at 48 V equals 36 V, GIM4305-10 at 36 V equals 24 V.
+**All motors.** Lower body: the motor on all 12 leg joints; upper body: on all 8 arm joints; today's motors on the other half. First how many movements a motor manages at that speed or faster, then the fastest speed per movement
+in %. In brackets: when repeated without a pause (0 = none), where that is lower. "+" = the fastest speed that can be judged. AKE40-6 comes without driver and price. RS05 at 48 V equals 36 V, GIM4305-10 at 36 V equals 24 V.
+Of reasonable price and weight (at most $170 and 420 g; the ones in the picture) are all but RS03, RS04, RS06, AK60-6 and AKE40-6.
+
+**lower body, how many movements** (in brackets: without a pause)
+
+| motor | g | USD | 10% | 20% | 30% | 40% | 50% | 60% | 70% | 80% | 90% | 100% | 110% | 120% | 130% |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| can be judged | | | 19 | 19 | 19 | 19 | 19 | 18 | 18 | 17 | 16 | 15 | 14 | 12 | 10 |
+| ST3215-C047 | 55 | 21 | 8 (7) | 6 (5) | 6 (5) | 6 (5) | 6 (5) | 6 (5) | 6 (5) | 4 (3) | 2 (1) | 2 (1) | 2 (1) | 2 (1) | 2 (1) |
+| ST3215-HS | 55 | 21 | 10 (8) | 9 (8) | 9 (8) | 9 (8) | 7 (6) | 7 (6) | 7 (6) | 6 (5) | 5 (4) | 4 (3) | 4 (3) | 3 (2) | 3 (2) |
+| GIM3505-8 | 97 | 56 | 8 (7) | 8 (7) | 7 (6) | 7 (6) | 7 (6) | 7 (6) | 7 (6) | 6 (5) | 4 (3) | 4 (3) | 4 (3) | 3 (2) | 3 (2) |
+| STS3250 | 74 | 64 | 17 (14) | 15 (14) | 11 (11) | 8 (8) | 8 (8) | 7 (7) | 7 (7) | 7 (7) | 6 (6) | 5 (5) | 5 (5) | 3 (3) | 3 (3) |
+| GIM4305-10 | 150 | 70 | 17 (14) | 17 (14) | 17 (14) | 16 (14) | 15 (14) | 15 (14) | 15 (14) | 15 (14) | 13 (12) | 13 (12) | 12 (12) | 10 (10) | 5 (5) |
+| ST3025 | 124 | 80 | 16 (14) | 16 (13) | 13 (12) | 10 (10) | 8 (8) | 8 (8) | 7 (7) | 7 (7) | 6 (6) | 6 (6) | 5 (5) | 4 (4) | 4 (4) |
+| EduLite 05 (24 V) | 242 | 80 | 18 (16) | 17 (16) | 16 (16) | 16 (16) | 16 (16) | 16 (16) | 15 (15) | 15 (15) | 14 (14) | 12 (12) | 11 (11) | 9 (9) | 6 (6) |
+| EduLite 05 (48 V) | 242 | 80 | 18 (16) | 18 (16) | 18 (16) | 17 (16) | 17 (16) | 17 (16) | 16 (15) | 16 (15) | 14 (14) | 14 (14) | 13 (13) | 11 (11) | 8 (8) |
+| RS05 (36 V) | 191 | 110 | 18 (16) | 18 (16) | 17 (16) | 17 (16) | 17 (16) | 17 (15) | 16 (15) | 16 (15) | 14 (14) | 14 (14) | 13 (13) | 10 (10) | 8 (8) |
+| RS00 | 310 | 125 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 15 (15) | 13 (13) | 11 (11) | 9 (9) |
+| RS01 | 380 | 130 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 15 (15) | 14 (14) | 11 (11) | 9 (9) |
+| AK40-10 | 190 | 136 | 17 (16) | 17 (16) | 17 (15) | 16 (15) | 15 (15) | 15 (15) | 15 (15) | 15 (15) | 13 (13) | 13 (13) | 12 (12) | 9 (9) | 6 (5) |
+| RS02 | 405 | 145 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 15 (15) | 14 (14) | 11 (11) | 9 (9) |
+| RSBL85-12 | 215 | 146 | 17 (17) | 15 (15) | 13 (13) | 12 (12) | 9 (9) | 7 (7) | 7 (7) | 7 (7) | 6 (6) | 6 (6) | 5 (5) | 4 (4) | 4 (4) |
+| DM-J3507 | 150 | 154 | 16 (10) | 16 (10) | 15 (10) | 15 (10) | 15 (10) | 14 (9) | 13 (9) | 13 (7) | 10 (5) | 9 (5) | 6 (4) | 5 (3) | 5 (3) |
+| AK45-10 | 262 | 156 | 18 (17) | 17 (17) | 16 (16) | 16 (16) | 16 (16) | 16 (16) | 14 (14) | 14 (14) | 12 (12) | 12 (12) | 10 (10) | 8 (8) | 7 (7) |
+| DM-J4310 | 300 | 167 | 18 (17) | 17 (17) | 17 (17) | 17 (17) | 17 (17) | 16 (16) | 16 (16) | 15 (15) | 12 (12) | 12 (12) | 11 (11) | 9 (9) | 7 (7) |
+| RS06 | 621 | 210 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 15 (15) | 14 (14) | 11 (11) | 9 (9) |
+| RS03 | 880 | 225 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 17 (17) | 15 (15) | 14 (14) | 12 (12) | 11 (11) | 9 (9) | 7 (7) |
+| RS04 | 1420 | 255 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 17 (17) | 15 (15) | 14 (14) | 13 (13) | 11 (11) | 9 (9) | 7 (7) |
+| AK60-6 | 380 | 299 | 18 (18) | 18 (18) | 18 (18) | 18 (18) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 15 (15) | 15 (14) | 14 (13) | 11 (11) | 9 (9) |
+| AKE40-6* | 140 | 0 | 18 (16) | 18 (16) | 18 (16) | 18 (16) | 18 (16) | 18 (15) | 16 (15) | 16 (15) | 15 (14) | 14 (14) | 13 (13) | 10 (10) | 8 (8) |
 
 **lower body**
 
-| movement | ST3215-C047 | ST3215-HS | GIM3505-8 | STS3250 | GIM4305-10 | ST3025 | EduLite 05 | RS05 (36 V) | RS00 | RS01 | AK40-10 | RS02 | RSBL85-12 | DM-J3507 | AK45-10 | DM-J4310 | RS06 | RS03 | RS04 | AK60-6 | AKE40-6* |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| knuckle walk | 0 | 0 | 0 | 20 | 90 | 30 | 100 | 100 | 100 | 100 | 80 | 100 | 20 | 80 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| arm hang | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| carry walk | 0 | 0 | 0 | 10 (0) | 0 | 0 | 20 (0) | 80 (0) | 90 | 100 | 0 | 100 | 10 | 0 | 20 | 50 | 100 | 60 | 60 | 100 (90) | 90 (0) |
-| climb | 10 | 40 | 20 | 30 | 100 | 30 | 90 | 100 | 100 | 100 | 100 | 100 | 20 | 90 (70) | 80 | 80 | 100 | 90 | 100 | 100 | 100 |
-| climb down | 10 | 40 | 0 | 20 | 100 | 40 | 100 | 100 | 100 | 100 | 100 | 100 | 30 | 100 (70) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| drink | 70 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| forage | 100 (0) | 100 (0) | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| look around | 0 | 0 | 0 | 20 (0) | 100 (0) | 30 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 40 | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| reach up | 0 | 0 | 0 | 50 | 80 | 60 | 100 | 100 | 100 | 100 | 80 | 100 | 50 | 50 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit beg | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit down | 0 | 0 | 0 | 30 | 70 | 40 | 100 | 100 | 100 | 100 | 90 | 100 | 50 | 60 (50) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit eat | 70 | 70 | 70 | 90 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit scratch | 80 | 90 | 80 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| squat jump | 0 | 10 (0) | 0 | 20 | 80 | 20 (10) | 90 | 90 | 100 | 100 | 80 | 100 | 10 | 80 (0) | 60 | 80 | 100 | 90 | 90 | 100 | 80 |
-| swagger | 0 | 0 | 0 | 30 | 100 (90) | 20 | 100 | 100 | 100 | 100 | 100 | 100 | 40 | 90 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| upright walk | 0 | 0 | 0 | 0 | 30 (0) | 0 | 10 (0) | 20 (0) | 90+ | 90+ | 30 (0) | 90+ | 0 | 0 | 10 (0) | 10 (0) | 90+ | 70 | 70 | 60 | 60 (0) |
-| swing along | 0 | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ |
-| chest beat | 0 | 0 | 0 | 10 (0) | 40 (0) | 20 (0) | 60 | 60 (50) | 70+ | 70+ | 40 (20) | 70+ | 40 | 20 (0) | 60 | 70+ | 70+ | 70+ | 70+ | 70+ | 60 (50) |
-| gallop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50+ | 50+ | 0 | 50+ | 0 | 0 | 0 | 0 | 50+ | 50+ | 50+ | 0 | 0 |
+| movement | ST3215-C047 | ST3215-HS | GIM3505-8 | STS3250 | GIM4305-10 | ST3025 | EduLite 05 (24 V) | EduLite 05 (48 V) | RS05 (36 V) | RS00 | RS01 | AK40-10 | RS02 | RSBL85-12 | DM-J3507 | AK45-10 | DM-J4310 | RS06 | RS03 | RS04 | AK60-6 | AKE40-6* |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| knuckle walk | 0 | 0 | 0 | 20 | 120 | 30 | 120 | 130 | 130 | 130 | 130 | 130 (120) | 130 | 20 | 80 | 110 | 120 | 130 | 120 | 120 | 130 | 130 |
+| carry walk | 0 | 0 | 0 | 10 (0) | 0 | 0 | 20 (0) | 80 (0) | 80 (0) | 100 | 110 | 0 | 110 | 10 | 0 | 20 | 50 | 110 | 60 | 60 | 110 (90) | 90 (0) |
+| climb down | 10 | 40 | 0 | 20 | 120 | 40 | 120 | 130 | 130 | 130 | 130 | 120 | 130 | 30 | 100 (70) | 100 | 110 | 130 | 110 | 110 | 130 | 130 |
+| drink | 70 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 100 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| forage | 130 (0) | 130 (0) | 130 (0) | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 (0) | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| sit beg | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| sit down | 0 | 0 | 0 | 30 | 120 | 40 | 120 | 120 | 120 | 130 | 130 | 110 | 130 | 50 | 60 (50) | 130 | 130 | 130 | 130 | 130 | 130 | 120 |
+| sit eat | 70 | 70 | 70 | 90 | 120 | 100 | 130 | 130 | 130 | 130 | 130 | 120 | 130 | 130 | 100 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| sit scratch | 80 | 90 | 80 | 110 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| swagger | 0 | 0 | 0 | 30 | 130 | 20 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 40 | 130 (0) | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| climb | 10 | 40 | 20 | 30 | 120+ | 30 | 90 | 120+ | 120+ | 120+ | 120+ | 120+ | 120+ | 20 | 90 (70) | 80 | 80 | 120+ | 90 | 100 | 120+ | 120+ |
+| look around | 0 | 0 | 0 | 20 (0) | 100 (0) | 30 (0) | 110 | 120+ | 110 | 120+ | 120+ | 100 | 120+ | 40 | 100 (0) | 120+ | 120+ | 120+ | 120+ | 120+ | 120+ | 110 |
+| arm hang | 80 | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ |
+| squat jump | 0 | 10 (0) | 0 | 20 | 110+ | 20 (10) | 90 | 110+ | 110+ | 110+ | 110+ | 110+ | 110+ | 10 | 80 (0) | 60 | 80 | 110+ | 90 | 90 | 110+ | 110+ |
+| reach up | 0 | 0 | 0 | 50 | 80 | 60 | 100+ | 100+ | 100+ | 100+ | 100+ | 80 | 100+ | 50 | 50 (0) | 100+ | 100+ | 100+ | 100+ | 100+ | 100+ | 100+ |
+| upright walk | 0 | 0 | 0 | 0 | 30 (0) | 0 | 10 (0) | 30 (0) | 20 (0) | 90+ | 90+ | 30 (0) | 90+ | 0 | 0 | 10 (0) | 10 (0) | 90+ | 70 | 70 | 60 | 60 (0) |
+| swing along | 0 | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ | 80+ |
+| chest beat | 0 | 0 | 0 | 10 (0) | 40 (0) | 20 (0) | 60 | 60 | 60 (50) | 70+ | 70+ | 40 (20) | 70+ | 40 | 20 (0) | 60 | 70+ | 70+ | 70+ | 70+ | 70+ | 60 (50) |
+| gallop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50+ | 50+ | 0 | 50+ | 0 | 0 | 0 | 0 | 50+ | 50+ | 50+ | 0 | 0 |
+
+**upper body, how many movements** (in brackets: without a pause)
+
+| motor | g | USD | 10% | 20% | 30% | 40% | 50% | 60% | 70% | 80% | 90% | 100% | 110% | 120% | 130% |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| can be judged | | | 19 | 19 | 19 | 19 | 19 | 18 | 18 | 17 | 16 | 15 | 14 | 12 | 10 |
+| ST3215-C047 | 55 | 21 | 11 (11) | 5 (5) | 4 (4) | 4 (4) | 3 (3) | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
+| ST3215-HS | 55 | 21 | 14 (12) | 12 (10) | 8 (6) | 5 (3) | 4 (2) | 4 (2) | 4 (2) | 4 (2) | 4 (2) | 3 (1) | 3 (1) | 1 (1) | 1 (1) |
+| GIM3505-8 | 97 | 56 | 13 (11) | 13 (11) | 13 (11) | 12 (10) | 12 (10) | 11 (9) | 9 (7) | 8 (6) | 6 (4) | 5 (3) | 4 (3) | 3 (2) | 3 (2) |
+| STS3250 | 74 | 64 | 16 (14) | 9 (7) | 6 (6) | 4 (4) | 4 (4) | 4 (4) | 3 (3) | 3 (3) | 2 (2) | 2 (2) | 1 (1) | 1 (1) | 1 (1) |
+| GIM4305-10 | 150 | 70 | 14 (13) | 14 (13) | 14 (13) | 14 (13) | 14 (13) | 14 (13) | 14 (13) | 13 (12) | 13 (12) | 11 (10) | 8 (7) | 8 (7) | 7 (5) |
+| ST3025 | 124 | 80 | 14 (14) | 11 (11) | 7 (7) | 5 (5) | 4 (4) | 4 (4) | 4 (4) | 3 (3) | 3 (3) | 3 (3) | 2 (2) | 1 (1) | 1 (1) |
+| EduLite 05 (24 V) | 242 | 80 | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 15 (13) | 14 (13) | 11 (11) | 9 (9) | 7 (7) | 5 (5) | 5 (5) | 5 (5) | 5 (5) |
+| EduLite 05 (48 V) | 242 | 80 | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 15 (14) | 13 (13) | 11 (11) | 8 (8) | 8 (8) | 8 (8) | 6 (6) |
+| RS05 (36 V) | 191 | 110 | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 15 (14) | 13 (13) | 13 (13) | 10 (10) | 8 (8) | 8 (8) | 5 (5) |
+| RS00 | 310 | 125 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 17 (17) | 17 (17) | 17 (17) | 14 (14) | 12 (11) | 8 (8) | 8 (8) | 5 (5) |
+| RS01 | 380 | 130 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 17 (17) | 17 (17) | 15 (15) | 13 (13) | 10 (10) | 10 (10) | 5 (5) |
+| AK40-10 | 190 | 136 | 14 (14) | 14 (14) | 14 (14) | 14 (14) | 14 (14) | 14 (14) | 14 (14) | 13 (13) | 11 (11) | 8 (8) | 8 (8) | 8 (8) | 5 (5) |
+| RS02 | 405 | 145 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 14 (14) | 10 (10) | 10 (10) | 8 (8) |
+| RSBL85-12 | 215 | 146 | 16 (14) | 9 (8) | 6 (5) | 4 (4) | 4 (4) | 3 (3) | 3 (3) | 2 (2) | 1 (1) | 1 (1) | 1 (1) | 1 (1) | 1 (1) |
+| DM-J3507 | 150 | 154 | 14 (12) | 14 (12) | 14 (12) | 14 (12) | 14 (12) | 14 (12) | 14 (12) | 13 (11) | 11 (9) | 8 (6) | 8 (5) | 7 (4) | 6 (4) |
+| AK45-10 | 262 | 156 | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 15 (13) | 15 (13) | 9 (8) | 7 (7) | 7 (7) | 6 (6) | 4 (4) | 4 (4) | 4 (4) |
+| DM-J4310 | 300 | 167 | 16 (16) | 16 (16) | 16 (16) | 16 (16) | 15 (15) | 15 (15) | 12 (12) | 8 (8) | 7 (7) | 5 (5) | 5 (5) | 5 (5) | 4 (4) |
+| RS06 | 621 | 210 | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 19 (19) | 18 (18) | 18 (18) | 17 (17) | 16 (16) | 13 (13) | 10 (10) | 10 (10) | 8 (8) |
+| RS03 | 880 | 225 | 18 (18) | 18 (18) | 18 (18) | 18 (18) | 17 (17) | 17 (17) | 14 (14) | 12 (12) | 10 (10) | 8 (8) | 6 (6) | 5 (5) | 4 (4) |
+| RS04 | 1420 | 255 | 18 (18) | 18 (18) | 18 (18) | 18 (18) | 17 (17) | 17 (17) | 14 (14) | 12 (12) | 11 (11) | 8 (8) | 6 (6) | 5 (5) | 4 (4) |
+| AK60-6 | 380 | 299 | 18 (15) | 18 (15) | 18 (15) | 17 (15) | 17 (15) | 16 (14) | 14 (13) | 14 (13) | 13 (12) | 11 (10) | 9 (8) | 8 (8) | 5 (5) |
+| AKE40-6* | 140 | 0 | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 16 (14) | 15 (13) | 15 (13) | 10 (10) | 9 (9) | 9 (9) | 5 (5) |
 
 **upper body**
 
-| movement | ST3215-C047 | ST3215-HS | GIM3505-8 | STS3250 | GIM4305-10 | ST3025 | EduLite 05 | RS05 (36 V) | RS00 | RS01 | AK40-10 | RS02 | RSBL85-12 | DM-J3507 | AK45-10 | DM-J4310 | RS06 | RS03 | RS04 | AK60-6 | AKE40-6* |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| knuckle walk | 10 | 30 | 0 | 10 | 100 | 20 | 70 | 90 | 80 | 80 | 80 | 100 | 10 | 80 | 60 | 70 | 90 | 70 | 60 | 80 | 90 |
-| arm hang | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 100 | 100 | 0 | 100 | 10 (0) | 0 | 0 | 0 | 100 | 80 | 80 | 40 (0) | 0 |
-| carry walk | 0 | 10 | 80 | 10 | 100 | 10 | 70 | 100 | 100 | 100 | 100 | 100 | 0 | 100 | 60 | 70 | 100 | 60 | 60 | 100 | 100 |
-| climb | 0 | 0 | 0 | 20 (0) | 0 | 0 | 50 (0) | 70 (0) | 100 | 100 | 0 | 100 | 20 | 0 | 70 (0) | 70 | 100 | 80 | 80 | 100 (0) | 90 (0) |
-| climb down | 0 | 0 | 0 | 20 (0) | 0 | 0 | 60 (0) | 60 (0) | 90 | 100 | 0 | 100 | 30 (0) | 0 | 60 (0) | 60 | 100 | 100 | 100 | 60 (0) | 90 (0) |
-| drink | 50 | 100 (0) | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 80 | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| forage | 50 | 100 (0) | 100 (0) | 80 | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 70 | 100 (0) | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| look around | 10 | 30 | 90 | 20 | 100 | 30 | 90 | 100 | 90 | 100 | 90 | 100 | 20 | 90 | 90 | 90 | 100 | 90 | 90 | 100 | 100 |
-| reach up | 10 | 20 | 60 | 10 | 100 | 20 | 60 | 100 | 100 | 100 | 90 | 100 | 10 | 90 | 60 | 60 | 100 | 80 | 90 | 100 | 100 |
-| sit beg | 90 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit down | 10 | 30 | 60 | 30 | 100 | 30 | 80 | 100 | 100 | 100 | 100 | 100 | 20 | 100 | 70 | 70 | 100 | 70 | 70 | 100 | 100 |
-| sit eat | 20 | 40 | 100 | 30 | 100 | 40 | 100 | 100 | 100 | 100 | 100 | 100 | 30 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| sit scratch | 40 | 90 | 100 | 60 | 100 | 70 | 100 | 100 | 100 | 100 | 100 | 100 | 50 | 100 | 100 | 100 | 100 | 100 | 100 | 100 | 100 |
-| squat jump | 0 | 10 | 30 | 10 | 90 | 10 | 80 | 90 | 80 | 90 | 80 | 90 | 10 | 80 | 60 | 80 | 90 | 60 | 70 | 90 | 90 |
-| swagger | 10 | 20 | 70 | 10 | 100 | 20 | 60 | 100 | 80 | 90 | 90 | 100 | 10 | 100 | 60 | 60 | 100 | 60 | 60 | 100 | 100 |
-| upright walk | 0 | 20 | 80 | 10 | 90+ | 10 | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 10 | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ |
-| swing along | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80+ | 80+ | 0 | 80+ | 0 | 0 | 0 | 0 | 80+ | 70 | 70 | 0 | 0 |
-| chest beat | 10 | 20 | 50 | 10 | 70+ | 20 | 40 | 70+ | 50 | 60 | 70+ | 70+ | 10 | 70+ | 40 | 40 | 70+ | 40 | 40 | 60 | 70+ |
-| gallop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50+ | 50+ | 0 | 50+ | 0 | 0 | 0 | 0 | 50+ | 0 | 0 | 50+ | 0 |
+| movement | ST3215-C047 | ST3215-HS | GIM3505-8 | STS3250 | GIM4305-10 | ST3025 | EduLite 05 (24 V) | EduLite 05 (48 V) | RS05 (36 V) | RS00 | RS01 | AK40-10 | RS02 | RSBL85-12 | DM-J3507 | AK45-10 | DM-J4310 | RS06 | RS03 | RS04 | AK60-6 | AKE40-6* |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| knuckle walk | 10 | 30 | 0 | 10 | 100 | 20 | 70 | 80 | 90 | 80 | 80 | 80 | 100 | 10 | 80 | 60 | 70 | 90 | 70 | 60 | 80 | 90 |
+| carry walk | 0 | 10 | 80 | 10 | 130 (120) | 10 | 70 | 120 | 120 | 120 | 120 | 120 | 130 | 0 | 120 (100) | 60 | 70 | 130 | 60 | 60 | 120 | 120 |
+| climb down | 0 | 0 | 0 | 20 (0) | 0 | 0 | 60 (0) | 60 (0) | 60 (0) | 90 | 100 | 0 | 100 | 30 (0) | 0 | 60 (0) | 60 | 100 | 110 | 110 | 60 (0) | 90 (0) |
+| drink | 50 | 110 (0) | 100 (0) | 100 | 130 | 110 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 80 | 130 (0) | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| forage | 50 | 110 (0) | 130 (0) | 80 | 130 (0) | 100 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 70 | 130 (0) | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| sit beg | 90 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| sit down | 10 | 30 | 60 | 30 | 120 | 30 | 80 | 120 | 120 | 100 | 120 | 120 | 130 | 20 | 110 | 70 | 70 | 130 | 100 | 100 | 120 | 120 |
+| sit eat | 20 | 40 | 110 | 30 | 130 | 40 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 30 | 130 | 100 | 120 | 130 | 120 | 120 | 130 | 130 |
+| sit scratch | 40 | 90 | 130 | 60 | 130 | 70 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 50 | 130 | 130 | 130 | 130 | 130 | 130 | 130 | 130 |
+| swagger | 10 | 20 | 70 | 10 | 130 | 20 | 60 | 130 | 120 | 120 | 120 | 120 | 130 | 10 | 130 | 60 | 60 | 130 | 60 | 60 | 120 | 120 |
+| climb | 0 | 0 | 0 | 20 (0) | 0 | 0 | 50 (0) | 70 (0) | 70 (0) | 120+ | 120+ | 0 | 120+ | 20 | 0 | 70 (0) | 70 | 120+ | 80 | 80 | 110 (0) | 90 (0) |
+| look around | 10 | 30 | 90 | 20 | 100 | 30 | 90 | 90 | 100 | 100 | 120+ | 90 | 120+ | 20 | 90 | 100 | 90 | 120+ | 100 | 100 | 100 | 120+ |
+| arm hang | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 100 (90) | 100 | 0 | 100 | 10 (0) | 0 | 0 | 0 | 100 | 90 | 90 | 30 (0) | 0 |
+| squat jump | 0 | 10 | 30 | 10 | 90 | 10 | 80 | 80 | 90 | 80 | 90 | 80 | 90 | 10 | 80 | 60 | 80 | 90 | 60 | 70 | 90 | 90 |
+| reach up | 10 | 20 | 60 | 10 | 100+ | 20 | 60 | 90 | 100+ | 100+ | 100+ | 90 | 100+ | 10 | 90 | 60 | 60 | 100+ | 80 | 90 | 100+ | 100+ |
+| upright walk | 0 | 20 | 80 | 10 | 90+ | 10 | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 10 | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ | 90+ |
+| swing along | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 80+ | 80+ | 0 | 80+ | 0 | 0 | 0 | 0 | 80+ | 70 | 70 | 0 | 0 |
+| chest beat | 10 | 20 | 50 | 10 | 70+ | 20 | 40 | 70+ | 70+ | 50 | 60 | 70+ | 70+ | 10 | 70+ | 40 | 40 | 70+ | 40 | 40 | 60 | 70+ |
+| gallop | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 50+ | 50+ | 0 | 50+ | 0 | 0 | 0 | 0 | 50+ | 0 | 0 | 50+ | 0 |
 
 **Measured, assumed, uncertain**
 - Measured: timing of knuckle walk, upright walk, climbing up, the squat jump's flight and push, and the beat rate of the chest beat. Assumed: all other timing (14 of 19 movements; climbing down borrows it from climbing up), most amplitudes, and every trunk movement except the walking gorillas'.
-- Motor figures are makers' figures, none measured here. RobStride prices as in `parts.csv`. Read again on 2026-12-28: AK40-10 V3 (4.1 / 1.3 N m, 435 rpm, 190 g, $135.90, [CubeMars](https://www.cubemars.com/product/ak40-10-v3-0-kv170-robotic-actuator.html));
+- Motor figures are makers' figures, none measured here. EduLite 05 is $80 at the maker, $102 at [Robotics Center](https://www.roboticscenter.ai/store/product/robstride-edulite-05) (2026-12-28); at 24 V its speed is scaled from the maker's 48 V figure. RobStride prices as in `parts.csv`. Read again on 2026-12-28: AK40-10 V3 (4.1 / 1.3 N m, 435 rpm, 190 g, $135.90, [CubeMars](https://www.cubemars.com/product/ak40-10-v3-0-kv170-robotic-actuator.html));
   AKE40-6 (5.5 / 1.8 N m, 330 rpm, 140 g without driver, price on request, [Robotics Center](https://www.roboticscenter.ai/store/product/cubemars-ake40-6-kv90)). GIM4305-10 is listed from $70, elsewhere $132, often on backorder
   ([Robotics Center](https://www.roboticscenter.ai/store/product/steadywin-gim4305-planetary-reducer-servo-motor/), [AIFitLab](https://aifitlab.com/products/steadywin-gim4305-planetary-reducer-servo-motor)), and its peak is a stall figure: 3.47 or 3.82 N m depending on the driver.
   Rotor inertia of all RobStride and SteadyWin motors is estimated (RS00-RS06 scaled from RS05 by weight and gear).
-- A perfect controller with no margin: passing is necessary, not sufficient. Bigger motors also need room and structure that are not in the weight. The motors of the $1,420 set run on 24 V, RS00 and RS02 are rated at 48 V; one battery for a mixed set is not worked out.
+- A perfect controller with no margin: passing is necessary, not sufficient. Bigger motors also need room and structure that are not in the weight. RS00 and RS02 are taken at their rated 48 V.
 - The robot's wide shoulders (25 cm between the arms, 2.9x an ape's in proportion) make hanging from one branch harder than for an ape; narrower shoulders would lower the arm need. Not calculated.
 
-    M=/Users/tg/Development/robot-learning-lab; O=.cache/work/ape-motors   # about 25 min on 8 cores
+    M=/Users/tg/Development/robot-learning-lab; O=.cache/work/ape-motors   # about 25 min on 8 cores; add --margin 1.3 and another --out for the torque reserve
     .venv-control/bin/python -B control/wbc/agility/ape_moves_needs.py --model $M/artifacts/robot/model/ape0-chimp --clips $M/.cache/work/worldmodel/reader/job/data/painted.npz --out $O
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O                       # writes $O/sets.json
     (first command again with --sets $O/sets.json)
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O --draw movement-motors.png
+    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O --rules DIR_WITH_MARGIN
