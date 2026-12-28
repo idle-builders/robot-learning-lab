@@ -10,7 +10,7 @@ worktrees work"; what a worktree is for is the agent's choice: a task, a body se
   python3 infra/tools/worktree.py prune [--yes]           # worktrees whose branch is merged and that hold nothing uncommitted
   python3 infra/tools/worktree.py adopt NAME PATH...      # move main's uncommitted edits in PATHs into a new worktree NAME
 
-add: ../robot-learning-lab.worktrees/NAME on a new branch NAME; .venv, data, .tools and .artifact-store are links to the
+add: .worktrees/NAME inside the main checkout (owner 2026-12-28: never a sibling `<repo>.worktrees` folder) on a new branch NAME; .venv, data, .tools and .artifact-store are links to the
 main checkout's (artifacts/ holds 229k links into .artifact-store); artifacts/ (Git-ignored: manifests, STEPs, meshes) is
 one APFS clone of the main checkout's, made in one clonefile call (13 s for 111k files; `cp -c -R` took 1083 s under
 load): no disk until a file changes, and nothing the worktree writes reaches main. The check caches and the
@@ -58,7 +58,7 @@ def main_checkout() -> Path:
 
 
 MAIN = main_checkout()
-WT_DIR = MAIN.parent / f"{MAIN.name}.worktrees"
+WT_DIR = MAIN / ".worktrees"
 
 
 def worktrees():
@@ -115,7 +115,7 @@ def add(name, rev):
     git("worktree", "add", "-b", name, str(dest), rev, cwd=MAIN)
     for n in LINKS:
         if (MAIN / n).exists() and not (dest / n).exists():
-            (dest / n).symlink_to(Path("../..") / MAIN.name / n)
+            (dest / n).symlink_to(Path("../..") / n)
     excl = Path(git("rev-parse", "--git-common-dir", cwd=MAIN))
     excl = (excl if excl.is_absolute() else MAIN / excl) / "info" / "exclude"
     have = excl.read_text().splitlines() if excl.exists() else []
@@ -123,7 +123,7 @@ def add(name, rev):
         have = [h for h in have if h not in LINKS]
         excl.write_text("\n".join(have) + "\n")
     with excl.open("a") as fh:                              # the links are not ignored by the directory patterns of .gitignore
-        for n in LINKS:                                     # anchored at the root: a bare `data` would ignore robot/body/checks/data
+        for n in (*LINKS, ".worktrees/"):                   # anchored at the root: a bare `data` would ignore robot/body/checks/data
             if "/" + n not in have:
                 fh.write("/" + n + "\n")
     secs, how = clone_tree(MAIN / "artifacts", dest / "artifacts")
@@ -223,7 +223,7 @@ def prune(yes):
     if not yes:
         print("rerun with --yes to remove them"); return 0
     for r in rows:
-        remove(WT_DIR / r["name"], r["branch"])
+        remove(*resolve(r["name"]))
     return 0
 
 
