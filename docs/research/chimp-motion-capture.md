@@ -794,3 +794,17 @@ The revised video plays all 189 frames per clip at the requested 60 frames/s, ov
 
 **7 of 10 followed in 2D.** In the vertical jump the reader invents the arms it cannot see; counted as wrong, that clip has 8 of 12 and the result is 6 of 10. Hands and toes are clearly worse than the main joints. Where the reader fails the video is
 often wrong too, so a better reader alone will not rescue the roll. Agreement between the two predictions cannot establish true depth.
+
+**The same rule on the projected 3D joints: 5 of 10, the hypothesis of 7 fails** (a second independent viewer, same 120 frames). These are the joints that would go onto APE0, so this count is the one that matters. Joints drawn for parts outside the
+picture are not counted against a frame unless they displace visible ones, as in the vertical jump.
+
+| clip | on / off / unsure, of 12 | what is wrong |
+|---|---|---|
+| knuckle walk, hops, chest beat | 12 / 0 / 0 each | |
+| run on two legs | 11 / 1 / 0 | right arm once |
+| leap onto a crate | 10 / 1 / 1 | left ankle, right knee too low; exactly at the limit |
+| scramble over a log | 8 / 3 / 1 | wrists, head |
+| vertical jump | 7 / 4 / 1 | hips and knees too low while the upper body is out of the picture |
+| forward roll | 8 / 2 / 2 | skeleton collapses, where the ape melts |
+| side tumble | 8 / 3 / 1 | legs collapse |
+| get up from the back | 7 / 3 / 2 | knees on the belly, legs tangled |
