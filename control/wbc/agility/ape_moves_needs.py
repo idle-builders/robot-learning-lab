@@ -369,9 +369,10 @@ def _motion(key):
 
 
 def _basis(key):
-    """Today's body: which frames the contacts can carry, and what each joint asks for."""
+    """Today's body: which frames the contacts can carry, what each joint asks for, and how fast it turns (the frame at the COVER quantile, faster side; no motor's weight changes it)."""
     x = solve(dyn(None), _S['mos'][key], key[2])
-    return key, explained(x), {g: curve(x['tau'][:, i], x['w'][:, i]) for g in LOWER + UPPER for i in [[JOINTS.index(f'{S}_{g}') for S in 'RL']]}
+    return key, explained(x), {g: curve(x['tau'][:, i], x['w'][:, i]) for g in LOWER + UPPER for i in [[JOINTS.index(f'{S}_{g}') for S in 'RL']]}, {
+        g: float(np.quantile(np.abs(x['w'][:, [JOINTS.index(f'{S}_{g}') for S in 'RL']]), COVER, axis=0, method='lower').max()) for g in LOWER + UPPER}
 
 
 def _sweep(job):
@@ -443,9 +444,9 @@ def main():
             store.write_bytes(pickle.dumps(mos))
     order = [(*u, float(k)) for u in uniq for k in steps]
     with Pool(a.jobs, _start, (xml, mos, a.smooth, a.margin)) as pool:
-        for key, known, curves in pool.imap_unordered(_basis, order, chunksize=4):
+        for key, known, curves, speed in pool.imap_unordered(_basis, order, chunksize=4):
             mos[key]['known'] = known
-            rep['asks'].append(dict(move=key[0], ape=key[1], k=key[2], explained=float(known.mean()), curves=curves))
+            rep['asks'].append(dict(move=key[0], ape=key[1], k=key[2], explained=float(known.mean()), curves=curves, speed=speed))
         for (mv, ape), names in uniq.items():
             mo = mos[mv, ape, 1.]
             r = rep['motions'][f'{mv}/{ape}'] = dict(clips=names, clock_share=mo['rt'], **needs(dyn(None), mo, mos[mv, ape, .1]))
