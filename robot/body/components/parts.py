@@ -140,7 +140,8 @@ def outputs(v: dict) -> list[Path]:
 def used(v: dict) -> bool:
     """Keep the whole version folder for another 3 days; False when a file of it is gone."""
     folder = store() / v["component"] / v["version"]
-    return GC.cachefs.used(*outputs(v), folder / "version.json", *folder.glob("*"))
+    with GC.cachefs.entry_lock(folder.parent):
+        return all(f.is_file() for f in outputs(v)) and GC.cachefs.used(folder / "version.json")
 
 
 def current(comp: str, level: str, versions=None):
@@ -213,20 +214,22 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     (tmp / "version.json").write_text(json.dumps(v, indent=1))
     dst = store() / comp / digest
     dst.parent.mkdir(parents=True, exist_ok=True)
-    if dst.is_dir() and not (dst / "version.json").is_file():      # partly deleted: not a version any more
-        shutil.rmtree(dst, ignore_errors=True)
-    try:
-        os.replace(tmp, dst)
-    except OSError:
-        if not (dst / "version.json").is_file():
-            raise
-        previous = json.loads((dst / "version.json").read_text())
-        if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
-            raise SystemExit(f"{comp}: conflicting build at version {digest}")
-        for p in tmp.iterdir():
-            if not (dst / p.name).exists():
-                os.replace(p, dst / p.name)
-        v = previous
+    with GC.cachefs.entry_lock(dst.parent, exclusive=True):
+        if dst.is_dir() and not (dst / "version.json").is_file():      # partly deleted: not a version any more
+            shutil.rmtree(dst, ignore_errors=True)
+        try:
+            os.replace(tmp, dst)
+        except OSError:
+            if not (dst / "version.json").is_file():
+                raise
+            previous = json.loads((dst / "version.json").read_text())
+            if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
+                raise SystemExit(f"{comp}: conflicting build at version {digest}")
+            for p in tmp.iterdir():
+                if not (dst / p.name).exists():
+                    os.replace(p, dst / p.name)
+            v = previous
+            GC.cachefs.used(dst / "version.json")
     flag = "" if v["valid"] else "  (not a valid solid at this level)"
     print(f"  built  {comp:16s} {level:5s} {v['version']}  {secs:.1f} s (geometry {b['geometry_s']} s){flag}")
     return v

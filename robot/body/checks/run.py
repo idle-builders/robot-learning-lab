@@ -504,8 +504,11 @@ def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # checks.registry (light: the verdicts) in the parent
     label = label_of(a, split)
     out_dir = WORK / "checks" / label
-    out_dir.mkdir(parents=True, exist_ok=True)
-    lock = hold_label(out_dir, label)
+    from checks import cachefs
+    out_dir.parent.mkdir(parents=True, exist_ok=True)
+    with cachefs.entry_lock(out_dir.parent):  # cleanup cannot withdraw the folder before we hold its lock
+        out_dir.mkdir(exist_ok=True)
+        lock = hold_label(out_dir, label)
     prev = out_dir / "report.json"
     if prev.exists():                                     # a previous run's report under this label must not pass for this run's
         try:

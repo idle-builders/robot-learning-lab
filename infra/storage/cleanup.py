@@ -9,30 +9,35 @@ that must stay does not belong there: designs are scripts in Git, training weigh
   python3 infra/storage/cleanup.py --install     # macOS: run --apply once a day (launchd, ch.robot-learning-lab.cleanup)
 
 Used = written, or read through the shared stores: reading a file does not renew its access time on APFS, so cachefs.used()
-does on every cache hit. A file of the shared stores (STORES) goes on its own, a part version as a whole folder. Anything else goes as a
-whole folder, at most two levels below .cache/work, so a tool or a run in use is never left half deleted. Files a process has open,
-lock files and SQLite databases stay."""
+does on every cache hit. Store files expire independently. Part versions, labelled checks and ordinary runs expire as
+whole directories. Skipped: anything with an open file, a held lock or an environment file in it, and lock files and
+databases that stand on their own. A lock or database merely lying in an unused folder does not keep the folder."""
 from __future__ import annotations
 
 import argparse
+import errno
+import fcntl
 import os
 import plistlib
-import shutil
+import stat
 import subprocess
 import sys
 import time
+import uuid
+from contextlib import ExitStack
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DAYS = 3
 STORES = ("cad-speed/cache", "cad-speed/results", "mount-check/canon", "roll-flip/solids")     # below .cache/work: one entry per file
-STATE = (".lock", ".sqlite", ".sqlite3", ".sqlite-wal", ".sqlite-shm", ".sqlite3-wal", ".sqlite3-shm")
+STATE = (".lock",) + tuple(ext + suffix for ext in (".db", ".sqlite", ".sqlite3")
+                          for suffix in ("", "-shm", "-wal", "-journal"))
 LABEL = "ch.robot-learning-lab.cleanup"
 
 
 def checkouts() -> list[Path]:
-    out = subprocess.run(["git", "worktree", "list", "--porcelain"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
-    return [p for line in out.splitlines() if line.startswith("worktree ") and (p := Path(line[9:])).is_dir()]
+    out = subprocess.run(["git", "worktree", "list", "--porcelain", "-z"], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+    return [p for line in out.split("\0") if line.startswith("worktree ") and ((p := Path(line[9:])) / ".git").exists()]
 
 
 def open_files() -> set[str]:
@@ -43,41 +48,62 @@ def open_files() -> set[str]:
     return files
 
 
-def subfolders(p: Path) -> list[Path]:
-    return [x for x in p.iterdir() if x.is_dir() and not x.is_symlink()] if p.is_dir() and not p.is_symlink() else []
+def directory(p: Path) -> bool:
+    return not p.is_symlink() and p.is_dir()
+
+
+def children(folder: Path) -> list[Path]:
+    try:
+        return list(folder.iterdir()) if directory(folder) else []
+    except (FileNotFoundError, NotADirectoryError):
+        return []  # concurrent build or worktree removal
 
 
 def units(cache: Path) -> list[Path]:
-    """What is deleted or kept as one: files of the stores, part versions, and otherwise folders."""
-    work = cache / "work"
-    out = [p for p in cache.iterdir() if p.name != "work"] if cache.is_dir() else []
-    if work.is_symlink() or not work.is_dir():
-        return out
-    stores = [work / s for s in STORES]
-    for s in stores:
-        out += [Path(d) / f for d, _, fs in os.walk(s) for f in fs]
-    for top in work.iterdir():
-        if top.name == "parts":
-            out += [v for c in subfolders(top) for v in c.iterdir()]
-        elif top.is_dir() and not top.is_symlink():
-            out += [sub for sub in top.iterdir() if sub not in stores]
-        else:
+    """Keep ordinary runs whole. Descend only into layouts with independent entries."""
+    out = []
+    for top in children(cache):
+        if top.name != "work":
             out.append(top)
+            continue
+        for group in children(top):
+            if not directory(group):
+                out.append(group)
+            elif group.name == "parts":
+                for comp in children(group):
+                    if directory(comp) and (not comp.name.startswith(".") or comp.name == ".final-logs"):
+                        out.extend(children(comp))
+                    else:  # interrupted build scratch is one unit
+                        out.append(comp)
+            elif any(s.startswith(group.name + "/") for s in STORES):
+                for sub in children(group):
+                    if directory(sub) and sub.relative_to(top).as_posix() in STORES:
+                        out.extend(Path(d) / f for d, _, fs in os.walk(sub) for f in fs)
+                    elif directory(sub) and sub.relative_to(top).as_posix() == "cad-speed/checks":
+                        out.extend(children(sub))
+                    else:
+                        out.append(sub)
+            elif group.name == "gen-cache":
+                out.extend(children(group))
+            else:
+                out.append(group)
     return out
 
 
 def last_used(p: Path) -> tuple[float, int]:
-    """(newest write or marked use, bytes on disk) of a file or a whole folder."""
+    """Newest write or marked use and bytes on disk; never stale (inf) when it is state or holds an environment file."""
     newest = size = 0
     todo = [p]
     while todo:
         q = todo.pop()
+        if q == p and q.name.lower().endswith(STATE) or q.name == ".env" or q.name.startswith(".env."):
+            return float("inf"), 0
         st = q.lstat()
-        if q.is_dir() and not q.is_symlink():
-            todo += list(q.iterdir())
-            if q != p or not any(q.iterdir()):
-                continue
-        newest = max(newest, st.st_mtime, *(() if q.is_dir() else (st.st_atime, st.st_ctime)))    # ctime: unpacked or copied with old dates
+        if stat.S_ISDIR(st.st_mode):
+            todo.extend(q.iterdir())
+            newest = max(newest, st.st_mtime)
+        else:
+            newest = max(newest, st.st_mtime, st.st_atime, st.st_ctime)
         size += st.st_blocks * 512
     return newest, size
 
@@ -86,52 +112,74 @@ def stale(cache: Path, days: float, opened: set[str]):
     limit = time.time() - days * 86400
     in_use = {o for o in opened if o.startswith(str(cache) + os.sep)}
     for u in units(cache):
-        if u.name.endswith(STATE):
+        if u.parent == cache / "work" and str(cache / "storage-locks" / (u.name + ".lock")) in in_use:
             continue
         try:
             used, size = last_used(u)
-        except FileNotFoundError:                        # its owner removed it meanwhile
+        except (FileNotFoundError, NotADirectoryError):
             continue
         if used < limit and not any(o == str(u) or o.startswith(str(u) + os.sep) for o in in_use):
             yield u, size
 
 
-def delete(u: Path, days: float):
+def delete(cache: Path, u: Path, days: float):
+    """Pin each ancestor without following links, even if a writer changed one since discovery."""
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     try:
-        if last_used(u)[0] >= time.time() - days * 86400:       # used since the listing
+        with ExitStack() as stack:
+            root = parent = os.open(cache, flags)
+            stack.callback(os.close, root)
+            for name in u.parent.relative_to(cache).parts:
+                parent = os.open(name, flags, dir_fd=parent)
+                stack.callback(os.close, parent)
+            # Part hits and publishers take the same component lock through their last use mark.
+            fcntl.flock(parent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            st = os.stat(u.name, dir_fd=parent, follow_symlinks=False)
+            if stat.S_ISDIR(st.st_mode):                 # a lock some process holds in there: in use
+                for _, _, files, fd in os.fwalk(u.name, dir_fd=parent):
+                    for name in files:
+                        if name.endswith(".lock"):
+                            lock = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+                            stack.callback(os.close, lock)
+                            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if not os.path.samestat(st, u.lstat()) or last_used(u)[0] >= time.time() - days * 86400:
+                return False
+            if not stat.S_ISDIR(st.st_mode):
+                os.unlink(u.name, dir_fd=parent)
+                return True
+            # Withdraw the whole unit first. An interruption leaves only disposable scratch.
+            trash = ".deleting-" + uuid.uuid4().hex
+            os.rename(u.name, trash, src_dir_fd=parent, dst_dir_fd=root)
+            for _, dirs, files, fd in os.fwalk(trash, topdown=False, dir_fd=root):
+                for name in files:
+                    os.unlink(name, dir_fd=fd)
+                for name in dirs:
+                    if stat.S_ISLNK(os.stat(name, dir_fd=fd, follow_symlinks=False).st_mode):
+                        os.unlink(name, dir_fd=fd)
+                    else:
+                        os.rmdir(name, dir_fd=fd)
+            os.rmdir(trash, dir_fd=root)
+            return True
+    except OSError as exc:
+        if exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.EAGAIN):
             return False
-        shutil.rmtree(u) if u.is_dir() and not u.is_symlink() else u.unlink()
-        return True
-    except FileNotFoundError:
-        return False
-
-
-def prune_empty(cache: Path):
-    for d, _, _ in os.walk(cache / "work", topdown=False):
-        if Path(d) != cache / "work":
-            try:
-                if time.time() - os.stat(d).st_mtime > 3600:
-                    os.rmdir(d)
-            except OSError:                              # not empty, or just gone
-                pass
+        raise
 
 
 def clean(apply: bool, days: float = DAYS) -> int:
     opened, total = open_files(), 0
     for co in checkouts():
-        cache = co / ".cache"
+        cache = co.resolve() / ".cache"
         if cache.is_symlink() or not cache.is_dir():
             continue
         groups: dict = {}
-        for u, size in list(stale(cache.resolve(), days, opened)):
-            if apply and not delete(u, days):
+        for u, size in list(stale(cache, days, opened)):
+            if apply and not delete(cache, u, days):
                 continue
-            rel = u.relative_to(cache.resolve()).parts
+            rel = u.relative_to(cache).parts
             k = "/".join(rel[:3] if rel[:2] == ("work", "cad-speed") else rel[:2] if rel[0] == "work" else rel[:1])
             n, b = groups.get(k, (0, 0))
             groups[k] = (n + 1, b + size); total += size
-        if apply:
-            prune_empty(cache)
         for k, (n, b) in sorted(groups.items(), key=lambda x: -x[1][1]):
             if b > 1e6:
                 print(f"  {b / 1e9:7.2f} GB {n:6d}  {co.name}/.cache/{k}")
@@ -146,6 +194,8 @@ def install():
     main = checkouts()[0]
     log = str(main / ".cache/cleanup.log")
     agents, domain = Path.home() / "Library/LaunchAgents", f"gui/{os.getuid()}"
+    agents.mkdir(parents=True, exist_ok=True)
+    Path(log).parent.mkdir(exist_ok=True)
     old = agents / "ch.robot-learning-lab.storage.plist"
     if old.exists():
         subprocess.run(["launchctl", "bootout", domain, str(old)], capture_output=True)

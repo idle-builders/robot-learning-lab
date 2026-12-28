@@ -11,6 +11,7 @@ Writers go through a temporary file and an atomic rename, so a reader in another
 treat an unreadable entry as missing and rebuild it."""
 from __future__ import annotations
 
+from contextlib import contextmanager
 import fcntl
 import json
 import os
@@ -45,7 +46,15 @@ def work() -> Path:
     return _WORK
 
 
-RENEW_S = 6 * 3600
+@contextmanager
+def entry_lock(parent: Path, *, exclusive=False):
+    """Coordinate hits and publication with cleanup's exclusive lock on the containing directory."""
+    fd = os.open(parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
+        yield
+    finally:
+        os.close(fd)
 
 
 def used(*files) -> bool:
@@ -55,8 +64,7 @@ def used(*files) -> bool:
     for f in files:
         try:
             st = os.stat(f)
-            if now - st.st_atime_ns > RENEW_S * 10**9:
-                os.utime(f, ns=(now, st.st_mtime_ns))
+            os.utime(f, ns=(now, st.st_mtime_ns))
         except FileNotFoundError:
             return False
         except OSError:                     # e.g. a read-only sandbox: the file is there, only not renewed
@@ -64,9 +72,13 @@ def used(*files) -> bool:
     return True
 
 
-def _hit(f: Path):
+def hit(f: Path):
     if Path(f).is_relative_to(work()):
-        used(f)
+        try:
+            with entry_lock(Path(f).parent):
+                used(f)
+        except FileNotFoundError:
+            pass
 
 
 def _tmp(f: Path) -> Path:
@@ -81,13 +93,14 @@ def savez(path: Path, /, **arrays):
     t = _tmp(path)
     with open(t, "wb") as fh:
         np.savez_compressed(fh, **arrays)
-    os.replace(t, path)
+    with entry_lock(path.parent):
+        os.replace(t, path)
 
 
 def load_npz(f: Path):
     """{name: array} of a cache entry, or None when it is missing or unreadable (written by an old non-atomic writer)."""
     import numpy as np
-    _hit(f)
+    hit(f)
     try:
         with np.load(f) as d:
             return {k: d[k] for k in d.files}
@@ -100,11 +113,13 @@ def write_text(f: Path, text: str):
     f.parent.mkdir(parents=True, exist_ok=True)
     t = _tmp(f)
     t.write_text(text)
-    os.replace(t, f)
+    with entry_lock(f.parent):
+        os.replace(t, f)
 
 
-def read_json(f: Path, default=None):
-    _hit(f)
+def read_json(f: Path, default=None, *, renew=True):
+    if renew:
+        hit(f)
     try:
         return json.loads(Path(f).read_text())
     except (OSError, ValueError):
