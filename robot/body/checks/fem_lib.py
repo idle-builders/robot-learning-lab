@@ -31,7 +31,7 @@ VON_MISES = ELAST.reference_namespace()["von_mises"]
 
 
 def assemble_chunked(points, tet, material_matrices, cell_material_ids, chunk=40000):
-    """ELAST.assemble_materials in chunks of `chunk` tets: the same stiffness (sums in a different order), but the element
+    """Multi-material elasticity assembly in chunks of `chunk` tets: the same stiffness (sums in a different order), but the element
     triplets of the whole mesh (3.5 GiB for the roll-flip thigh) never exist at once."""
     import scipy.sparse as sp
     ids = np.asarray(cell_material_ids, np.int32)

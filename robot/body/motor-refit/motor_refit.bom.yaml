@@ -1,29 +1,12 @@
 # APE0 body definition for robot/body/motor-refit/motor_refit.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: motor-refit
 owner: (set by the owning session)
-generators:
-- id: motor-refit
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/motor_refit.py
-  - legs
-  inputs:
-  - artifacts/robot/body/assembly/assembly-parts.json
-  - artifacts/robot/body/assembly/parts
-  outputs:
-  - artifacts/robot/body/motor-refit/assembly-parts.json
-  - artifacts/robot/body/motor-refit/parts
-  manifest_out: artifacts/robot/body/motor-refit/assembly-parts.json
-  notes: Official ST3025 STEP from artifacts/robot/actuators.
-  after:
-  - assembly
 parts:
 - match:
   - Honeycomb_Cell_01_Upper_Dorsal_L2_top_insulator
@@ -145,7 +128,7 @@ parts:
   part_number: 24702 (ST3025; Feetech ST-3025-C002)
   material: Waveshare ST3025 (Feetech ST-3025-C002) official STEP
   notes: 'The hip pitch servos (split 2026-11-28 from the knee cases, which share the line, so each section lists its own). supplier from
-    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 3 of the 7 holes of the horn-end face (case+z) carry the
+    robot/model/motor-map/motor-map.json (tiers.fast-leg: part, sku). screws: 5 of the 7 holes of the horn-end face (case+z) carry the
     yaw bracket plate''s PA2x4 (A14_front) and none of the 4 on case-z: the bracket grips the case on its horn-end face only (the kit
     departure in hip_yaw_screws.bom.yaml); the bracket''s FEM at heavy 6 kg x 1.5 g reads a min p99 strength ratio of 1.56
     (mount_hole_faces_with_unused_holes 2 per case, final-candidate 2026-11-30). gaps / static_audit: the vendor STEP''s case and output

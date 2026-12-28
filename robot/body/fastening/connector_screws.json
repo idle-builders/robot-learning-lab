@@ -27,7 +27,7 @@
   },
   "ankle_coupler_combined": {
    "_doc": "ST3025_horn lists three of the four horn holes: ST3025.horn+z.3 (right; the top one) lies in the horn hub's slide-on channel through the coupler and stays empty (owner 2026-12-09, candidate D; ankle_coupler_screws.py).",
-   "clamped": ["{S}ankle_coupler_combined", "{S}ankle_coupler_combined_steel_sleeves"],
+   "clamped": ["{S}ankle_coupler_combined", "{S}ankle_coupler_combined_steel_sleeves", "{S}ankle_coupler_combined_washer_3"],
    "groups": {
     "B13_horn": {"standard_part": "{S}foot_roll_ST3215_horn", "holes": ["ST3215.horn+y.1", "ST3215.horn+y.2", "ST3215.horn+y.3", "ST3215.horn+y.4"],
                  "owning_link": "{S}ankle_pitch", "name": "{S}B13_output_NBK_M3x4_H0p8_{i}", "head": "ISO 7380-1"},
@@ -51,7 +51,7 @@
    "groups": {
     "A14_yaw": {"standard_part": "{S}yaw_upper_horn_reference", "holes": ["ST3215.horn+y.1", "ST3215.horn+y.2", "ST3215.horn+y.3", "ST3215.horn+y.4"],
                 "owning_link": "{S}yaw_link", "name": "{S}A14_yaw_M3x14_{i}", "head": "ISO 4762"},
-    "A14_front": {"standard_part": "{S}hip_pitch_ST3025_case", "holes": ["ST3025.case+z.1", "ST3025.case+z.2", "ST3025.case+z.3"],
+    "A14_front": {"standard_part": "{S}hip_pitch_ST3025_case", "holes": ["ST3025.case+z.1", "ST3025.case+z.2", "ST3025.case+z.3", "ST3025.case+z.4", "ST3025.case+z.5"],
                   "owning_link": "{S}yaw_link", "name": "{S}A14_front_PA2x4_{i}", "head": "ISO 7380-1"}
    }
   },

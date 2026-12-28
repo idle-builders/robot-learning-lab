@@ -20,9 +20,8 @@ Stage 4's body is round by design too (forearm.py, owner 2026-12-21: the fork, f
 no search); here its interfaces and hardware holes. Print stage 4 on its
 horn cheek's outer face (up +x on R, -x on L) and the wrist block on its palm face (up +z). Body frame, mm.
 
-Built for the body by shoulder_clevis.py build (both sides, L = mirror x) and applied by its manifest (horn / idler screws from
-the defined holes, cover screws and nuts and the wrist screws from the report's `sleeves` / `nuts`; the case screws come from
-hand.py). Run alone it writes a study copy to .cache/work/stage4-y/."""
+Built for the body by robot/body/components/arm.py (`parts.py build arm.forearm` and `arm.wrist`; both sides, L = mirror x,
+printed parts and steel sleeves); the case screws come from hand.py (`parts.py build hand.servo`)."""
 from __future__ import annotations
 
 import json
@@ -74,12 +73,13 @@ PALM_BED_CHAMFER = 0.3                  # 45 deg entry chamfer of the palm sleev
 BAR_R, BAR_T = 15.9, 5.0                # inner radius (case reaches r 14.3 over phi -20..120: 1.6 gap), thickness (strength pass:
                                         # 4.0 -> 5.0 for the horn cheek-bar root at the bar's back end, the peak of
                                         # recovery_4kg_1p5g once the cheek was 4.98; outer r 20.9 stays >= 2.0 from the covers)
-BAR_PHI = (-14.0, 38.0)                 # span: front end clear of the case's r 17.5 lobe at phi < -20
+BAR_PHI = (-21.0, 38.0)                 # span; the front end was -14 (T-8xkzgx: the horn cheek's waist, local strength ratio 1.12 -> 1.56;
+                                        # the gaps to the elbow case (1.6) and the covers over 0 .. 95 deg do not change)
 COL_FLOOR = 3.5                         # the wrist block's floor (was the 1.0 palm sleeve + the 2.4 wrist nut + 0.1)
 PALM_Z = 138.76                         # palm_lower top (138.71) + 0.05
 PALM_HOLES = [(128.0, -3.0), (128.0, 5.0), (135.0, -3.0), (135.0, 5.0)]   # current wrist sleeves (kept)
 PALM_SLEEVE_L = HS.tube("M3", 2.0)["length"]   # 4.5 x 3.1 x 2 set tube from the bed face up; the wrist nut seats on its top end
-# The wrist screws (shoulder_clevis.py WRIST_SCREW, M3x10 from below through the palm) end in ISO 4032 M3 nuts in the floor,
+# The wrist screws (M3x10 from below through the palm) end in ISO 4032 M3 nuts in the floor,
 # one per palm sleeve (the floor stays one 3.5 pad). Hardware set (T-nbjes7): the set's shortest M3 tube is 2 (was the shop 1.0),
 # so each nut stands 1.0 higher, its top WRIST_NUT_TOP above the floor face in the open well (the slot walls still hold its lower
 # 1.5 mm); the M3x10 then reaches 1.55 past the nut (was 2.55). Nuts 7 mm apart in x leave 0.3
@@ -125,7 +125,6 @@ FORK_ROOT_R = (2.0, 1.5)                # cheek-bar roots (horn side, idler side
                                         # r 15.88 at the case's horn-side face (x 119.33; case r 14.3 there: 1.58 gap)
 SLOT_CORNER_R = 0.5                     # wrist nut slots: plan corners (2D)
 # ---- the hand servo's ends (DL: the ST3215 placement): stage 4's frames on its top end, the wrist block's legs on its bottom end
-SEAT_GAP, TINE_T, LEG_T = DL.SEAT_GAP, DL.TINE_T, DL.LEG_T
 TINE_OUT = (14.5, 13.5)                 # the tines end this far from the output axis, front (forearm.py: the back one now
                                         # tangent to its pad)
 PIN_PRESS = 0.02                        # the line pins' holes undersize (pressed)
@@ -230,8 +229,6 @@ def build_stage4(report=None, Ts=None):
 
 
 _faces_x = DL.faces_x
-
-
 
 
 def case_sleeves(which):
@@ -345,26 +342,3 @@ def build_wrist_block(report=None):
                nuts=nuts, wrist_nuts=wn)
     rep["sleeves"] = rep.get("sleeves", []) + slist
     return part, sleeves
-
-
-def to_mesh(sh, tol=0.03, ang=0.2):
-    import trimesh
-    v, f = sh.tessellate(tol, ang)
-    return trimesh.Trimesh([(p.X, p.Y, p.Z) for p in v], f)
-
-
-if __name__ == "__main__":
-    import build123d as bd
-    OUT.mkdir(parents=True, exist_ok=True)
-    rep = {}
-    for nm, fn in (("stage4_y", build_stage4), ("wrist_block", build_wrist_block)):
-        part, sleeves = fn(rep)
-        rep[f"{nm}_sleeves_volume_mm3"] = round(sum(s.volume for s in sleeves), 2)
-        rep[f"{nm}_mass_g_paht_cf"] = round(part.volume * 1.06e-3, 2)
-        bd.export_step(part, str(OUT / f"{nm}.step"))
-        for n2, sh in ((nm, part), (f"{nm}_sleeves", bd.Compound(sleeves))):
-            m = to_mesh(sh)
-            np.savez_compressed(OUT / f"{n2}.npz", vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
-        print(nm, "valid", part.is_valid, "solids", len(part.solids()), "volume", round(part.volume, 1))
-    (OUT / "stage4_y_report.json").write_text(json.dumps(rep, indent=1, default=str))
-    print(json.dumps({k: v for k, v in rep.items() if k != "sleeves"}, default=str))

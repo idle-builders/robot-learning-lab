@@ -534,14 +534,8 @@ def _skin_tab(q):
     return _TAB[key]
 
 
-def skin_rho(q, X):
-    """Superellipse level of points (1 on the outer skin, < 1 inside), continued outside the z range of the skin."""
-    tab = _skin_tab(q)
-    return _skin_rho_at(tab, X, _skin_dims(tab, X[:, 2]))
-
-
 def _skin_dims(tab, zs):
-    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of skin_rho)."""
+    """The skin's (A, B, Yc, n) at heights zs (table lookups: the expensive part of evaluating the superellipse level)."""
     tz, tA, tB, tY, tn = tab
     z = np.clip(zs, tz[0] + 1e-6, tz[-1] - 1e-6)
     if len(z) > 4096:                            # sorted heights: np.interp's search starts from the last index (same values,
@@ -566,8 +560,8 @@ def _skin_rho_at(tab, X, dims):
 
 
 def _skin_level_grad(q, X, d=1e-3):
-    """skin_rho - 1 at X and its central-difference gradient (step d), as central differences of skin_rho - 1 compute
-    them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
+    """Superellipse level rho - 1 at X and its central-difference gradient (step d), as central differences of
+    _skin_rho_at - 1 compute them, value for value: the x and y steps leave z as it is, so they reuse the lookups at X (3 lookups instead of 7)."""
     tab = _skin_tab(q)
     dims = _skin_dims(tab, X[:, 2])
     f0 = _skin_rho_at(tab, X, dims) - 1.0
@@ -1007,7 +1001,23 @@ def _field_base(q, X, mount=False):
     if mount:
         F = rint(F, -mount_cap_sd(q, X), q["BULL"] * q["WS"])     # and the bracket's arms pass the cap
         F = np.maximum(F, -mount_cut_sd(q, X, mount_heads(q)))     # sleeve bores and head seats
+        F = np.maximum(runion(F, fall_fin_sd(q, X), q["RIM"]), P)  # the fins that rest the skin on the bracket's plate; outer skin unchanged
     return F
+
+
+def fall_fin_sd(q, X):
+    """The fins (- inside): vertical webs FALL_FIN_T thick across y at FALL_FIN_Y, from the skin and the ceiling in to
+    just off the yaw-to-pitch bracket: FALL_FIN_X at its plate, then along the face of its side gussets
+    (FALL_FIN_GUSSET), up to FALL_FIN_Z1; edges rounded 0.4 mm."""
+    e = 0.4
+    xg, zg, k = q["FALL_FIN_GUSSET"]                      # the gusset's edge: x xg + k (z - zg)
+    x = np.maximum(q["FALL_FIN_X"] - X[:, 0], (xg + k * (X[:, 2] - zg) - X[:, 0]) / np.hypot(1.0, k)) + e
+    z = np.maximum(X[:, 2] - (q["FALL_FIN_Z1"] - e), (q["Z_P"] + q["H_B"]) - X[:, 2])
+    out = np.full(len(X), np.inf)
+    for y in q["FALL_FIN_Y"]:
+        d = np.stack([x, np.abs(X[:, 1] - y) - (q["FALL_FIN_T"] / 2 - e), z], 1)
+        out = np.minimum(out, np.linalg.norm(np.maximum(d, 0), axis=1) + np.minimum(d.max(1), 0) - e)
+    return out
 
 
 _HEADS = {}
@@ -1506,21 +1516,6 @@ def mount_rows(q, heads):
     return rows, rep
 
 
-def add_pieces(man):
-    """compose entry `hip-pieces` (pelvis_form.bom.yaml, stage roll-flip): the moving hip pieces of records.json as body
-    shells on their yaw links (replacing earlier rows of the same name). -> log lines."""
-    f = PIECES_OUT / "records.json"
-    if not f.exists():
-        msg = (f"WARNING hip pieces: {_rel(f)} missing, the hip pieces are NOT in the manifest; run "
-               "`.venv/bin/python -B robot/body/bom/make.py hip-pieces` first")
-        print(msg)
-        return [msg]
-    recs = json.loads(f.read_text())["records"]
-    keep = [p for p in man["parts"] if p["name"] not in recs]
-    man["parts"] = keep + [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
-    return [f"hip pieces: added {', '.join(recs)} ({_rel(f)})"]
-
-
 # ------------------------------------------------------------------------------------- the core in two halves (T-zqs8fr)
 # Owner 2026-11-29 (M-mndqec): the core splits FRONT / BACK at y = CORE_SEAM_Y (the line of the old centre shells, the seam
 # down each side through the shoulder opening). Each half is the core's shell on its side of a plane cut with a hairline gap
@@ -1532,30 +1527,7 @@ def add_pieces(man):
 # stands out of a half (the four axes of a half differ by up to 35 deg, so a locating sleeve in the post's bore would block
 # the straight path the half goes on along).
 CORE_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/core"     # generator `pelvis-core` (pelvis_form.bom.yaml)
-CORE_BODY_OUT = ROOT / "artifacts/robot/body/hip-shell/hip-section/assembly-parts-pelvis-core.json"   # generator `pelvis-core-body`
-CORE_BODY_IN = ROOT / "artifacts/robot/body/arm/arm-shell/assembly-parts-arm-shell.json"   # the arm-shell body it composes onto
 CORE_HALVES = ("front", "back")
-
-
-def seam_profile(q, level, step=0.5):
-    """Closed (rho, z) outline of the region {seam_sd < level} about a hip yaw axis (the half plane rho >= 0, closed along the
-    axis), points about `step` mm apart: the outline of the solid of revolution Rev(level), for B-rep tools (pelvis_cradle.py)."""
-    from skimage import measure
-    seam_sd(q, np.array([10.0]), np.array([220.0]))             # builds the raster
-    key = tuple(q[k] for k in ("S_R", "S_F", "S_F0", "S_F1", "Z_CAP", "R_SH", "CAP_SLOPE"))
-    sd, s = _SEAM_SD[key]
-    pad = np.pad(sd, ((1, 1), (0, 1)), constant_values=1e3)     # closes the outline at the raster's bottom and outer edge
-    cs = measure.find_contours(pad, level)
-    c = max(cs, key=len)
-    z = SEAM_Z_LO - 20 + (c[:, 0] - 1) * s
-    rho = np.maximum(c[:, 1] * s, 0.0)
-    pts = np.c_[rho, z]
-    d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
-    keep = np.searchsorted(d, np.arange(0, d[-1], step))
-    pts = pts[np.unique(np.r_[keep, len(pts) - 1])]
-    on_axis = pts[:, 0] < 1e-6
-    pts[on_axis, 0] = 0.0
-    return pts
 
 
 def _cells(q):
@@ -2194,39 +2166,6 @@ def step_pelvis_core(args):
     print("wrote", CORE_OUT / "records.json", f"{time.time() - t0:.0f}s", flush=True)
 
 
-def add_core(man):
-    """compose entry `pelvis-core` (pelvis_form.bom.yaml, stage pelvis-core): the parts the core replaces (PUB_REPLACED: the old
-    centre shells and the screws / nuts that joined or mounted them) out, the core halves and their mount hardware of
-    records.json in (replacing earlier rows of the same name). -> log lines."""
-    q = pv()
-    f = CORE_OUT / "records.json"
-    if not f.exists():
-        msg = (f"WARNING pelvis core: {_rel(f)} missing, the core is NOT in the manifest; run "
-               "`.venv/bin/python -B robot/body/bom/make.py pelvis-core` first")
-        print(msg)
-        return [msg]
-    recs = json.loads(f.read_text())["records"]
-    drop = _replaced(q, [p["name"] for p in man["parts"]])
-    man["parts"] = [p for p in man["parts"] if p["name"] not in recs and p["name"] not in drop] + \
-        [{k: v for k, v in r.items() if k not in ("watertight", "triangles")} for r in recs.values()]
-    return [f"pelvis core: removed {len(drop)} parts ({', '.join(sorted(drop))}), added {', '.join(recs)} ({_rel(f)})"]
-
-
-def step_pelvis_core_body(args):
-    """Generator `pelvis-core-body` (pelvis_form.bom.yaml): the selected body = the arm-shell body with the edits of the stage
-    pelvis-core (the definitions' compose entries `into: pelvis-core`, robot/body/bom/compose.py) -> CORE_BODY_OUT. The core
-    goes in after the shoulder and arm shells because shoulder_shells.py / arm_shell.py still read the old centre shells
-    (robot/body/arm, T-rvhrzk) and must find them in their inputs; once they read the core this stage can move into roll-flip."""
-    import compose
-    man = json.loads(CORE_BODY_IN.read_text())
-    log = compose.apply("pelvis-core", man)
-    man.setdefault("pelvis_core", {}).update(input_manifest=_rel(CORE_BODY_IN), log=log)
-    CORE_BODY_OUT.write_text(json.dumps(man, indent=1) + "\n")
-    for l_ in log:
-        print(l_)
-    print("wrote", _rel(CORE_BODY_OUT), len(man["parts"]), "parts")
-
-
 # ------------------------------------------------------------------------------------------------------------ CLI steps
 def step_uncut(args):
     q = pv()
@@ -2412,15 +2351,6 @@ def skin_hits(q, P, C=2.0, nu=400, nv=300):
     m = np.zeros(len(S), bool)
     m[i[h]] = True
     return G, m.reshape(G.shape[:2]), h
-
-
-def skin_signed(q, X, skin=None, tree=None):
-    """Signed distance of points to the outer skin (+ inside), approximate (nearest grid vertex): -> (d, skin, tree)."""
-    from scipy.spatial import cKDTree
-    skin = skin if skin is not None else skin_mesh(q, nu=300, nv=260)
-    tree = tree if tree is not None else cKDTree(skin.vertices)
-    d = tree.query(X)[0]
-    return np.where(skin.contains(X), d, -d), skin, tree
 
 
 def piece_conflict(q, Xy, g, skin=None, tree=None):
@@ -3175,7 +3105,7 @@ def step_record(args):
 def cli():
     ap = argparse.ArgumentParser()
     ap.add_argument("step", choices=["uncut", "inside", "build", "pieces", "clear", "kit", "owner", "close", "rims", "normals", "cradle", "why",
-                                     "conflict", "package", "record", "hip-pieces", "pelvis-core", "pelvis-core-body"])
+                                     "conflict", "package", "record", "hip-pieces", "pelvis-core"])
     ap.add_argument("--tag", default="")
     ap.add_argument("--only", default="", help="owner: comma-separated view numbers (default: all)")
     ap.add_argument("--px", type=int, default=1100, help="conflict: ray grid size per panel (longest side)")
@@ -3193,9 +3123,8 @@ def cli():
     t = time.time()
     {"uncut": step_uncut, "inside": step_inside, "build": step_build, "pieces": step_pieces, "clear": step_clear, "kit": step_kit, "owner": step_owner, "close": step_close, "rims": step_rims, "normals": step_normals, "cradle": step_cradle, "why": step_why,
      "conflict": step_conflict, "package": step_package, "record": step_record, "hip-pieces": step_hip_pieces,
-     "pelvis-core": step_pelvis_core, "pelvis-core-body": step_pelvis_core_body}[a.step](a)
+     "pelvis-core": step_pelvis_core}[a.step](a)
     print(f"{time.time() - t:.0f}s")
-
 
 
 if __name__ == "__main__":

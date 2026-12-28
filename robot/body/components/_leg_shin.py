@@ -39,7 +39,7 @@ def extract() -> dict:
     import trimesh
     from scipy.spatial import cKDTree
     # today's edited frame (knee-shin-screws' output): its box grown CROP_MM, and its surface for the triangles near it
-    frame = F.load_mesh("artifacts/robot/body/leg/knee-shin-screws/parts/R_shin_combined.npz")
+    frame = F.load_mesh("artifacts/robot/body/inputs/shin-frame-for-covers.npz")
     lo, hi = frame.bounds[0] - CROP_MM, frame.bounds[1] + CROP_MM
     near = cKDTree(np.vstack([frame.vertices, trimesh.sample.sample_surface_even(frame, 400000, seed=1)[0]]))
     skip = re.compile(KS.ROUND_SKIP)

@@ -52,7 +52,7 @@ The private blob index (`data/blob-store.sqlite`) and the dashboard catalog (`da
 
 ## Dashboard versions come from Git
 
-A design study's version is the commit of its sources: commit, then `results_hub.py publish` with `source` naming the study folder. The previous version stays in the dashboard as `study_id@commit`, and an earlier version shows its own files (served by SHA-256 from the blob index or from Git history). Learning results record the commit they were published from. See `docs/operations/design-dashboard.md`.
+Learning results record the commit they were published from; an earlier version shows its own files (served by SHA-256 from the blob index or from Git history). The body's version is the commit of its definitions.
 
 ## Research is kept as results, by topic
 

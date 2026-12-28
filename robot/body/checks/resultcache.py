@@ -222,13 +222,23 @@ def storable(res):
 KEEP = 8      # input versions kept per key: switching back to an earlier candidate finds its results again
 
 
+def _newest(d):
+    entries = []
+    for f in d.glob("*.json"):
+        try:
+            entries.append((f.stat().st_mtime, f))
+        except FileNotFoundError:  # cleanup or another publisher removed it
+            continue
+    return [f for _, f in sorted(entries, reverse=True)]
+
+
 def store(k, check, scope, deps, sets, res, label):
     entry = dict(version=VERSION, check=check, scope=sorted(scope), deps=deps, sets=sets, result=res,
                  at=time.strftime("%Y-%m-%d %H:%M:%S"), label=label, checkout=str(ROOT))
     digest = hashlib.sha256(json.dumps([deps, sets], sort_keys=True).encode()).hexdigest()[:16]
     d = STORE / k
     cachefs.write_text(d / f"{digest}.json", json.dumps(entry, default=float))
-    old = sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[KEEP:]
+    old = _newest(d)[KEEP:]
     for p in old:
         p.unlink(missing_ok=True)
 
@@ -257,14 +267,15 @@ def _valid(e):
 def lookup(k):
     """(result, entry) of the newest stored version of key k whose recorded inputs are all unchanged; else (None, why)."""
     d = STORE / k
-    files = sorted(d.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True) if d.is_dir() else []
+    files = _newest(d) if d.is_dir() else []
     why = "no earlier result"
     for f in files:
-        e = cachefs.read_json(f)
+        e = cachefs.read_json(f, renew=False)
         if not e or e.get("version") != VERSION:
             continue
         w = _valid(e)
         if w is None:
+            cachefs.hit(f)
             return e["result"], e
         why = w if why == "no earlier result" else why
     return None, why

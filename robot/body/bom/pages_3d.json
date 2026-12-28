@@ -1,0 +1,12 @@
+{
+ "about": "The body's 3D Builds pages (build_3d_page.py arguments and the page each is published to); pages_3d.py updates them.",
+ "pages": [
+  {"name": "ape0-whole-robot-every-part", "title": "APE0 whole robot, every part", "args": ["--overview"], "url": "https://claude.ai/artifact/WqsRzrNw2xKHAq2Lmth4ab"},
+  {"name": "ape0-right-arm", "title": "APE0 right arm", "args": ["--section", "Shoulder,Elbow,Hand / wrist", "--side", "R"], "url": "https://claude.ai/artifact/LBXfUEfFaK3ZcfMfVU86wr"},
+  {"name": "ape0-left-arm", "title": "APE0 left arm", "args": ["--section", "Shoulder,Elbow,Hand / wrist", "--side", "L"], "url": "https://claude.ai/artifact/8TckYe6UfpdyPLt7N6CkMi"},
+  {"name": "ape0-right-leg", "title": "APE0 right leg", "args": ["--section", "Hip,Knee,Ankle / foot", "--side", "R"], "url": "https://claude.ai/artifact/GCGwABqT34QRX4i3ajcw4Y"},
+  {"name": "ape0-left-leg", "title": "APE0 left leg", "args": ["--section", "Hip,Knee,Ankle / foot", "--side", "L"], "url": "https://claude.ai/artifact/KyLu8gaMGJrpKcNVjFPHN7"},
+  {"name": "ape0-neck-and-head", "title": "APE0 neck and head", "args": ["--section", "Neck / head"], "url": "https://claude.ai/artifact/8ngrDLYPLDAtqwCjpvTHkp"},
+  {"name": "ape0-torso-and-pelvis", "title": "APE0 torso and pelvis", "args": ["--section", "Torso,Waist / pelvis"], "url": "https://claude.ai/artifact/UkSkVgc1Qma8KwNreSVHjR"}
+ ]
+}

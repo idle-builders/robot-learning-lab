@@ -26,10 +26,10 @@ The finished electronics rounds behind the selected electronics design (2026-10-
 
 Inputs that existed only on the laptop when these were rebuilt (neck reports, one ankle record, the hand's link tree, the right-leg shell records, the arm shell's parent round and source meshes) were archived to the bucket on 2026-11-12, so a fresh clone with the bucket can repeat every rebuild.
 
-To work on one again, check it out next to the current tree and restore its inputs:
+To work on one again, check it out in a worktree and restore its inputs:
 
 ```bash
-git worktree add ../robot-lab-sheet-metal 427b0e980
+git worktree add .worktrees/sheet-metal 427b0e980
 ```
 
 or bring single folders back into this checkout with `git checkout 427b0e980 -- <path>`. If you develop it further, give it a folder named by content and continue in place; do not reintroduce the numbered names (`docs/operations/git-and-bookkeeping.md`).

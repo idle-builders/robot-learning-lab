@@ -10,7 +10,6 @@ Everything is a measurement in mm; nothing here accepts or rejects.
   threaded_posts(manifest) camera / mic inserts (start, length) and their screw plans
   column_profile(manifest) camera columns: radius bands from the board's components round each post (T-5bqc3m K1)
   compute_posts(manifest) compute posts: plain hole (head on the plate) or printed column + washer counterbore, screw length (T-5bqc3m K2)
-  root_plans(sites, ...)  neck-root M3 screws into the cradle tongue's heat-set inserts (T-9wjdqc)
   screw_plans(manifest)   per screw of the carrier: the plan dict screw_plan.screw_mesh draws
 """
 from __future__ import annotations
@@ -444,37 +443,8 @@ def root_insert() -> dict:
     return s
 
 
-def root_plans(sites: list, plate_rear: float, tongue_rear: float) -> list[dict]:
-    """The 2 neck-root screws (T-9wjdqc): ISO 7380-1 M3 head on the carrier's rear face (plate_rear), through the carrier into the brass M3
-    heat-set insert that fills the cradle tongue from its rear face (tongue_rear) to its front face; the smallest standard length that reaches
-    the 1 d reference with its full thread ending inside the insert (screw_plan.choose_length; the 0.5 mm point may stand past the tongue's
-    front face, nothing is there)."""
-    import screw_plan as SP
-    st = _standards()
-    spec = POSTS["neck_root"]
-    h = spec["head"]
-    std = head_std(h)
-    ins = root_insert()
-    pt, depth = float(st["point_mm"]), float(ins["length"])
-    ref = float(ins["engagement_x_d"]) * float(thread(ins["thread"])["major"])
-    out = []
-    for i, c in enumerate(sites):
-        ax = np.array([0.0, 1.0, 0.0])                     # head side (+y, the carrier's rear)
-        opening = np.array(c, float); opening[1] = tongue_rear
-        stack = plate_rear - tongue_rear
-        pick = SP.choose_length(stack, depth, ref, [float(L) for L in sorted(std["lengths"])], pt)
-        L = float(pick["length_mm"])
-        pick.update(engagement_mm=round(min(L - pt - stack, depth), 3), tip_past_insert_front_mm=round(L - stack - depth, 3))
-        out.append(dict(name=named(spec["screws"][i], h["thread"], L), group="neck_root", thread=h["thread"], thread_label=h["thread"],
-                        head_standard=h["standard"], head_dia_mm=std["dk"], head_height_mm=std["k"], countersunk=False, terminal_material="brass",
-                        opening=opening, axis_out=ax, stack_mm=stack, hole_depth_mm=depth, reference_engagement_mm=ref,
-                        point_mm=pt, hole_id=f"root_insert_{i}:thread", owning_link="head", spacer=None, head_gap_mm=0.0,
-                        **pick))
-    return out
-
-
 def screw_plans(manifest: Path | None = None) -> list[dict]:
-    """The generated screw of every camera / mic / compute post (the neck-root screws: root_plans, sites from the connector specs)."""
+    """The generated screw of every camera / mic / compute post."""
     plans = []
     for g in ("camera", "mic"):
         plans += [r["plan"] for r in threaded_posts(manifest)[g]]

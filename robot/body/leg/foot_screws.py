@@ -39,12 +39,10 @@ the tube's end (on the -y wall's face) the plate records the head seat (screw_se
 screws. The 0.5 mm M3 washer would make 4.5 exactly, but its 3.2 hole under the M2 head (dk 3.5-3.8) leaves a 0.15-0.3 mm rim and
 it floats 0.6 mm on the M2 shank.
 
-  recreate:  .venv/bin/python -B robot/body/leg/foot_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/leg/foot_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build foot.plate
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import sys
@@ -71,7 +69,6 @@ SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-pa
 VARIANT = SHELL_PASS.with_name("assembly-parts-roll-flip.json")
 CONNECTOR = CFG["CONNECTOR"]
 PART, SLEEVES = CFG["PART"], CFG["SLEEVES"]
-OLD_SCREWS = ("B13_front_PA2x6_", "B13_rear_PA2x6_")
 SLIP_CLEAR = CFG["SLIP_CLEAR"]
 WASHER_PART, INSERT_PART = CFG["WASHER_PART"], CFG["INSERT_PART"]
 M2_MINOR_D = 1.567            # ISO 724 M2 minor diameter: the insert's modelled bore (as thigh_shell.py's)
@@ -154,10 +151,6 @@ def case_holes(iface):
             yield group, hole
 
 
-def build_right():
-    return build_plate(*plate_inputs())
-
-
 def build_plate(iface, sleeve_bounds, sites, level="final"):
     """Build the right plate and hardware from the chain or component skeleton inputs."""
     import foot_plate as FP
@@ -207,114 +200,3 @@ def build_plate(iface, sleeve_bounds, sites, level="final"):
                 plan=dict(holes=plan, boot_bosses=boot, rounds=dict(by="design (robot/body/leg/foot_plate.py)", level=level),
                           slip_clear_mm=SLIP_CLEAR, bore_dia_mm=round(2 * rb, 3), sleeve_od_mm=od, sleeve_id_mm=idia,
                           screw_seat_planes=seats, volume_after_mm3=C.volume(P.wrapped)))
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
-        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
-        parts += [(f"{INSERT_PART}_{h}", w, "purchased") for h, w in sorted(r["inserts"].items())]   # the boot bosses' heat-set inserts
-        for base, shape, kind in parts:
-            sh = shape if side == "R" else C.mirror_x(shape)
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            if kind == "purchased":
-                rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "foot-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-def swap_parts(parts):
-    """The manifest part list with the foot monocoque + sleeves of both sides replaced by the edited ones (offset 0), the M2
-    washers on the -y tubes added after the sleeves, and the plate's head seat over them recorded (screw_seat_planes: the
-    generated case screws seat on the washers, which are not among the clamped parts connector_screws.json names)."""
-    if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING foot: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED foot monocoque stays in the "
-              "manifest; run `.venv/bin/python -B robot/body/leg/foot_screws.py build` (T-rptay5) first")
-        return parts
-    built = json.loads((OUT / "records.json").read_text())
-    recs, seats = built["records"], built["plan"].get("screw_seat_planes") or {}
-    res = []
-    for p in parts:
-        if p["name"][2:].startswith((WASHER_PART + "_", INSERT_PART + "_")):   # a manifest that already carries them: added again below
-            continue
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
-            q["foot_screws"] = "edited by robot/body/leg/foot_screws.py (T-rptay5)"
-            if p["name"][2:] == PART and seats:
-                q["screw_seat_planes"] = seats              # along y: the left foot (x mirror) seats at the same y
-            res.append(q)
-            if p["name"][2:] == SLEEVES:                     # the washers after their sleeves
-                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
-                    w = dict(q); w.update(recs[nm])
-                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                             material=f"{WASHER_LINE['name']} ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
-                             manufacturing="ISO 7092 M2 washer (bought), two on each -y case sleeve tube's end under the case screw head")
-                    res.append(w)
-                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + INSERT_PART + "_")):
-                    w = dict(q); w.update(recs[nm])
-                    w.update(name=nm, physical_part_id=nm, bom_group=nm, role="compression_limit_sleeves", color=[200, 160, 64, 255],
-                             material=f"{INSERT_LINE['name']} ({BOM_CONFIG.material(nm, 'foot-screws', fallback='HARDWARE_MATERIAL')})",
-                             manufacturing=f"brass M2 x {INSERT_LEN:g} heat-set insert (bought), melted into the boot boss's dia {INSERT_HOLE_D:g} hole flush "
-                                           "with its face; modelled as a tube of the hole with the M2 minor diameter as bore")
-                    res.append(w)
-        else:
-            res.append(p)
-    return res
-
-
-@contextlib.contextmanager
-def left_labels():
-    """screw_plan.hole_positions reading `holes_L` of this connector's groups on the left side: the left case instance numbers
-    its holes mirrored in z, so the same physical holes carry other labels (connector_screws.json)."""
-    import screw_plan as SP
-    full, spec = SP.hole_positions, SP.connectors()[CONNECTOR]["groups"]
-    side = {tuple(g["holes"]): g["holes_L"] for g in spec.values()}
-    SP.hole_positions = lambda iface, sp, labels: full(iface, sp, side.get(tuple(labels), labels) if sp.startswith("L_") else labels)
-    try:
-        yield
-    finally:
-        SP.hole_positions = full
-
-
-@contextlib.contextmanager
-def only_connector():
-    """screw_plan.connectors() restricted to this connector (roll_flip_checks.hip_screws walks all of them)."""
-    import screw_plan as SP
-    full = SP.connectors
-    SP.connectors = lambda: {CONNECTOR: full()[CONNECTOR]}
-    try:
-        yield
-    finally:
-        SP.connectors = full
-
-
-def patch_parts(parts, man):
-    import roll_flip_checks as RF
-    res = [p for p in swap_parts(parts) if not (p["name"][2:].startswith(OLD_SCREWS) and p["role"] == "fastener_proxy")]
-    with only_connector(), left_labels():
-        rows, _ = RF.hip_screws(res, man)
-    return res + rows
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`)."""
-    sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    man = json.loads(variant.read_text())
-    man["parts"] = patch_parts(man["parts"], man)
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, len(man["parts"]), "parts")
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)

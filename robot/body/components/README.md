@@ -13,13 +13,29 @@ Background and measurements: [docs/research/build-and-landing.md](../../../docs/
   read; nothing changed means reused in about a second.
 - **Levels**: `draft` skips 3D fillets and edge rounding (shape and interfaces, seconds); `final` is the builder unchanged.
   A draft build starts the final in the background; `latest` pins show the final once it lands.
-- **Pins** `robot/body/pins.yaml`: component -> version or `latest`. The dashboard page `/body-parts.html` places the
-  pinned versions on the body GLB by part name and has a version picker per component.
+- **Pins** `robot/body/pins.yaml`: component -> version or `latest`. Change them with `parts.py pin`.
 
 ```bash
 .venv/bin/python -B robot/body/components/parts.py build arm             # a section, or one component: arm.forearm
 .venv/bin/python -B robot/body/components/parts.py status
 .venv/bin/python -B robot/body/components/parts.py pin arm.forearm latest
+```
+
+**The whole body** (2026-12-24): build every component, then put the body manifest together from them (`body_manifest.py`): the
+layout `robot/body/skeleton/body-layout.json` (joints, bought parts with their geometry in `artifacts/robot/body/inputs/`, each
+part's metadata), every component's newest final, and the screws and washers moved to the connectors' tubes. The sleeves and
+screws of the shin covers and thigh shells, the wrist and the shoulder roll case are placed in the layout by hand; a component's
+tube that changes under such a screw stops the assembly. The frozen geometry is not in Git: a worktree copies it from the main
+checkout, which restores it from the private Drive archive (`.venv/bin/python -m infra.storage.blob_store restore
+artifacts/robot/body/inputs`, 626 files, uploaded 2026-12-25). From scratch 3-5 min
+for the 43 components with 5 jobs and about 20 s for the manifest; only what changed is rebuilt. It replaced the make.py chain,
+removed the same day (owner): that ran the builders one after another, and a stale manifest of its had given wrong FEM margins
+(T-8xkzgx). `skeleton/` files are sources now; the whole-body manifests their `extract` functions read are not made any more.
+
+```bash
+.venv/bin/python -B robot/body/components/parts.py build arm foot hand hip leg neck sensing torso --level final --jobs 5
+.venv/bin/python -B robot/body/components/body_manifest.py
+.venv/bin/python -B robot/body/checks/run.py --parts NAME --checks light
 ```
 
 ## Converting a section
@@ -36,8 +52,7 @@ One module per section, `robot/body/components/<section>.py` (see [arm.py](arm.p
 
 Steps, each checked before the next:
 
-1. **Find what the builder reads from the body.** The generator's newest cache entry lists every file it read
-   (`.cache/work/gen-cache/entries/<generator>/`); the reads under `artifacts/` from other generators, and the
+1. **Find what the builder reads from the body.** The component version's `version.json` lists every file it read; the reads under `artifacts/` from other generators, and the
    manifest(s) it loads, are what the skeleton must replace. Find the few functions that turn them into numbers (servo
    transforms, hole positions, mount points, axes).
 2. **Extract** those functions' results into the section skeleton (`extract`). Do not change the builders: the module
@@ -53,6 +68,6 @@ Steps, each checked before the next:
      within 0.1 mm; draft bounds within about a fillet radius); final parts valid solids, mesh parts watertight;
    - `version.json` reads: nothing under `artifacts/` from another section's generators, no `robot/body/<other section>/`;
    - isolation: an edit to one builder file marks only its own components out of date (`parts.py status`);
-   - the parts land in the right place on `/body-parts.html` (pin them `latest`).
+   - the parts land in the right place: their bounds against the body manifest's.
 
 CAD builds run locally under memguard (parts.py does this); keep at most two or three in parallel on the laptop.

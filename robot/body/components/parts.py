@@ -2,17 +2,17 @@
 
 A component is built on its own from the skeleton and its own code into the part store, never into a fixed path:
 <main checkout>/.cache/work/parts/<component>/<version>/ (one GLB per part in metres, STEPs at final, build.json), shared
-by every checkout. A version is immutable; its id is a hash of the component, the level and every file the build read
-(Python files by their code, comments and docstrings not counted). Building again when nothing it read changed reuses
+by every checkout; a version nobody used for 3 days is deleted (infra/storage/cleanup.py). A version is immutable; its id
+is a hash of the component, the level and every file the build read (Python files by their code, comments and docstrings not counted). Building again when nothing it read changed reuses
 the version in a fraction of a second. The body is a pin file (robot/body/pins.yaml: component -> version or latest);
-the dashboard composes the pinned versions onto the body when it is viewed.
+`resolve` lists the pinned versions' parts.
 
   .venv/bin/python -B robot/body/components/parts.py build arm.forearm [--level draft|final] [--note TEXT]
   .venv/bin/python -B robot/body/components/parts.py build arm            # every arm component, in parallel processes
   (a draft build then starts the final level in the background, --no-final to skip; latest pins switch to it when done)
   .venv/bin/python -B robot/body/components/parts.py status               # per component: pinned, newest, out of date and why
   .venv/bin/python -B robot/body/components/parts.py pin arm.forearm VERSION|latest
-  .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON, for the dashboard)
+  .venv/bin/python -B robot/body/components/parts.py resolve              # the pinned body's component parts (JSON)
 """
 from __future__ import annotations
 
@@ -35,10 +35,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(HERE))
-import gencache as GC  # noqa: E402
+import inputs as GC  # noqa: E402
 
 PINS = ROOT / "robot/body/pins.yaml"
-GENSITE = ROOT / "robot/body/bom/gensite"
+READHOOK = ROOT / "robot/body/components/readhook"
 FRAMEWORK = {"parts", "run", "__init__"}
 
 
@@ -109,7 +109,7 @@ PROCESS_READS = ("infra/tools/memguard.py", "data/private-archive.json", "data/r
 
 
 def counts(rel: str) -> bool:
-    """A file read that is an input (make.py IGNORE_READS: the wrapper and the blob-store indexes are not)."""
+    """A file read that is an input (the wrapper and the blob-store indexes are not)."""
     return not rel.startswith(PROCESS_READS + (".cache/",))
 
 
@@ -123,18 +123,30 @@ def why_stale(v: dict) -> str | None:
     for r, h in v["dirs"].items():
         if GC.dir_state(ROOT, r) != h:
             return f"changed: {r}"
-    suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
-    folder = store() / v["component"] / v["version"]
-    for part, row in v["parts"].items():
-        for f in row.get("files") or [part + s for s in suffixes]:     # versions record their files; older ones by level
-            if not (folder / f).is_file():
-                return f"missing output: {f}"
+    for f in outputs(v):
+        if not f.is_file():
+            return f"missing output: {f.name}"
     return None
 
 
-def current(comp: str, level: str):
-    for v in index(comp):
-        if v["level"] == level and why_stale(v) is None:
+def outputs(v: dict) -> list[Path]:
+    """The part files of a version."""
+    suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
+    folder = store() / v["component"] / v["version"]
+    return [folder / f for part, row in v["parts"].items()
+            for f in row.get("files") or [part + s for s in suffixes]]     # versions record their files; older ones by level
+
+
+def used(v: dict) -> bool:
+    """Keep the whole version folder for another 3 days; False when a file of it is gone."""
+    folder = store() / v["component"] / v["version"]
+    with GC.cachefs.entry_lock(folder.parent):
+        return all(f.is_file() for f in outputs(v)) and GC.cachefs.used(folder / "version.json")
+
+
+def current(comp: str, level: str, versions=None):
+    for v in index(comp) if versions is None else versions:
+        if v["level"] == level and why_stale(v) is None and used(v):
             return v
     return None
 
@@ -143,8 +155,8 @@ def _run(comp: str, level: str, tmp: Path):
     """Build in a child process (memguard, read recorder) into a fresh folder; thread-safe (no index access)."""
     started_ns = time.time_ns()
     rec = tmp / "_reads"; rec.mkdir()
-    env = {**os.environ, "PYTHONUNBUFFERED": "1", "GENCACHE_LOG": str(rec), "GENCACHE_ROOT": str(ROOT),
-           "PYTHONPATH": str(GENSITE) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
+    env = {**os.environ, "PYTHONUNBUFFERED": "1", "BUILD_READS_LOG": str(rec), "BUILD_READS_ROOT": str(ROOT),
+           "PYTHONPATH": str(READHOOK) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
     # Final keeps every fillet. Sections with longer builds can set FINAL_TIMEOUT_S.
     timeout = str(getattr(module_of(comp), "FINAL_TIMEOUT_S", 3600)) if level == "final" else "1800"
     cmd = ["python3", str(ROOT / "infra/tools/memguard.py"), "--limit-gb", "4", "--timeout-s", timeout, "--",
@@ -202,18 +214,22 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     (tmp / "version.json").write_text(json.dumps(v, indent=1))
     dst = store() / comp / digest
     dst.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.replace(tmp, dst)
-    except OSError:
-        if not (dst / "version.json").is_file():
-            raise
-        previous = json.loads((dst / "version.json").read_text())
-        if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
-            raise SystemExit(f"{comp}: conflicting build at version {digest}")
-        for p in tmp.iterdir():
-            if not (dst / p.name).exists():
-                os.replace(p, dst / p.name)
-        v = previous
+    with GC.cachefs.entry_lock(dst.parent, exclusive=True):
+        if dst.is_dir() and not (dst / "version.json").is_file():      # partly deleted: not a version any more
+            shutil.rmtree(dst, ignore_errors=True)
+        try:
+            os.replace(tmp, dst)
+        except OSError:
+            if not (dst / "version.json").is_file():
+                raise
+            previous = json.loads((dst / "version.json").read_text())
+            if any(previous.get(k) != v[k] for k in ("component", "level", "reads", "dirs", "parts")):
+                raise SystemExit(f"{comp}: conflicting build at version {digest}")
+            for p in tmp.iterdir():
+                if not (dst / p.name).exists():
+                    os.replace(p, dst / p.name)
+            v = previous
+            GC.cachefs.used(dst / "version.json")
     flag = "" if v["valid"] else "  (not a valid solid at this level)"
     print(f"  built  {comp:16s} {level:5s} {v['version']}  {secs:.1f} s (geometry {b['geometry_s']} s){flag}")
     return v
@@ -331,7 +347,7 @@ def save_pins(pins: dict):
     import yaml
     head = ("# The body as built from components (pilot, docs/research/build-and-landing.md): component -> version id in the\n"
             "# part store, or latest (current final if available, otherwise current draft). Parts not listed come from the\n"
-            "# body manifest. Change with robot/body/components/parts.py pin or the design dashboard's version picker.\n")
+            "# body manifest. Change with robot/body/components/parts.py pin.\n")
     GC.cachefs.write_text(PINS, head + yaml.safe_dump({"pins": dict(sorted(pins.items()))}, sort_keys=False))
 
 
@@ -357,13 +373,13 @@ def resolve(pins: dict | None = None) -> dict:
         if not want:
             continue
         if want == "latest":
-            v = current(comp, "final") or current(comp, "draft")
+            v = current(comp, "final", vs) or current(comp, "draft", vs)
         else:
-            v = next((x for x in vs if x["version"] == want), None)
+            v = next((x for x in vs if x["version"] == want and used(x)), None)
         newest = vs[0] if vs else None
         files = {p: str((store() / comp / v["version"] / f"{p}.glb").relative_to(store())) for p in v["parts"]} if v else {}
         out[comp] = dict(pinned=want, version={k: x for k, x in (v or {}).items() if k not in {"reads", "dirs"}} or None,
-                         newest=newest and newest["version"], newer_available=bool(v and v is not newest),
+                         newest=newest and newest["version"], newer_available=bool(v and v["version"] != newest["version"]),
                          versions=[{k: x[k] for k in ("version", "level", "at", "seconds", "valid", "note", "source")} for x in vs],
                          files=files)
     return out
@@ -373,7 +389,7 @@ def status():
     pins = load_pins()
     for comp in COMPONENTS:
         vs = index(comp)
-        cur = {lv: current(comp, lv) for lv in ("draft", "final")}
+        cur = {lv: current(comp, lv, vs) for lv in ("draft", "final")}
         newest = vs[0] if vs else None
         stale = why_stale(newest) if newest else "never built"
         print(f"  {comp:16s} pinned {pins.get(comp, '-'):10s} newest {newest['version'] if newest else '-':10s} "

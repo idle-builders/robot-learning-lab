@@ -18,7 +18,7 @@ from evaluate import MEMGUARD, PY, REPORTS, ROOT, RUN, basics, log_tail, run_too
 
 ARM1 = "R_shoulder_pitch_to_roll_combined"        # arm stage 1: hand-envelope load cases, blue-U idler released about the roll axis
 SLEEVES1 = ARM1 + "_steel_sleeves"
-CARRIER = "combined__head_sensor_compute_carrier"   # head carrier: bore-collar regions, 20 sleeves of three sizes
+COLLARED = "R_palm_lower"                         # palm floor: steel bore-collar regions round its sleeves
 
 
 @contextlib.contextmanager
@@ -51,7 +51,7 @@ def _base_variant(part_name, variant):
 
 
 def _holes(mates, **kw):
-    return dict(holes=dict({"of": SLEEVES1, "mate": mates, "gap_mm": 2.0, "r_max_mm": 5.0, "rim_mm": 2.0}, **kw))
+    return dict(holes=dict({"of": SLEEVES1, "mate": mates, "gap_mm": 2.0, "r_max_mm": 5.0}, **kw))
 
 
 def _fem_row(rep, part_name):
@@ -143,25 +143,14 @@ def _steel_volume(part_name, h):
     return dict(steel_mm3=round(float(m["vol"][st].sum()), 1), steel_elements=int(st.sum()), tets=int(len(m["tet"])), regions=m.get("region_elements"))
 
 
-@scenario("fem-collar-mesh", "truth", "head carrier, steel bore collars at mesh h 2.2 (stored) and 1.6: steel volume and strength ratios")
+@scenario("fem-collar-mesh", "truth", "palm floor, steel bore collars at mesh h 1.0 (stored) and 0.8: steel volume and strength ratios")
 def s_collar(sid):
     out = {}
-    for h in (2.2, 1.6):
+    for h in (1.0, 0.8):
         k = f"h{h:g}".replace(".", "p")
-        r = run_tool(f"{sid}-{k}", ["--parts", CARRIER, "--checks", "fem,fem_setup", "--fem-mesh-h", f"{h:g}"], limit_gb=8, timeout_s=5400)
-        out[k] = dict(basics(r), fem=_fem_row(r["report"], CARRIER), collar=_steel_volume(CARRIER, h))
+        r = run_tool(f"{sid}-{k}", ["--parts", COLLARED, "--checks", "fem,fem_setup", "--fem-mesh-h", f"{h:g}"], limit_gb=8, timeout_s=5400)
+        out[k] = dict(basics(r), fem=_fem_row(r["report"], COLLARED), collar=_steel_volume(COLLARED, h))
     return out
-
-
-@scenario("fem-collar-vs-sleeve", "truth", "head carrier at the stored mesh: steel bore collars (stored) vs the steel sleeves meshed themselves "
-          "(bonded companions, no collar regions; a temporary variant). 2026-11-22: the sleeves do not join the part (bores 0.005 mm over the "
-          "sleeve OD), max displacement ~5e9 mm, so this measures the part without steel")
-def s_collar_vs_sleeve(sid):
-    v = dict(bonded=[{"part": CARRIER + "_steel_sleeves", "material": "Steel 304 sleeve"}], regions=[])
-    with _variant_in_place(CARRIER, "eval_sleeves_bonded", v):
-        r = run_tool(sid, ["--parts", CARRIER, "--checks", "fem,fem_setup", "--fem-variant", "eval_sleeves_bonded"], limit_gb=8, timeout_s=5400,
-                     env=dict(os.environ, CHECKS_FEM_SOLVER="spsolve"))     # AMG-CG: no convergence in 2000 iterations on this mesh (2026-11-22)
-    return dict(basics(r), fem=_fem_row(r["report"], CARRIER), solver="spsolve", tail=log_tail(r, 4))
 
 
 SHELLS = "R_hip_cheek_shell,R_thigh_shell_front,R_thigh_shell_back,pelvis_core_front"   # mesh-only Hip shells gmsh refused or could not solve (T-qcem3q)

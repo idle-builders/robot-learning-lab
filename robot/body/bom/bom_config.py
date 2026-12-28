@@ -24,18 +24,18 @@ class Undeclared(KeyError):
 
 
 def _defs(defs=None, key="values:joints"):
-    """The definitions. Under make.py (the generator cache) the *.bom.yaml reads are recorded as `key` (the declared
+    """The definitions. In a component build (components/parts.py) the *.bom.yaml reads are recorded as `key` (the declared
     values asked for), not as file reads, so an edit of an unrelated definition does not rerun a builder."""
     if defs is not None:
         return defs
     site = sys.modules.get("sitecustomize")
-    hook = getattr(site, "gencache_values", None)
+    hook = getattr(site, "recorded_values", None)
     return hook(key, DEF.load) if hook else DEF.load()
 
 
 def body(defs=None):
     """The robot body as declared (`body:` in one definition, robot/body/complete_body.bom.yaml): dict(manifest, study, doc,
-    file). The default body of every tool (make.py body, the checks, the BOM, publish_body.py)."""
+    file). The default body of every tool (the checks, the BOM, publish_body.py)."""
     b = _defs(defs, "values:body").body
     if not b:
         raise Undeclared("no definition declares `body:` (manifest, study); declare it once, in robot/body/complete_body.bom.yaml")

@@ -142,5 +142,23 @@ def radii(itf):
 def _pad_face(prof):
     """The pad's stepped (y, z) profile with its corners rounded in 2D: the step's concave corner (index 2), the ledge
     (3), the 187 seat's top (4) and the inner top (5); the bed corner (1) and the corners inside the base stay sharp."""
+    from build123d import Face
     from design_kit import connector as KC
-    return KC._sketch(prof, {2: PAD_R2D["step"], 3: PAD_R2D["ledge"], 4: PAD_R2D["top"], 5: PAD_R2D["inner_top"]})
+    from OCP.BRep import BRep_Tool
+    from OCP.BRepAdaptor import BRepAdaptor_Curve
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakeWire
+    f = KC._sketch(prof, {2: PAD_R2D["step"], 3: PAD_R2D["ledge"], 4: PAD_R2D["top"], 5: PAD_R2D["inner_top"]})
+    # The rounded sketch's edges each carry a chain of placements. Extruded so, OCC resolved them in an order that changed from
+    # run to run: 2e-15 mm in a line's origin, enough to turn the final mesh's triangles (same solid). So the same curves again,
+    # without placements.
+    def plain(e):
+        c = BRepAdaptor_Curve(e.wrapped)
+        n = BRepBuilderAPI_MakeEdge(BRep_Tool.Curve_s(e.wrapped, 0.0, 1.0), c.FirstParameter(), c.LastParameter()).Edge()
+        n.Orientation(e.wrapped.Orientation())
+        return n
+    wire = BRepBuilderAPI_MakeWire()
+    for e in f.outer_wire().edges():
+        wire.Add(plain(e))
+    face = BRepBuilderAPI_MakeFace(BRep_Tool.Surface_s(f.wrapped), wire.Wire(), True).Face()
+    face.Orientation(f.wrapped.Orientation())
+    return Face(face)

@@ -1,29 +1,12 @@
 # APE0 body definition for robot/body/motor-refit/hip_yaw_screws.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: hip-yaw-screws
 owner: (set by the owning session)
-generators:
-- id: hip-yaw-screws
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/motor-refit/hip_yaw_screws.py
-  - build
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json
-  - robot/body/fastening/connector_screws.json
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  outputs:
-  - artifacts/robot/body/leg/hip-yaw-screws/records.json
-  - artifacts/robot/body/leg/hip-yaw-screws/parts
-  notes: Hip yaw-to-pitch connector + sleeves built on the design kit (T-zqs8fr, 2026-11-29) that roll_flip_checks manifest swaps in.
-  after:
-  - shell-pass
 parts:
 - match: R_hip_yaw_to_pitch_combined
   kind: printed
@@ -104,11 +87,9 @@ parts:
       class: slide
       doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
-    bonded:
-    - part: R_hip_yaw_to_pitch_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: R_hip_pitch
       offset_mm:
@@ -119,19 +100,24 @@ parts:
     - Bambu PAHT-CF
     supports:
       yaw_horn_screws:
-        contact:
-        - R_A14_yaw_M3x14_0
-        - R_A14_yaw_M3x14_1
-        - R_A14_yaw_M3x14_2
-        - R_A14_yaw_M3x14_3
-        gap_mm: 2.0
+        holes:
+          of: R_hip_yaw_to_pitch_combined_steel_sleeves
+          screws:
+          - R_A14_yaw_M3x14_0
+          - R_A14_yaw_M3x14_1
+          - R_A14_yaw_M3x14_2
+          - R_A14_yaw_M3x14_3
+          gap_mm: 1.0
     load:
       holes:
-        mate:
-        - R_hip_pitch_ST3025_case
-        gap_mm: 0.5
-        r_max_mm: 1.85
-        rim_mm: 2.0
+        of: R_hip_yaw_to_pitch_combined_steel_sleeves
+        screws:
+        - R_A14_front_PA2x4_0
+        - R_A14_front_PA2x4_1
+        - R_A14_front_PA2x4_2
+        - R_A14_front_PA2x4_3
+        - R_A14_front_PA2x4_4
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -159,6 +145,7 @@ parts:
         - 1387.5
         - 510.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - 36.0
         - -42.0
@@ -227,7 +214,7 @@ parts:
   contains:
   - line: sleeve:3.5x2.1x2
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
-    quantity: 3
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
@@ -237,20 +224,33 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+    notes: the two lower front case screws, through the 2 mm plate
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: the three upper front case screws, through the pad (T-8xkzgx)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 - match: L_hip_yaw_to_pitch_combined
   kind: printed
@@ -331,13 +331,11 @@ parts:
       class: slide
       doc: 'the arm floor''s bore round the hip piece''s pressed sleeve, which locates the piece (ARM_SLEEVE_CLEAR 0.2 mm radial)'
   fem:
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), origin offset x
       negated, stall case about the L joint with the R magnitude, mesh size and materials as R. Checked by fem_setup on the left part. The R setup''s own
       _doc follows. Hip yaw to pitch, kit rebuild 2026-11-29. Support: the hip-yaw horn''s 4 M3 screws; load: the hip pitch servo case (ST3025) through the 3 front M2 sleeve bores. Mesh h 0.9 rechecked on the rebuild: h 0.7 moves p99 by 0.0..+0.5 % and the displacement by +0.1..+1.0 % over the five cases (runs yaw-k3 / yaw-k3-h07); the convergence block below is the refit part''s.'
     mesh_h_mm: 0.9
-    bonded:
-    - part: L_hip_yaw_to_pitch_combined_steel_sleeves
-      material: Steel 304 sleeve
     origin_mm:
       joint: L_hip_pitch
       offset_mm:
@@ -348,19 +346,24 @@ parts:
     - Bambu PAHT-CF
     supports:
       yaw_horn_screws:
-        contact:
-        - L_A14_yaw_M3x14_0
-        - L_A14_yaw_M3x14_1
-        - L_A14_yaw_M3x14_2
-        - L_A14_yaw_M3x14_3
-        gap_mm: 2.0
+        holes:
+          of: L_hip_yaw_to_pitch_combined_steel_sleeves
+          screws:
+          - L_A14_yaw_M3x14_0
+          - L_A14_yaw_M3x14_1
+          - L_A14_yaw_M3x14_2
+          - L_A14_yaw_M3x14_3
+          gap_mm: 1.0
     load:
       holes:
-        mate:
-        - L_hip_pitch_ST3025_case
-        gap_mm: 0.5
-        r_max_mm: 1.85
-        rim_mm: 2.0
+        of: L_hip_yaw_to_pitch_combined_steel_sleeves
+        screws:
+        - L_A14_front_PA2x4_0
+        - L_A14_front_PA2x4_1
+        - L_A14_front_PA2x4_2
+        - L_A14_front_PA2x4_3
+        - L_A14_front_PA2x4_4
+        gap_mm: 1.0
       rigid: true
     load_cases:
       stance_4kg_1g:
@@ -388,6 +391,7 @@ parts:
         - -1387.5
         - -510.0
       heavy_6kg_1p5g:
+        stress_test: true
         wrench_N_Nmm:
         - -36.0
         - -42.0
@@ -409,7 +413,7 @@ parts:
   contains:
   - line: sleeve:3.5x2.1x2
     name: 304 steel sleeve 3.5 x 2.1 x 2 mm (M2)
-    quantity: 3
+    quantity: 2
     make_buy: buy
     spec:
       kind: sleeve
@@ -419,20 +423,33 @@ parts:
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
-    notes: one sleeve per front case screw
-  - line: sleeve:4.5x3.1x8
-    name: 304 steel sleeve 4.5 x 3.1 x 8 mm (M3)
-    quantity: 4
+    notes: the two lower front case screws, through the 2 mm plate
+  - line: sleeve:3.5x2.1x4
+    name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
+    quantity: 3
+    make_buy: buy
+    spec:
+      kind: sleeve
+      outer_dia_mm: 3.5
+      inner_dia_mm: 2.1
+      length_mm: 4
+      standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
+    supplier: eBay.de (listing 356750362408)
+    part_number: unknown
+    notes: the three upper front case screws, through the pad (T-8xkzgx)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 8
+      length_mm: 4
       standard: 304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
+    notes: '4 + 4 end to end in each hole (the set has no 8 mm tube, owner 2026-12-26). one per yaw screw from the horn face (YAW_TUBE, T-7d5w9w; was the set tubes 6 + 6 end to end, T-nbjes7, and the shop 6.5 x 2 before); the M3x12 button heads sit on its end in counterbores 5.0 mm up from the deck''s underside, engaged 3.5 mm (1.0 past the horn''s 2.5 mm flange), the point 0.7 mm from the yaw servo case'
   section: Hip
 assembly:
   steps:
@@ -469,14 +486,6 @@ assembly:
       of 4 screw(s) joining it to placed parts (R_A14_yaw_M3x14_0, R_A14_yaw_M3x14_1, R_A14_yaw_M3x14_2, R_A14_yaw_M3x14_3), head to tip when
       the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 0.0, -1.0]): path contact 60.0 -> 0.0 mm out,
       seat released True -> True, max overlap 3900.9 -> 0.0 mm3'
-compose:                           # edits of the manifest composed by roll_flip_checks.py manifest (robot/body/bom/compose.py)
-- id: hip-yaw-screws
-  into: roll-flip
-  call: robot/body/motor-refit/hip_yaw_screws.py:swap_parts
-  takes: parts
-  after: [foot-screws]
-  needs: [hip-yaw-screws]
-  notes: the kit-built hip yaw-to-pitch connector + sleeves (T-zqs8fr)
 config:
   # robot/body/motor-refit/hip_yaw_screws.py: the design decisions of the yaw-to-pitch bracket (sleeve sizes, the yaw stack,
   # walls, outline dimensions, clearances, rounds, materials). Construction stays in the script (owner 2026-11-24; reviewed
@@ -507,8 +516,8 @@ config:
     doc: 'the print direction (the definition entries'' process.up -z, both sides: the mirror is in x); the teardrop roofs of the bores across the layers point along it, the bores along it are round (T-7d5w9w; +y before).'
   YAW_TUBE:
     value: 8
-    unit: mm (set tube length)
-    doc: 'the yaw horn screws'' sleeve: one set tube 4.5 x 3.1 x 8 down from the horn face; the set M3x12 button head sits on its lower end in a counterbore (head r + 0.25) from the deck''s underside, 5.0 mm deep, and engages 3.5 mm (the point where the M3x16 on the tubes 6 + 6 had it). T-7d5w9w: the 6 + 6 stack''s lower tube ended inside the upper one''s bore, where no press tip reaches it (press check, 4 sleeves per side), and its joint read as loose tubes (holes check).'
+    unit: mm (set tubes end to end)
+    doc: 'the yaw horn screws'' sleeves: set tubes 4.5 x 3.1 x 4 + 4 (one 8 until 2026-12-26) down from the horn face; the set M3x12 button head sits on its lower end in a counterbore (head r + 0.25) from the deck''s underside, 5.0 mm deep, and engages 3.5 mm (the point where the M3x16 on the tubes 6 + 6 had it). T-7d5w9w: the 6 + 6 stack''s lower tube ended inside the upper one''s bore, where no press tip reaches it (press check, 4 sleeves per side), and its joint read as loose tubes (holes check).'
   HUB_POCKET_R:
     value: 3.25
     unit: mm
@@ -541,6 +550,10 @@ config:
     value: [-15.0, 19.0]
     unit: mm (y) [front, back end]
     doc: the plate's (and deck's) front and back ends (pelvis_form.bom.yaml PLUG_PLATE).
+  FRONT_PAD:
+    value: [4.0, [[-8.6, 241.4], [12.6, 241.4], [12.6, 250.6], [-8.6, 250.6]]]
+    unit: mm [set tube length from the case face, outline (y, z)]
+    doc: 'pad on the plate round the upper three front M2, between the side gussets (run into them it left sharp edges and tripled the build time): their tubes 4 mm long (2 before), the heads on the pad''s face (T-8xkzgx: the 2 mm grip at the outer screws was the weak spot in the recovery load); the leg and the hip piece stay outside x 64 there over the whole hip range.'
   PLATE_BOTTOM:
     value: 224.2
     unit: mm (z)
@@ -562,7 +575,7 @@ config:
     unit: mm (z)
     doc: bottom of the windows, 2.7 mm over the front M2 sleeves; the ball-end key for those two screws comes in tilted toward +x past it (25 deg).
   GUSSET_FOOT_Z:
-    value: 251.5
+    value: 243.0
     unit: mm (z)
     doc: where the side gussets' slope leaves the plate's outboard face.
   GUSSET_REACH_X:
@@ -585,6 +598,10 @@ config:
     value: [0.42, 1.0]
     unit: mm [convex, concave]
     doc: 3D edge rounds of every edge of the body (design kit bevel_3d r_outer about 0.4, root fillets 1.0-1.5); where a round does not fit OCC takes 1/2, 1/4 or 1/8 of it (smallest 0.21 mm, at the nut pockets' mouths).
+  FOOT_SLOPE:
+    value: [-11.5, 240.0]
+    unit: mm [y at the plate's bottom, z where the slope starts on the front edge]
+    doc: 'the plate''s front leg slopes back toward its bottom: at hip pitch -85 that corner passes the inside corner of the pitch-to-roll connector''s front arm (RF5_HUB_FLAT_FILLET, enlarged for the roll stall, T-8xkzgx), which left 0.2 mm to a straight edge.'
   FOOT_ROUND:
     value: [7.0, 5.0]
     unit: mm [front (-y), back (+y)]

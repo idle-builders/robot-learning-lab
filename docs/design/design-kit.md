@@ -28,8 +28,7 @@ shown with its measurements and renders, and the owner judges the look.
 ## 2. Shells
 
 **References:** the arm shell, `robot/body/arm/arm_shell.py` (owner-approved 2026-11-24, M-eb6cxz, candidate
-arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`) and the shoulder shells
-(`robot/body/arm/shoulder_shells.py`).
+arm-shell-3), which is the template. Also the thigh shell (`robot/body/leg/thigh_shell.py`).
 
 ### The look
 
@@ -92,6 +91,9 @@ continuous design".
    - Button or flat heads sit flush in the wells.
    - Every clamped printed hole carries a pressed 304 sleeve. Size the joint for a sleeve sold at the required length (owner decisions 2026-11-18 and 2026-12-04).
    - Captive nuts sit in open slots.
+   - A fall on a skin far from its screws pries the screw bosses. Rest the skin on the connector there with two or three
+     ribs behind it, 0.1-0.2 mm off the connector: at 0.3-0.4 mm most of the bending comes before contact (thigh shells
+     and hip cheeks, T-8xkzgx). Give the fem support `stop_gap_mm`.
 
 ### What to report with a shell candidate
 
@@ -108,8 +110,7 @@ continuous design".
 
 **References:** the shoulder U connectors in `robot/body/arm/shoulder_clevis.py` ("Much better the two U connectors
 look clean now", owner 2026-11-20, M-rya3ty; arc bar approved 2026-11-24, M-eb6cxz). Also the thigh H-cage
-(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm clevis
-(`robot/body/ape-proportions/forearm_clevis.py`).
+(`robot/body/leg/build_upper_hip_connectors.py`, D-15) and the forearm (`robot/body/arm/forearm.py`).
 
 ### Vocabulary: I, U, H, Y
 
@@ -140,12 +141,14 @@ Build a connector from these shapes. If a part fits none of them, rethink the la
 - **Rounded everywhere:**
   - Plan corners: radius 1-3 mm (arm corners and plate 3.0, arc ends 1.0).
   - Root fillets: 1.2-1.5 mm, larger where the load enters.
-  - 3D edges: `bevel_3d_edges` in `{arm,leg,neck-head}/common.py`, with r_outer about 0.4 (touch) and r_inner about
+  - 3D edges: `bevel_3d_edges` in `{leg,neck-head}/common.py` (and `design_kit/shape_helpers.py`), with r_outer about 0.4 (touch) and r_inner about
     0.75 (stress).
   - Bevels: 45 deg chamfers on flat cheeks.
   - Keep sleeve faces flat.
 - **Hubs and bosses:**
   - Hub radius = bolt circle + sleeve radius + about 2.75 mm wall (shoulder: r 7 + 2.25 + 2.75 = 12).
+  - A stress spot at a sleeve's edge: lengthen its grip first (set tube 2 -> 4 mm, plate with it). It roughly doubled the
+    local strength ratio of the upper arm's yaw plate, more than a wider hub does (T-8xkzgx).
   - Boss wall around a sleeve: 1.5-2 mm. Head pockets keep at least 2 mm of wall.
 - **Fasteners:**
   - A pressed 304 sleeve in every clamped printed hole. Use stocked sleeve and spacer sizes from `robot/body/checks/data/shop_sleeves.json`.
@@ -260,7 +263,11 @@ measured causes here with their numbers.
 
 ### Causes measured, and what fixed them
 
-1. **Rounding after the fact.** `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
+1. **Rounding after the fact.** A feature added to a part whose rounds go in one call can
+   break that call and send it into the edge-by-edge search: the hip yaw bracket's 1.9 mm pad took its body from 0.6 to
+   35 s (final 40 -> 72 s) because its root has no room for the 1.0 round. Add the feature after the body's call and
+   round it in one of its own, at the radius that fits (final 27 s, the identical solid). A fallback search should also
+   work per group of touching edges, not over all edges at once (same bracket's hole mouths 20 -> 10 s). `rf_round` in `robot/body/leg/build_upper_hip_connectors.py` tries
    all selected edges together, then retries smaller groups down to single edges and smaller radii. The legacy
    roll-flip builder spent about 800 s of 15 min in 377 rounding calls. Accepted steps require a closed mesh
    at 0.03 mm and a STEP round trip, and those checks are the cost, not the fillets: on `leg.pitch-roll` (369 s final,
@@ -299,6 +306,10 @@ measured causes here with their numbers.
    into a D with sharp corners (round the D in 2D) and standing 0.4-0.7 mm from a rounded rim (no room for a root
    round); a member poking past another's flank, its back face left exposed (keep members inside each other's outline);
    and a crease that ends inside another member's rounded edge (a column leaning out through a plate's face at 28 deg).
+   What fixed the upper arm: plate, cheek and arm as one U (one (x, z) section along y, side outlines per region that agree
+   wherever two regions meet, roots rounded in 2D in the section); the column standing on the U's top all round, its
+   -y edge following the column's outline at the plate top 1.9 mm out (a 0.75 crease at 62 deg needs 1.25 mm, plus the
+   0.4 edge); a pad standing above the plate's underside beyond the plate's face cut flat below it (no lump).
 3. **One parameter value that fails.** OCC failed one convex edge at a taper of exactly 8.0 mm and built 6-7.5 mm
    and 8.5-9 mm. Build with the measured interface values, not rounded ones, before running checks. If one value
    fails, move off it rather than adding retries.
@@ -336,8 +347,10 @@ measured causes here with their numbers.
 12. **Reading another section's outputs.** A knee/torso screw edit changed a shared manifest and put nine
     generators in line to rebuild, including the 27 min shoulder clevis. Record interfaces in the skeleton
     (`robot/body/skeleton/*.json`). Keep shared helpers independent of section settings, as in `shape_helpers.py`.
-    `parts.py` rejects reads of the source manifest and `assembly-parts*.json` under `artifacts/`. One remaining
-    dependency is the motor-refit head-skin mesh used by `neck.head-skin`.
+    `parts.py` rejects reads of the source manifest and `assembly-parts*.json` under `artifacts/`. The last such
+    dependency, the motor-refit head-skin mesh `neck.head-skin` read, is gone: `neck-head/head_skin_profile.py` makes the
+    skin from its parameters (2026-12-22, T-j5fwzv; the halves are the same, the notch motor-refit had cut lies inside the
+    neck opening).
 13. **Editing a legacy STEP.** Rebuilding the edited TopOpt plate and refit coupler parametrically removed the
     search in item 1. Free sharp edges across both sides fell from 594 and 430 to zero. Candidate warnings
     fell from 722 to 23 and 536 to 42 respectively. Recheck load and assembly after a redesign. The coupler's
@@ -360,7 +373,8 @@ measured causes here with their numbers.
     for both border values, in 2D and 3D, checked 2026-12-21). When a speed fix knows no part, move it into the kit so
     the next builder imports it.
 18. **Re-reading a supplier STEP in every component.** Each of the seven neck core components imports the ST3215
-    STEP and tessellates it (`neck_core.servo_meshes`): about 11 s of a 14-17 s draft. Open, not fixed.
+    STEP and tessellates it (`neck_core.servo_meshes`): about 11 s of a 14-17 s draft. The tessellation now reads into
+    numpy (item 33); the STEP import per component stays.
 19. **Copying the definitions on every read.** `definitions.load` returns a deep copy, and `bom_config` reads it
     for every part's material: 124 reads, about 22 ms each, 2-3 s of a torso build. Not fixed: `bom_config.py` and
     `definitions.py` are read by every generator and component, so an edit puts all of them out of date for that gain.
@@ -406,12 +420,56 @@ measured causes here with their numbers.
     `multiprocessing.Pool` re-forks the dead workers and waits for their lost tasks for ever: the hip drafts hung at 0 %
     CPU until memguard's 30 min timeout (2026-12-21). Do the work in the workers, never in the parent before a fork, and
     use `concurrent.futures.ProcessPoolExecutor`, which raises `BrokenProcessPool` when a worker dies.
+28. **A mesh read vertex by vertex in Python.** build123d's `Shape.tessellate` returns a Python `Vector` per vertex: the
+    STS3250 case at 0.02 mm took 14 s of every upper-arm and green-U build (only for four ray gaps to the case faces).
+    Reading OCC's triangulation into numpy (`shoulder_clevis._occ_mesh`) gives the same gaps to 1e-6 mm in 1.9 s
+    (2026-12-21). Profile with wall-clock timers too: cProfile reported 6 s of a 25 s draft and missed this. The kit's
+    `design_kit.mesh.tessellate` does this with build123d's own arrays (item 33).
+29. **A 2D offset kept as an offset curve.** The upper arm's plan offset its column outline with `bd.offset`; the solid was
+    valid in memory, but its STEP read back as an open shell and every STEP-based check (geometry, press, FEM setup)
+    failed. Refit such curves as a spline through points before they become faces, and read each new part's STEP back
+    once (one solid, closed shell) before running checks.
+
+Measured on the last five slow parts (2026-12-22, T-znanaq). Each fix gives the stored STEPs text for text (meshes for
+mesh parts: volume, bounds and surface deviation 0). Profiled with a wall-clock stack sampler: cProfile's numbers on
+these builds were garbled (fillets in forked children, recursion in build123d's `compute_mass`), and it showed 32 of
+the thigh's 122 s.
+
+30. **An exact query on edges a box would have ruled out.** The head carrier's `_junction` (the seam edges of each fused
+    member) took the face normals of every edge of the growing carrier and an OCC distance from each midpoint to both
+    members: 18 of the draft's 33 s. A seam edge lies in the overlap of the members' boxes; filtering there first
+    (`sharp_edges(where=...)`) gives the same edges. Use OCC's quick box (`BRepBndLib.Add`, it encloses the shape) for
+    such filters: build123d's `bounding_box()` is the optimal one, and on the rounded carrier it took 35 s of the final.
+    Head carrier draft 34 -> 15-19 s, final 35 -> 18-24 s.
+31. **A boolean with the whole supplier assembly for one section.** The thigh's key pockets take 18 sections of each
+    ear boss's root as `common` of the whole STS3250 case compound with a thin slab, and three pockets share each root:
+    44 of the final's 99 s. The slab only meets the solids whose box reaches it, and the same (case, y) gives the same
+    section: `rf_ear_boss_outline` now cuts from those solids and keeps each section. Thigh draft 64 -> 25 s.
+32. **A volume to pick from one candidate.** `connector.largest` computed the exact volume of every solid, also when a
+    boolean left one: 21 of the chassis final's 72 s. Take the only solid as it is.
+33. **build123d's tessellate in the kit.** `design_kit.mesh.tessellate` meshes as `Shape.tessellate` does and reads the same
+    faces in the same order into arrays: the same vertices and triangles, bit for bit, about 6x faster. It was 37 of the
+    shin frame final's 70 s (the edge classifier's neighbours, the closed-mesh check, the front lips) and 14 s of the
+    chassis final (the core posts' ray mesh). Shin frame final 72 -> 31-43 s.
+34. **A distance transform for a small ball.** `thigh_shell.voxel_clean` (the shin cover's opening and closing, ball r 0.4
+    on a 0.15 mm grid of 50 M voxels) ran six full Euclidean distance transforms, 33 of the draft's 60 s. A ball of 2.7
+    voxels only reaches +-2 per axis, so the squared distance capped just above it is a min-plus pass of +-2 per axis
+    (`design_kit.raster.sqdist_small`, `ball_erode_small`): the same voxels, 10x faster. The marching-cubes field reads
+    the signed distance only at corners of cubes holding both kinds of voxel, where it is 1, 2 or 3 voxels squared:
+    formed as scipy forms it, the mesh is the same (checked on ambiguous random fields and on the cover).
+35. **A general point-in-polygon on a grid.** The same raster's sections went through matplotlib's `contains_points`, every
+    point of each polygon's box against every edge: 7.6 s. `design_kit.raster.polygon_evenodd` applies matplotlib's
+    crossing rule row by row, only on the rows an edge crosses: the same pixels (616 sections, 3000 random polygons with
+    vertices on grid points), 16x faster. Shin cover draft 67 -> 27 s, final 65 -> 27 s.
 
 Recorded slow finals (2026-12-19 to 21) include `hip.core` at 464 s wall, 1718 CPU s (2026-12-21, load 33,
 with 92–99 s for the 0.35 mm grid and 80–135 s for marching cubes and projection per half; the remaining lever
 is the grid, item 9); now 58 s final (load 19) and 12-15 s draft (items 22-27), and `hip.pieces` 15.6 s final, 6.3 s
 draft. `leg.shin-frame` (2034 s) and `leg.thigh` (1162 s) are now 72 and 98 s (item 1); the thigh's draft is 61 s of construction, and its final spends 20 s on the classifier's cloud (item 20).
 `arm.forearm` (880-1060 s) and `arm.wrist` (314-428 s) are now 33 and 14.5 s (item 1), `arm.green-u` (93-103 s) 32 s
-(items 1, 2). Still slow: `arm.upper-arm` at 88-98 s final, mostly rounding and its exact volumes (items 1, 2, 21); its
-redesign is open (T-gjdf2a).
+(items 1, 2), `arm.upper-arm` (83-94 s final, 24-26 s draft) 24-35 s final and 11-15 s draft (items 1, 2, 28;
+T-gjdf2a). The last round (2026-12-22, T-znanaq, items 30-35; alone, draft / final): `leg.thigh` 64 / 98 -> 25 / 48 s,
+`torso.chassis` final 90 -> 52 s, `leg.shin-frame` final 72 -> 37 s, `leg.shin-cover` 67 / 65 -> 27 / 27 s,
+`neck.head-carrier` 34 / 35 -> 16 / 24 s. In the 3-job rebuild the thigh (30 / 64 s) and `hip.core` (70 s final) stay at
+or over the limits: the thigh's 31 section cuts of the STS3250 housing and its classifier cloud, beside hip.core's pools.
 Detailed measurements are in `docs/research/build-and-landing.md`.

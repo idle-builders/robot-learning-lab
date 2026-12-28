@@ -1,5 +1,5 @@
-"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here,
-manifest patched like the other screw edits (torso_screws.py, foot_screws.py).
+"""Parts of the selected body that nothing held (Idle T-3npyjq, connectivity triage 2026-11-20): rebuilt or removed here
+for the body (built by robot/body/components/neck.py).
 
 Per part, what was missing and what this script does (measurements: docs/research/design-checks.md, connectivity):
 
@@ -32,7 +32,7 @@ Per part, what was missing and what this script does (measurements: docs/researc
                                    and board faces stay, so the carrier and the screw are unchanged.
   fan bridge posts                 (T-ehaxks round 7) fan_bridge_standoff_0 / 1 were printed columns 6 / 2.7 mm on a pinned STEP, 14.8 /
   (fan_bridge_standoff_0 / 1)      12.3 mm of plastic in the compute screws' clamp with no sleeve: now set M3 tubes stacked from the board's
-                                   back face (BRIDGE_TUBES: 6 + 6 + 3 to the plate's compute tube, 6 + 6 to the heatsink guard's tab), the
+                                   back face (BRIDGE_TUBES: 4 + 4 + 4 + 3 to the plate's compute tube, 4 + 4 + 4 to the heatsink guard's tab), the
                                    plate's compute bosses 0.2 proud of its front (BOSS_LIFT; their tubes y 8.8 .. 10.8) and the bridge
                                    nuts moved onto them, so the clamp is steel from the board to the nut (bridge_posts).
   fan lead guide                   (T-ehaxks) Rebuilt from the pinned STEP as a post with an open channel for the pre-terminated leads.
@@ -51,12 +51,10 @@ cradle floor under the lower cell and both cell ends are open: retention belongs
 head_neck_collar (needs screw lands on the neck yaw-to-pitch link). B0410 already reaches the core by screw through its
 F-F standoffs (5e3e81fa0).
 
-  recreate:  .venv/bin/python -B robot/body/assembly/held_parts.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/assembly/held_parts.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build neck.held-parts
 """
 from __future__ import annotations
 
-import argparse
 import copy
 import hashlib
 import json
@@ -78,7 +76,7 @@ sys.path.insert(0, str(ROOT / "robot/body/standard-hardware"))
 import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7)
 
 OUT = ROOT / "artifacts/robot/body/assembly/held-parts"
-SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited sources: build repeats after apply
+SHELL_PASS = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts.json"   # unedited shell-pass sources
 VARIANT = ROOT / "artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json"
 TASK = "T-3npyjq"
 
@@ -284,8 +282,8 @@ def compute_plain(MR, by):
 def bridge_posts(MR, by):
     """The fan bridge posts (was: fan_bridge_standoff_0 / 1, printed columns 6 / 2.7 mm on a pinned STEP, 14.8 and 12.3 mm long in the compute
     screws' clamp with no sleeve): each a stack of the set's M3 tubes (an M2.5 passes them) from the board's back face along the screw, so the
-    clamp from the board to the bridge nut is steel throughout. Lower: 6 + 6 + 3 to the plate's compute tube (y 8.8, BOSS_LIFT inside the
-    plate's back face); upper: 6 + 6 to the heatsink guard's tab (y 5.8; the tab's 3 mm tube runs on to the plate's). The bridge nuts move
+    clamp from the board to the bridge nut is steel throughout. Lower: 4 + 4 + 4 + 3 to the plate's compute tube (y 8.8, BOSS_LIFT inside the
+    plate's back face); upper: 4 + 4 + 4 to the heatsink guard's tab (y 5.8; the tab's 3 mm tube runs on to the plate's). The bridge nuts move
     BOSS_LIFT along the screw onto the lifted boss faces. Records keyed by part name."""
     from design_kit import occ_ops as C
     from checks import bodylib as BL
@@ -319,8 +317,8 @@ def bridge_posts(MR, by):
 def build_lead_guide(MR, by):
     """The fan lead guide (was fan_lead_guide_r16 on a pinned STEP: a 1.4 mm plate with three closed 1.4 mm holes the fan's pre-terminated
     leads cannot be threaded through, no print settings): a post at the leads' turn with one clip channel open toward the board (-y), the
-    three leads side by side in it, and a web joining the post to the screw tab in the plate cutout. The 6 mm compression tube
-    runs from the screw head through the tab to the fan counterbore floor. Print on the post's outer face (x min)."""
+    three leads side by side in it, and a web joining the post to the screw tab in the plate cutout. The 6 mm of compression tubes (3 + 3)
+    run from the screw head through the tab to the fan counterbore floor. Print on the post's outer face (x min)."""
     from design_kit import occ_ops as C
     from checks import bodylib as BL
     g = GUIDE
@@ -331,7 +329,7 @@ def build_lead_guide(MR, by):
     tube = HS.tube("M3", g["sleeve_length"])
     hr = tube["od"] / 2
     back = g["fan_counterbore_floor"]
-    wy0 = back - tube["length"]
+    wy0 = back - g["sleeve_length"]
     tb = g["top_bridge_z"]
     s = C.fuse(C.box((x0, py0, pz0), (x1, py1, pz1)),                      # the post
                C.box((x0, py1 - 0.01, tb), (x1, wy0 + 0.01, pz1)),          # its top runs back to the web
@@ -343,8 +341,8 @@ def build_lead_guide(MR, by):
     rec.update(BOM_CONFIG.mass_record(g["name"], rec["volume_mm3"], "held-parts"), role="produced_holder",
                held_parts="T-ehaxks: parametric (build_lead_guide), one clip channel open toward the board; was a pinned STEP with closed holes")
     sleeve_name = g["name"] + "_steel_sleeves"
-    sleeve = C.cut(C.cylinder((hx, wy0, hz), (hx, back, hz), hr),
-                   C.cylinder((hx, wy0 - 0.5, hz), (hx, back + 0.5, hz), tube["id"] / 2))
+    sleeve = MR.compound([C.cut(C.cylinder(a, b, hr), C.cylinder((hx, a[1] - 0.5, hz), (hx, b[1] + 0.5, hz), tube["id"] / 2))
+                          for a, b in HS.pieces((hx, wy0, hz), (hx, back, hz))])
     sleeve_rec = MR.save(sleeve_name, sleeve, "purchased")
     sleeve_rec.update(BOM_CONFIG.mass_record(sleeve_name, sleeve_rec["volume_mm3"], "held-parts",
                                             fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
@@ -377,42 +375,3 @@ def build():
     (OUT / "records.json").write_text(json.dumps(dict(records=recs, new_rows=new_rows, remove=list(REMOVE),
                                                       replace=list(FAN_HOLES), plate_plan=plan), indent=1) + "\n")
     print("wrote", (OUT / "records.json").relative_to(ROOT), flush=True)
-
-
-def swap_parts(parts):
-    """The part list with the held-parts edits applied (idempotent). Without the build output it stays as it was and says so."""
-    if not (OUT / "records.json").exists():
-        print(f"WARNING held parts: {(OUT / 'records.json').relative_to(ROOT)} missing, the fan stack and "
-              f"the stale front-shell screws stay as they were; run `.venv/bin/python -B robot/body/assembly/held_parts.py build` ({TASK})")
-        return parts
-    d = json.loads((OUT / "records.json").read_text())
-    new_names = {r["name"] for r in d["new_rows"]}
-    drop = set(d["remove"]) | set(d["replace"]) | new_names
-    res = []
-    for p in parts:
-        if p["name"] in drop:
-            continue
-        if p["name"] in d["records"]:
-            q = dict(p); q.update(d["records"][p["name"]]); q.pop("placement_offset_mm", None)
-            q.pop("native_step_offset_mm", None)
-            res.append(q)
-        else:
-            res.append(p)
-    return res + [copy.deepcopy(r) for r in d["new_rows"]]
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    man = json.loads(variant.read_text())
-    n0 = len(man["parts"])
-    man["parts"] = swap_parts(man["parts"])
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, n0, "->", len(man["parts"]), "parts")
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)

@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 SET_FILE = Path(__file__).resolve().parent / "hardware-set.json"
-KINDS = ("screw", "sleeve", "spacer", "nut", "washer", "insert", "threaded_sleeve")
+KINDS = ("screw", "sleeve", "spacer", "nut", "washer", "insert", "threaded_sleeve", "pin", "spring", "bearing")
 
 
 def load(path=SET_FILE):
@@ -32,8 +32,7 @@ def items(hs=None):
         for L in tb["lengths_mm"]:
             od, id_ = d["outer_dia_mm"], d["inner_dia_mm"]
             out.append(dict(id=f"sleeve:{od:g}x{id_:g}x{L:g}", name=f"304 steel sleeve {od:g} x {id_:g} x {L:g} mm ({t})", kind="sleeve",
-                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L), extra=dict(standard=tb["standard"]),
-                            **{k: d[k] for k in ("supplier",) if d.get(k)}))
+                            kinds=tb["kinds"], key=dict(outer_dia_mm=od, inner_dia_mm=id_, length_mm=L), extra=dict(standard=tb["standard"])))
     n = hs["nuts"]
     for t, d in n["sizes"].items():
         out.append(dict(id=f"hw:{t}-hex-nut-{n['standard'].replace(' ', '-')}", name=f"{t} hex nut {n['standard']}", kind="nut",
@@ -53,7 +52,37 @@ def items(hs=None):
     for t, d in ins["sizes"].items():
         out.append(dict(id=f"insert:{t}x{d['length_mm']:g}-brass-heat-set", name=f"Brass knurled heat-set insert {t} x {d['length_mm']:g} mm",
                         kind="insert", key=dict(thread=t, length_mm=d["length_mm"], outer_dia_mm=d["outer_dia_mm"]), extra=dict(standard=ins["standard"])))
+    p = hs["pins"]
+    for d, Ls in p["lengths_mm"].items():
+        for L in Ls:
+            out.append(dict(id=f"pin:ISO2338-{d}x{L:g}", name=f"Dowel pin ISO 2338 {d} m6 x {L:g}", kind="pin",
+                            key=dict(standard=p["standard"], outer_dia_mm=float(d), length_mm=L)))
+    for k, d in hs["springs"]["sizes"].items():
+        out.append(dict(id=f"spring:{k}", name=d["name"], kind="spring",
+                        key=dict(inner_dia_mm=d["inner_dia_mm"], outer_dia_mm=d["outer_dia_mm"], label=d["label"])))
+    b = hs["bearings"]
+    for k, d in b["sizes"].items():
+        dims = f"{d['inner_dia_mm']:g} x {d['outer_dia_mm']:g} x {d['length_mm']:g}"
+        out.append(dict(id=f"bearing:{k}", name=f"Deep groove ball bearing {k} ({dims})", kind="bearing",
+                        key=dict(standard=b["standard"], inner_dia_mm=d["inner_dia_mm"], outer_dia_mm=d["outer_dia_mm"], length_mm=d["length_mm"],
+                                 label=f"{k} {dims}")))
     return out
+
+
+def shops() -> dict:
+    """{BOM line id: where to buy it} (hardware-shops.json)."""
+    return json.loads(SET_FILE.with_name("hardware-shops.json").read_text())["items"]
+
+
+def order(shop: dict, need: int) -> dict:
+    """The cheapest order of at least `need` pieces in whole packs: dict(pieces, eur), without shipping."""
+    p = int(shop["pack"])
+    c = []
+    for start, each in shop["eur_each_from"]:
+        n = -(-max(need, start) // p) * p
+        c.append((round(n * each, 2), n))
+    eur, n = min(c)
+    return dict(pieces=n, eur=eur)
 
 
 def tube(thread: str, span: float) -> dict:
@@ -71,17 +100,37 @@ def tube(thread: str, span: float) -> dict:
                 line=f"sleeve:{d['outer_dia_mm']:g}x{d['inner_dia_mm']:g}x{L:g}")
 
 
-def bom_line(item_id: str, its=None) -> dict:
-    """The canonical BOM line fields (line, name, spec, and supplier where the set names a shop) of a set item, for a
-    definition's hardware entry."""
-    it = next(x for x in (its or items()) if x["id"] == item_id)
-    out = dict(line=it["id"], name=it["name"], spec=dict(kind=it["kind"], **it["key"], **it.get("extra", {})))
-    out.update({k: it[k] for k in ("supplier",) if it.get(k)})
+def split(length: float) -> tuple:
+    """The set tube lengths that stand end to end to exactly `length` mm: the fewest pieces, then the fewest kinds, then the longest first."""
+    from itertools import combinations_with_replacement as combos
+    Ls = sorted(load()["tubes"]["lengths_mm"], reverse=True)
+    for n in range(1, 7):
+        fits = [c for c in combos(Ls, n) if abs(sum(c) - length) <= 0.01]
+        if fits:
+            return tuple(float(x) for x in min(fits, key=lambda c: (len(set(c)), [-x for x in c])))
+    raise ValueError(f"no set tubes add up to {length:g} mm (lengths {Ls})")
+
+
+def pieces(p_in, p_out) -> list:
+    """[(start, end)] of the set tubes standing end to end from p_in to p_out (split): what a builder models, one solid per bought tube."""
+    d = [float(b) - float(a) for a, b in zip(p_in, p_out)]
+    span = sum(x * x for x in d) ** 0.5
+    at, out = 0.0, []
+    for L in split(span):
+        out.append(tuple(tuple(float(a) + x / span * t for a, x in zip(p_in, d)) for t in (at, at + L)))
+        at += L
     return out
 
 
+def bom_line(item_id: str, its=None) -> dict:
+    """The canonical BOM line fields (line, name, spec) of a set item, for a
+    definition's hardware entry."""
+    it = next(x for x in (its or items()) if x["id"] == item_id)
+    return dict(line=it["id"], name=it["name"], spec=dict(kind=it["kind"], **it["key"], **it.get("extra", {})))
+
+
 def differs(line_id, entry, its) -> list:
-    """The fields (name, spec, supplier) in which a definition's entry under a set item's id is not that item's
+    """The fields (name, spec) in which a definition's entry under a set item's id is not that item's
     canonical line; [] for an entry that is not under a set id. A spacer may declare kind spacer for a tube."""
     it = next((x for x in its if x["id"] == line_id), None)
     if it is None:
@@ -94,8 +143,6 @@ def differs(line_id, entry, its) -> list:
         spec["kind"] = it["kind"]
     if set(spec) != set(want["spec"]) or not all(_same(spec[k], v) for k, v in want["spec"].items()):
         bad.append("spec")
-    if want.get("supplier") and entry.get("supplier") != want["supplier"]:
-        bad.append("supplier")
     return bad
 
 

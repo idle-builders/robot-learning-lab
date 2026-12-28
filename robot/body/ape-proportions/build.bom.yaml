@@ -1,42 +1,12 @@
 # APE0 body definition for robot/body/ape-proportions/build.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: ape-proportions-build
 owner: (set by the owning session)
-generators:
-- id: ape-proportions
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/ape-proportions/build.py
-  inputs:
-  - artifacts/robot/body/motor-refit/assembly-parts.json
-  - artifacts/robot/body/leg/complete_leg_hip_combined/assembly-with-full-shell.glb
-  outputs:
-  - artifacts/robot/body/ape-proportions/assembly-parts.json
-  - artifacts/robot/body/ape-proportions/parts
-  - artifacts/robot/body/ape-proportions/report.json
-  manifest_out: artifacts/robot/body/ape-proportions/assembly-parts.json
-  resources:
-    limit_gb: 8
-    timeout_s: 900
-  notes: 'Env APE_OUT / APE_UPPER / APE_FOREARM / APE_SHELL_PASS only for variants; defaults are the selected build. In Git since 2026-11-20 (Idle
-    T-be4dt7; until then untracked). Code vs the selected outputs: the edits made after the selected assembly-parts.json (2026-11-15 05:07 CET)
-    are the reviewer fixes of T-xdcjn9 / T-gqwdrn (elbow motor sign negated once by elbow_flip.flip_motor_sign, as the selected shell-pass manifest
-    already carries; hip pitch-to-roll volume scaled by the mesh ratio, those parts are replaced by the roll-flip connectors later), and the cradle-cut
-    tool size, now back at the selected 2500 faces / 150 per batch. Stall of 2026-11-20 (past 3600 s, no output after the hip sleeve gmsh line):
-    hips.py''s pelvis-cradle cut built one lazy manifold3d CSG tree of 3,538 swept copies and evaluated it in a single to_mesh() call (stack dumps;
-    the gmsh sleeve meshes take under 1 s). Fixed by evaluating per batch (hips.cut_cradle): build.py 264 s, peak 4.3 GB; output equal to the
-    selected step-3 manifest except the cradle mesh triangulation (same surface within 2e-5 mm) and the two reviewer fixes.'
-  after:
-  - motor-refit
-  # The manifest carries the placed FSR stack's native STEP paths forward.
-  - fsr-backings
-  - fsr-sensors
 parts:
 - match:
   - upper__L_elbow_case_washer2
@@ -123,7 +93,6 @@ parts:
   name: R_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -143,20 +112,13 @@ parts:
     _doc: 'Arm stage 3 (R_upper_arm_yaw_to_elbow). Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow
       STS3250 case (ape-proportions arm, elbow flipped: the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
-      so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
+      so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
       follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
     mesh_h_mm: 0.7
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       yaw_horn:
         holes:
@@ -165,7 +127,6 @@ parts:
           - upper__R_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: R_upper_arm_yaw_to_elbow_combined_steel_sleeves
@@ -173,7 +134,6 @@ parts:
         - upper__R_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -352,7 +312,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -367,19 +326,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x8 tubes from the horn face through the hub plate, 4.0 thick (2.0 before T-8xkzgx: local strength ratio 1.07 / 0.92 at the recovery load, 2.53 / 2.07 now), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: L_upper_arm_yaw_to_elbow_combined
   kind: printed
@@ -387,7 +346,6 @@ parts:
   name: L_upper_arm_yaw_to_elbow_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     up: +x
@@ -399,13 +357,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       yaw_horn:
         holes:
@@ -414,7 +365,6 @@ parts:
           - upper__L_yaw_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: L_upper_arm_yaw_to_elbow_combined_steel_sleeves
@@ -422,7 +372,6 @@ parts:
         - upper__L_elbow_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -462,8 +411,7 @@ parts:
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 3 (R_upper_arm_yaw_to_elbow).
       Supports: the sleeve sites at the yaw C047 main horn; load: the 6 sleeve sites at the elbow STS3250 case (ape-proportions arm, elbow flipped:
       the case sits in this stage, the horn drives stage 4). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
     variants:
@@ -581,7 +529,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -596,19 +543,19 @@ parts:
     supplier: eBay.de (listing 356750362408)
     part_number: unknown
     notes: 'Hardware set (T-nbjes7). The elbow case M2 holes, from the case face to the head: lateral (M2x10) from the cheek''s bed face under the washer through the cheek, whose inner face now lies 0.09 off the case (0.005 at the tube end); medial (M2x8) from 0.02 off the case through the arm''s boss (0.05 off the case) to its outer face, 0.005 under it (shoulder_clevis.py S3_ELBOW_TUBE, S3_CHEEK_X, S3_BOSS_R; were a 3.0 x 2.1 x 3.0 / 2.5 shop sleeve on a loose 3.0 x 2.1 x 1.0 spacer).'
-  - line: sleeve:4.5x3.1x2
-    name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
+  - line: sleeve:4.5x3.1x4
+    name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
     quantity: 4
     make_buy: buy
     spec:
       kind: sleeve
       outer_dia_mm: 4.5
       inner_dia_mm: 3.1
-      length_mm: 2
+      length_mm: 4
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
-    notes: 'Hardware set (T-nbjes7). Yaw horn M3x6 tubes from the horn face through the hub plate, now 2.0 thick (was 2.49), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
+    notes: 'Hardware set (T-nbjes7). Yaw horn M3x8 tubes from the horn face through the hub plate, 4.0 thick (2.0 before T-8xkzgx: local strength ratio 1.07 / 0.92 at the recovery load, 2.53 / 2.07 now), the ISO 7092 washer and the head on the tube end (shoulder_clevis.py S3_YAW_TUBE, S3_PLATE_T; was the shop 4.5 x 3.1 x 2.5 under the washer).'
   section: Shoulder
 - match: R_forearm_elbow_to_wrist_combined
   kind: printed
@@ -616,7 +563,6 @@ parts:
   name: R_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -653,22 +599,15 @@ parts:
       why: 'lateral frame''s inner face (the case side, ~48 mm from the bar): printed on support (owner 2026-12-21, T-nskj2e; the old part read 20.65 mm)'
   fem:
     _doc: 'Arm stage 4 (R_forearm_elbow_to_wrist). Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped:
-      the horn drives this stage); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
+      the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeve sites of its tines on the hand servo''s case (inline ST3215, M-95qqe6; it carries the hand and the wrist block). Load cases: the arm load envelope
       (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores,
-      so they follow the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the
+      so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the
       parts carry no metal inserts except the sleeves; the polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes
       follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_forearm_elbow_to_wrist_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       elbow_horn:
         holes:
@@ -677,7 +616,14 @@ parts:
           - upper__R_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
+      elbow_idler:
+        holes:
+          of: R_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__R_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: R_elbow
     load:
       holes:
         of: R_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -685,7 +631,6 @@ parts:
         - R_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -859,7 +804,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -907,7 +851,6 @@ parts:
   name: R_forearm_wrist_block
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -928,18 +871,11 @@ parts:
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
-      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+      as stage 4 (load_cases_doc). Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24).'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_forearm_wrist_block_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       servo_case:
         holes:
@@ -948,7 +884,6 @@ parts:
           - R_hand_ST3215_case
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: R_forearm_wrist_block_steel_sleeves
@@ -956,7 +891,6 @@ parts:
         - R_palm_lower
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -999,7 +933,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -1047,7 +980,6 @@ parts:
   name: L_forearm_elbow_to_wrist_combined
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1087,13 +1019,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_forearm_elbow_to_wrist_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       elbow_horn:
         holes:
@@ -1102,7 +1027,14 @@ parts:
           - upper__L_elbow_STS3250_horn
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
+      elbow_idler:
+        holes:
+          of: L_forearm_elbow_to_wrist_combined_steel_sleeves
+          mate:
+          - upper__L_elbow_STS3250_idler
+          gap_mm: 2.0
+          r_max_mm: 5.0
+        free_rotation_about_joint: L_elbow
     load:
       holes:
         of: L_forearm_elbow_to_wrist_combined_steel_sleeves
@@ -1110,7 +1042,6 @@ parts:
         - L_hand_ST3215_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -1148,10 +1079,9 @@ parts:
           cone_deg: 30.0
     _doc: 'Mirror of the R setup (the body mirrors x -> -x): R_ names -> L_, wrench components mirrored (Fx -> -Fx, My -> -My, Mz -> -Mz), clamp
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
-      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 M2 sleeves
+      Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage) and the 4 at its idler, a bearing free about the elbow axis (owner, 2026-12-24); load: the 4 M2 sleeves
       at the tines on the hand servo case (L_hand_ST3215_case). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
     variants:
@@ -1269,7 +1199,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x4
     name: 304 steel sleeve 4.5 x 3.1 x 4 mm (M3)
@@ -1317,7 +1246,6 @@ parts:
   name: L_forearm_wrist_block
   make_buy: make
   quantity: 1
-  generator: shoulder-clevis-cad
   process:
     printer: Bambu X2D
     material: Bambu PAHT-CF
@@ -1338,18 +1266,11 @@ parts:
   fem:
     _doc: 'Wrist block (the hand servo''s bottom end -> palm). Supports: the 4 M2 sleeve sites of its legs on the hand servo''s case (the
       case carries it from stage 4); load: the 4 palm sleeve sites against the palm (R_palm_lower), rigid. Load cases: the arm load envelope
-      as stage 4 (load_cases_doc). Regions: 304 steel collars 0.7 mm round every sleeve bore.'
+      as stage 4 (load_cases_doc). Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24).'
     mesh_h_mm: 0.9
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_forearm_wrist_block_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       servo_case:
         holes:
@@ -1358,7 +1279,6 @@ parts:
           - L_hand_ST3215_case
           gap_mm: 2.0
           r_max_mm: 5.0
-          rim_mm: 2.0
     load:
       holes:
         of: L_forearm_wrist_block_steel_sleeves
@@ -1366,7 +1286,6 @@ parts:
         - L_palm_lower
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
       rigid: true
     load_cases:
       manip_1p5kg_reach:
@@ -1406,8 +1325,7 @@ parts:
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 4 (R_forearm_elbow_to_wrist).
       Supports: the 4 sleeve sites at the elbow STS3250 horn (ape-proportions arm, elbow flipped: the horn drives this stage); load: the 4 sleeve
       sites of the wrist pad against the palm (R_palm_lower). Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are
-      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars
-      0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the
+      the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the
       polymer under the Al servo cases is polymer). The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it
       at the load centroid): the sleeve rings cannot bend independently.'
   section: Elbow
@@ -1417,7 +1335,6 @@ parts:
   name: Steel sleeve sets (CAD parts; the sleeves are bought by size, see contains)
   make_buy: context
   quantity: 1
-  generator: shoulder-clevis-cad
   contains:
   - line: sleeve:4.5x3.1x2
     name: 304 steel sleeve 4.5 x 3.1 x 2 mm (M3)
@@ -1487,7 +1404,6 @@ parts:
     standard: ISO 4032
   supplier: unknown
   part_number: M3 hex nut ISO 4032
-  generator: shoulder-clevis-manifest
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
@@ -1512,7 +1428,6 @@ parts:
   notes: 'Standard part (hardware set, T-nbjes7). One under each stage 4 elbow horn and idler screw head, on the set tube (horn 4, idler 3)
     in the cheek''s recess (stage4_y.py HORN_TUBE / IDLER_TUBE, as the blue U''s roll arms): horn stack 4.5 (was 5.0 without washer), M3x8
     kept; idler stack 3.5 as with the old 3.5 sleeve, M3x6 kept. Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x10_178
@@ -1538,7 +1453,6 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_fore_back_M3x8_187
@@ -1560,7 +1474,6 @@ parts:
     from robot/body/standard-hardware/generate.py). Forearm cover screw through the cover''s sleeve and the wrist block''s pad sleeve into its nut
     (stage4_y.py COVER: the shortest catalogue length that passes the nut by at least 0.5 mm; placed by shoulder_clevis.py manifest,
     named by its length). Supplier: no repo source (unknown).'
-  generator: shoulder-clevis-manifest
   section: Elbow
 - match:
   - L_sole_pad_bond_v19

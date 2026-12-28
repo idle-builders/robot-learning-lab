@@ -1,35 +1,12 @@
 # APE0 body definition for robot/body/arm/shoulder_shells.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: shoulder-shells
 owner: (set by the owning session)
-generators:
-- id: shoulder-shells
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/arm/shoulder_shells.py
-  - apply
-  inputs:
-  - artifacts/robot/body/arm/shoulder-clevis/assembly-parts-shoulder-u.json
-  - artifacts/robot/body/arm/shoulder-clevis/cad-manifest.json
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  outputs:
-  - artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
-  - artifacts/robot/body/arm/shoulder-clevis/shells/parts
-  - artifacts/robot/body/arm/shoulder-clevis/shells/report.json
-  manifest_out: artifacts/robot/body/arm/shoulder-clevis/shells/assembly-parts-shoulder-u-shells.json
-  resources:
-    timeout_s: 1800
-  notes: Parametric upper-arm covers on the green U and round torso openings about the shoulder pitch axes (Idle T-tph7xb; selected by the owner
-    2026-11-22, commit 7fd81122f / 458b6ef6d). Writes the selected body. Added to the chain by the BOM session (T-ghvncz) from the script docstring;
-    not yet rerun in the isolated copy.
-  after:
-  - shoulder-clevis-manifest
 parts:
 - match: R_shoulder_roll_to_yaw_combined
   kind: printed
@@ -60,7 +37,7 @@ parts:
     _doc: 'Arm stage 2 (R_shoulder_roll_to_yaw). Supports: the sleeve sites at the roll C047 motor case (today''s body: the old ''roll main horn''
       interface is the roll case here); load: the sleeve sites at the yaw C047 motor case. Load cases: the arm load envelope (load_cases_doc);
       the old ARM_LOAD_WRENCHES are the variant short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow
-      the part. Regions: 304 steel collars 0.7 mm around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no
+      the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no
       metal inserts except the sleeves; the polymer under the Al servo cases is polymer). Sleeves are told apart by their axis (roll-case sleeves
       point along y, yaw-case sleeves along the yaw axis): one yaw-case sleeve sits 0.5 mm from the roll case and would otherwise be clamped and
       loaded. The load patch is rigid (all its nodes follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings
@@ -69,13 +46,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: R_shoulder_roll_to_yaw_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       roll_case:
         holes:
@@ -84,7 +54,6 @@ parts:
           - upper__R_roll_STS3250_case
           gap_mm: 2.5
           r_max_mm: 5.0
-          rim_mm: 2.0
           axis_within_deg:
             axis:
             - 0
@@ -98,7 +67,6 @@ parts:
         - upper__R_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
         axis_within_deg:
           axis:
           - -0.1644
@@ -297,7 +265,6 @@ parts:
               - upper__R_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
-              rim_mm: 2.0
               axis_within_deg:
                 axis:
                 - 0
@@ -320,7 +287,7 @@ parts:
   contains:
   - line: sleeve:3.5x2.1x3
     name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
-    quantity: 4
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
@@ -329,20 +296,7 @@ parts:
       length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
-    part_number: unknown
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.1
-      length_mm: 6
-      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
-    supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
+    notes: '4: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE); 4: 3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm''s inner face'
     part_number: unknown
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)
@@ -398,13 +352,6 @@ parts:
     origin_mm: load_centroid
     materials:
     - Bambu PAHT-CF
-    regions:
-    - material: Steel 304 sleeve
-      where:
-        bore_collars:
-          of: L_shoulder_roll_to_yaw_combined_steel_sleeves
-          r_extra_mm: 0.7
-          end_extra_mm: 0.25
     supports:
       roll_case:
         holes:
@@ -413,7 +360,6 @@ parts:
           - upper__L_roll_STS3250_case
           gap_mm: 2.5
           r_max_mm: 5.0
-          rim_mm: 2.0
           axis_within_deg:
             axis:
             - 0
@@ -427,7 +373,6 @@ parts:
         - upper__L_yaw_STS3250_case
         gap_mm: 2.0
         r_max_mm: 5.0
-        rim_mm: 2.0
         axis_within_deg:
           axis:
           - 0.1644
@@ -473,8 +418,7 @@ parts:
       axes mirrored, mesh size and materials as R. Checked by fem_setup on the left part; the R setup''s own _doc follows. Arm stage 2 (R_shoulder_roll_to_yaw).
       Supports: the sleeve sites at the roll C047 motor case (today''s body: the old ''roll main horn'' interface is the roll case here); load:
       the sleeve sites at the yaw C047 motor case. Load cases: the arm load envelope (load_cases_doc); the old ARM_LOAD_WRENCHES are the variant
-      short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Regions: 304 steel collars 0.7 mm
-      around every sleeve bore (0.25 mm beyond the ends); no metal seat regions (the parts carry no metal inserts except the sleeves; the polymer
+      short_arm_wrenches. Sleeve sites come from the sleeve companion part''s bores, so they follow the part. Every sleeve is rigid: the patches are the bore walls the sleeves are pressed into (2026-12-24); no metal seat regions (the parts carry no metal inserts except the sleeves; the polymer
       under the Al servo cases is polymer). Sleeves are told apart by their axis (roll-case sleeves point along y, yaw-case sleeves along the
       yaw axis): one yaw-case sleeve sits 0.5 mm from the roll case and would otherwise be clamped and loaded. The load patch is rigid (all its
       nodes follow one rigid-body motion, the wrench acts on it at the load centroid): the sleeve rings cannot bend independently.'
@@ -613,7 +557,6 @@ parts:
               - upper__L_roll_STS3250_case
               gap_mm: 3.0
               r_max_mm: 5.0
-              rim_mm: 2.0
               axis_within_deg:
                 axis:
                 - 0
@@ -636,7 +579,7 @@ parts:
   contains:
   - line: sleeve:3.5x2.1x3
     name: 304 steel sleeve 3.5 x 2.1 x 3 mm (M2)
-    quantity: 4
+    quantity: 8
     make_buy: buy
     spec:
       kind: sleeve
@@ -645,20 +588,7 @@ parts:
       length_mm: 3
       standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
     supplier: eBay.de (listing 356750362408)
-    notes: 'shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE)'
-    part_number: unknown
-  - line: sleeve:3.5x2.1x6
-    name: 304 steel sleeve 3.5 x 2.1 x 6 mm (M2)
-    quantity: 2
-    make_buy: buy
-    spec:
-      kind: sleeve
-      outer_dia_mm: 3.5
-      inner_dia_mm: 2.1
-      length_mm: 6
-      standard: '304 stainless compression sleeve (shop size, robot/body/checks/data/shop_sleeves.json)'
-    supplier: eBay.de (listing 356750362408)
-    notes: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm's inner face
+    notes: '4: shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); yaw clamp: pressed 1.98 into the plate from the bed, 1.02 standing out toward the yaw case strip, 0.02 off it (press to a 1.02 mm stop; was a 2 mm tube on a loose 3.8 x 2.4 x 1.0 spacer, shoulder_clevis.py YAW_TUBE); 4: 3 + 3 end to end in each hole (the set has no 6 mm tube, owner 2026-12-26). shop page https://www.ebay.de/itm/356750362408 (robot/body/standard-hardware/hardware-set.json); +y roll case, 0.8 inside the arm''s inner face'
     part_number: unknown
   - line: sleeve:3.5x2.1x4
     name: 304 steel sleeve 3.5 x 2.1 x 4 mm (M2)

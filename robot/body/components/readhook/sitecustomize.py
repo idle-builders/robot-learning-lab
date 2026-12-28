@@ -1,7 +1,7 @@
-"""Records what a generator process reads and writes, for the generator cache (robot/body/bom/gencache.py, make.py).
+"""Records what a component build reads and writes (robot/body/components/parts.py, inputs.py).
 
-On PYTHONPATH only while make.py runs a generator ($GENCACHE_LOG set); does nothing otherwise. Every Python process of the
-run (the generator and its Python subprocesses) writes $GENCACHE_LOG/<pid>.json at exit with repository-relative paths:
+On PYTHONPATH only while parts.py runs a build ($BUILD_READS_LOG set); does nothing otherwise. Every Python process of the
+run (the build and its Python subprocesses) writes $BUILD_READS_LOG/<pid>.json at exit with repository-relative paths:
 - reads: files opened for reading (Python's `open` audit event: json, numpy, trimesh, every module source), plus the files
   handed to native readers whose reads Python never sees: build123d import_step / import_brep / import_stl, OpenCascade's
   STEPControl_Reader / STEPCAFControl_Reader.ReadFile and BRepTools.Read_s, gmsh.open / gmsh.merge;
@@ -17,29 +17,29 @@ STEP files written through OpenCascade (STEPControl_Writer / STEPCAFControl_Writ
 get a fixed header time (2000-01-01T00:00:00) right after the write, before the builder hashes them: OpenCascade stamps the
 write time into FILE_NAME, the manifests record each STEP's raw sha256, and so every rerun that wrote the same geometry
 changed the manifest and everything after it (measured 2026-11-22: 27 manifest rows differed between two passes only by
-these hashes). The geometry is untouched; STEPs written outside make keep OpenCascade's stamp.
+these hashes). The geometry is untouched; STEPs written outside parts.py keep OpenCascade's stamp.
 Not seen: files read by non-Python subprocesses, and packages outside the repository (.venv)."""
 import os
 import sys
 
-_LOG = os.environ.get("GENCACHE_LOG")
+_LOG = os.environ.get("BUILD_READS_LOG")
 if _LOG:
     import atexit
     import importlib.abc
     import importlib.util
     import json
 
-    _ROOT = os.environ.get("GENCACHE_ROOT") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
+    _ROOT = os.environ.get("BUILD_READS_ROOT") or os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
     _ROOT = _ROOT.rstrip(os.sep) + os.sep
-    _SKIP = (".cache/", ".venv/", ".git/", ".bookkeeping/", ".tools/", "robot/body/bom/gensite/")
+    _SKIP = (".cache/", ".venv/", ".git/", ".bookkeeping/", ".tools/", "robot/body/components/readhook/")
     _R, _W, _D = set(), set(), set()
     _QUIET = [0]                     # > 0 inside a wrapped search that records its own key (no folder listings then)
     _VALUES = [0]                    # > 0 while robot/body/bom/bom_config.py reads the definitions for declared values
 
-    def gencache_values(key, fn):
+    def recorded_values(key, fn):
         """Run fn() (robot/body/bom/bom_config.py reading the body definitions) without recording the *.bom.yaml files it
-        opens, and record `key` instead ("values:joints", "values:config:<definition>"): the generator's input is the
-        declared values it asked for, which gencache.dir_state recomputes, not every definition's bytes (otherwise any
+        opens, and record `key` instead ("values:joints", "values:config:<definition>"): the build's input is the
+        declared values it asked for, which inputs.dir_state recomputes, not every definition's bytes (otherwise any
         edit of any definition reran every builder that reads one value)."""
         _VALUES[0] += 1
         _QUIET[0] += 1
@@ -102,7 +102,7 @@ if _LOG:
     # ---------------------------------------------------------------- native readers (patched right after their module loads)
     def _wrap_fn(mod, name, argi=0):
         f = getattr(mod, name, None)
-        if f is None or getattr(f, "_gencache", False):
+        if f is None or getattr(f, "_recorded", False):
             return
 
         def w(*a, **k):
@@ -112,17 +112,17 @@ if _LOG:
                 if key in k:
                     note(k[key])
             return f(*a, **k)
-        w._gencache = True
+        w._recorded = True
         w.__doc__, w.__name__, w.__wrapped__ = f.__doc__, f.__name__, f
         setattr(mod, name, w)
 
     def _wrap_reader(mod, cls):
         C = getattr(mod, cls, None)
-        if C is None or getattr(C, "_gencache", False):
+        if C is None or getattr(C, "_recorded", False):
             return
         try:
             class R(C):
-                _gencache = True
+                _recorded = True
 
                 def ReadFile(self, p, *a):
                     note(p)
@@ -149,11 +149,11 @@ if _LOG:
 
     def _wrap_writer(mod, cls):
         C = getattr(mod, cls, None)
-        if C is None or getattr(C, "_gencache", False):
+        if C is None or getattr(C, "_recorded", False):
             return
         try:
             class Wr(C):
-                _gencache = True
+                _recorded = True
 
                 def Write(self, p, *a):
                     r = super().Write(p, *a)
@@ -166,7 +166,7 @@ if _LOG:
 
     def _wrap_discover(mod):
         f = getattr(mod, "discover", None)
-        if f is None or getattr(f, "_gencache", False) or not os.fsdecode(getattr(mod, "__file__", "")).endswith(
+        if f is None or getattr(f, "_recorded", False) or not os.fsdecode(getattr(mod, "__file__", "")).endswith(
                 os.path.join("robot", "body", "bom", "definitions.py")):
             return
 
@@ -180,9 +180,9 @@ if _LOG:
             finally:
                 _QUIET[0] -= 1
             for top in getattr(mod, "SEARCH", ["robot"]):
-                _D.add(f"glob:{top}/**/*.bom.yaml")        # gencache.dir_state recomputes it: the definition files' paths
+                _D.add(f"glob:{top}/**/*.bom.yaml")        # inputs.dir_state recomputes it: the definition files' paths
             return out
-        discover._gencache = True
+        discover._recorded = True
         discover.__doc__, discover.__name__, discover.__wrapped__ = f.__doc__, f.__name__, f
         mod.discover = discover
 
@@ -198,11 +198,11 @@ if _LOG:
         elif name == "OCP.BRepTools":
             B = getattr(mod, "BRepTools", None)
             f = getattr(B, "Read_s", None) if B is not None else None
-            if f is not None and not getattr(f, "_gencache", False):
+            if f is not None and not getattr(f, "_recorded", False):
                 def read_s(shape, path, *a, _f=f):
                     note(path)
                     return _f(shape, path, *a)
-                read_s._gencache = True
+                read_s._recorded = True
                 try:
                     B.Read_s = staticmethod(read_s)
                 except (TypeError, AttributeError):

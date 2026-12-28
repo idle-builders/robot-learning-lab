@@ -1,8 +1,7 @@
 """bom: the robot BOM assembled from the body definitions (robot/body/bom/build.py over robot/**/<builder>.bom.yaml)
 against the CAD. Reports what the definitions do not say yet, each finding naming the definition file to fix: manifest
 parts no definition claims, entries / globs matching nothing, parts claimed twice, declared quantity vs manifest count,
-declared files that resolve nowhere, hardware without a declared spec, printed parts without a print setup, generator
-inputs no generator writes, parts without an assembly step, stale steps, declared sleeve contents vs the sleeves in each
+declared files that resolve nowhere, hardware without a declared spec, printed parts without a print setup, parts without an assembly step, stale steps, declared sleeve contents vs the sleeves in each
 sleeve STEP (one solid per sleeve, every solid counted whatever its size; each solid matched to the declared size it
 measures, the sizes no declaration has listed). Plus supplier coverage and hardware variety by declared spec kind. Manifest-wide (the scope does not filter it). Measurements and counts only."""
 from __future__ import annotations
@@ -87,12 +86,12 @@ def match_sleeves(sizes, declared):
 # totals and coverage counts are context; definition findings, declared-vs-counted quantities, missing files and print setups are findings
 @register("bom", lambda ctx: bool(ctx.body.parts),
           context=("lines", "parts", "parts_claimed", "parts_with_assembly_step", "buy_lines", "buy_lines_supplier_known", "buy_lines_part_number_known",
-                   "*_kinds", "sleeve_sizes", "definitions", "generators", "printed_without_native_step", "parts_mesh_only"),
+                   "*_kinds", "sleeve_sizes", "definitions", "components", "printed_without_native_step", "parts_mesh_only"),
           warnings=("findings", "findings_*", "lines_quantity_differs_from_declared", "buy_lines_supplier_empty", "printed_without_print_setup", "parts_file_in_bucket_not_indexed"))
 def run(ctx):
     """The BOM assembled from the body definitions against the CAD: every definition finding (part no definition claims,
     entries / globs matching nothing, parts claimed twice, quantity differences, declared files missing, hardware without a
-    spec, printed parts without a print setup, generator inputs nobody writes, parts without an assembly step, stale steps),
+    spec, printed parts without a print setup, parts without an assembly step, stale steps),
     declared sleeve contents against the solids of each sleeve STEP, supplier coverage and hardware variety. Each finding
     names the definition file to fix."""
     sys.path.insert(0, str(ROOT / "robot/body/bom"))
@@ -137,7 +136,7 @@ def run(ctx):
               spacer_kinds=spec_kinds.get("spacer", 0), sleeve_sizes=spec_kinds.get("sleeve", 0),
               printed_without_native_step=c["printed_parts"] - c["printed_with_native_step"], printed_without_print_setup=c["printed_parts"] - c["printed_with_print_setup"],
               parts_mesh_only=c["parts_mesh_only"], parts_file_missing=c["parts_file_missing"], parts_file_in_bucket_not_indexed=c["parts_file_in_bucket_not_indexed"],
-              parts_without_geometry=c["parts_without_geometry"], definitions=len(bom["definitions"]), generators=len(bom["generators"]))
+              parts_without_geometry=c["parts_without_geometry"], definitions=len(bom["definitions"]), components=len(bom["components"]))
     fbp = Findings()                           # whole manifest: a finding to the part it names, else its definition file
     for f in findings:
         k = f.get("part") or f"(definition {f.get('file') or 'none'})"
@@ -154,7 +153,7 @@ def run(ctx):
     cases = [dict(part=f.get("part") or f.get("entry"), mating_part=None, pose=None, location_mm=None,
                   value=float(f["cad"] - f["declared"]) if "cad" in f and "declared" in f else 1.0, unit=f["kind"],
                   what=f"{f['file'] or '(no definition)'}: {f['what']}") for f in findings]
-    out = dict(counts=c, findings=findings, definitions=bom["definitions"], generators=bom["generators"],
+    out = dict(counts=c, findings=findings, definitions=bom["definitions"], components=bom["components"],
                lines=[{k: l.get(k) for k in ("id", "name", "make_buy", "quantity", "quantity_declared", "sections", "supplier", "part_number", "origin")} for l in lines])
     return dict(per_part={"manifest": out}, worst_cases=cases[:60], bad_events=ev, findings_by_part=fbp.done(), evidence=[],
                 notes="BOM = robot/body/bom/build.py over the body definitions (robot/**/<builder>.bom.yaml); every finding names the definition file to fix")

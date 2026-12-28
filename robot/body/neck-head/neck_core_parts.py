@@ -1,6 +1,6 @@
 """Neck core parts on the design kit (Idle T-v7bxz9): the printed linkage, the two servo mounts, their hardware and the
 spine-chassis pocket, as native B-rep (OCC through robot/body/design_kit). neck_core.py computes the servo frames, the
-defined holes and the kinematics and calls build_all(geo); this module knows the neck parts, not the body.
+defined holes and the kinematics, and robot/body/components/neck.py calls each part builder with geo; this module knows the neck parts, not the body.
 
 Kit patterns (docs/design/design-kit.md section 3; world frame of the body manifest: +x right, -y face side, +z up, mm;
 neutral pose yaw 0, head pitch 0):
@@ -44,7 +44,6 @@ M3 washer longer than the tube carries that washer on the tube's end. Horizontal
 part's print-up. Measurements only; nothing here accepts or rejects."""
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import os
@@ -65,7 +64,6 @@ import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set
 
 ART = ROOT / "artifacts/robot/body/neck-head/core"
 PARTS = ART / "parts"
-DEFINITION = "neck-core"
 
 # ---------------------------------------------------------------------------------------------- gaps and rounds
 SEAT = 0.1             # seated faces (arm on horn / idler / case face), per side (kit)
@@ -79,7 +77,6 @@ R_CVX, R_CCV = 0.4, 0.75   # 3D edge rounds (kit: r_outer ~0.4 touch, r_inner ~0
 R_SEAM = 0.6           # concave seam rounds of a union (fuse_round; 0.75 failed on a boss's circle under a 2.6 mm arm)
 
 # ---------------------------------------------------------------------------------------------- pins (steel dowels)
-PIN_D = 3.0
 PIN_PRESS_R = 1.5      # printed bore of a pressed dowel: nominal (the interference comes from the printer's hole offset)
 PIN_RUN_R = 1.6        # printed bore a dowel turns in (0.1 per side)
 PRESS_TIP_R = 4.1      # pocket over a sleeve's head end: the heated press tip (press_tools.json tool_tip_dia_mm 8) + 0.1
@@ -151,7 +148,7 @@ IDLER_STACK = 3.0      # idler arm: M3x6 on a 3 mm tube engages the idler's whol
                        # the back face (the point comes within 0.55 of the case); the head pockets' floor-to-wall round stays 1.39 from the nub pocket's (2.5: M3x5 engaged
                        # 2.0 of 2.2 and left 0.99 there, where the pockets overlap in plan: r 7 bolt circle, pockets r 3.1 and r 3.7)
 ARM_HUB_R = 10.5       # 7 + 2.25 + 1.25 (2 lines): the torso shells' neck opening sits 0.13 over the concept arm's hub
-ARM_TIP_R = 4.8         # horn arm tip boss round the pressed pin (4.5 read p99 ratio 1.69-1.71 at the prong side push; 4.8 deepens the beam)
+ARM_TIP_R = 5.2         # horn arm tip boss round the pressed pin (4.5 read p99 ratio 1.69-1.71 at the prong side push; 4.8 deepens the beam)
 ARM_LOBES = {"horn": ("left", "bottom"), "idler": ("left", "bottom")}   # hub sleeves with a lobe (the torso shells' neck opening over the
                        # top ones leaves no room: r 9.75 .. 10 clear by 1 mm over the sweep; the pitch mount's H plate steps down under the horn
                        # arm's bottom lobe, PITCH_H_NOTCH)
@@ -190,6 +187,8 @@ SEAT_SLEEVE = tuple(HS.tube("M3", 3.0)[k] for k in ("od", "id", "length"))   # s
 ANCHOR = json.loads((HERE / "neck_anchor.json").read_text())   # the chassis pad the torso builder fuses on (one source)
 PAD_FACE_Y = float(ANCHOR["face_y_mm"])   # its rear face: the mounts' rear plates sit SEAT behind it
 REAR_PLATE_T = 3.0     # the rear plates (pitch arm H, yaw flange) on the pad
+PITCH_REAR_T = 6.0     # ... the pitch mount's anchor tubes: 6 mm, M3x10, their washers sunk in the thicker plate (T-8xkzgx: on the 3 mm plate and tubes the lift and side push at
+                       # the 40 % limit read a local strength ratio of 0.70 / 0.63 at the anchor and case screws; nothing within 10 mm behind it)
 ANCHOR_BOSS_RISE = 0.5 # a boss round each mount's two anchor screws stands this far proud of its plate's rear face (y 26.7), where the
                        # heads seat: pad face -> head 3.5, so the M3x8 engages the M3 x 4 insert's full length (4.0) with its tip in the
                        # pad's 0.6 mm tip bore (0.1 mm nominal tip clearance). Hardware set (T-nbjes7): a 3 mm set tube from the pad face
@@ -208,7 +207,8 @@ PITCH_H_X = (-40.1, 5.5)   # horn-side arm of the pitch mount (x), over the case
                            # first contact 43.9 mm up, torso:neck-pitch-servo; T-ehaxks round 5)
 PITCH_H_Z = (343.5, 366.0) # it stays RUN under the pitch arm's hub (367.5) and over the pad's root chamfer (343)
 PITCH_H_END_R = 0.8        # the H plate's -x end, front vertical edge (see pitch_mount)
-PITCH_HORN_SLEEVE_L = 4.0  # the horn-side case tubes' set length (3.5 x 2.1 x 4, from the case face's seat): the H plate's rear face
+PITCH_ANCHOR_ENGAGE = 3.0  # mm of full thread the pitch mount's M3x10 has in the M3 x 4 insert on that stack (6.5; one diameter); an M3x12 stands 0.9 mm into the end of the pad's bore
+PITCH_HORN_SLEEVE_L = 8.0  # the horn-side case tubes' set length (3.5 x 2.1 x 8, 4 before T-8xkzgx, from the case face's seat): the H plate's rear face
 PITCH_BOSS_RISE = 1.0      # the horn-side bosses run 1 mm up (stadium): two lines over their sleeves' teardrop roofs (1.10 as circles; the
                            # case's raised +y band 3.5 off the holes in x leaves no room for a wider circle)
 PITCH_H_NOTCH_R = 14.1     # under the horn arm's bottom lobe (r 12.6 about the output, swept -18 .. +11 deg) the H plate's top is cut
@@ -401,17 +401,6 @@ def near_sleeves(sleeves, tol=0.2, ends=1.0):
     return f
 
 
-def round_lines(sol, r, lines, what, axis=2):
-    """Pre-pass: the edges running along `axis` whose midpoints lie on one of `lines` [(u, v)] (the other two coordinates, in
-    order) rounded r: plan corners of a bed outline, which a 0.4 round leaves reading as square."""
-    o = [i for i in range(3) if i != axis]
-
-    def where(p):
-        return any(abs(p[o[0]] - u) < 0.05 and abs(p[o[1]] - v) < 0.05 for u, v in lines)
-    out, _ = round_all(sol, r, R_CCV, where=where, what=f"{what} (plan corners r {r})", chamfer=None)
-    return out
-
-
 def finish(sol, what, sleeves=(), up=None, bed=None, keep=None, r_ccv=R_CCV, bed_band=0.6):
     """The edges the cuts left sharp (pocket rims, slot walls on a hub, bore entries) rounded like the rest, except a pressed sleeve's
     bore, the bed face's edges (the first layers; bed-face bore entries are chamfered) and `keep(p)`."""
@@ -583,7 +572,7 @@ def _chamfer_edges(sh, items):
 
 # ---------------------------------------------------------------------------------------------- hardware plans
 def screw_plan(name, hole, stack, head="ISO 7380-1", owning_link="torso", depth=None, ref=None, terminal=None, group="", index=0):
-    """Plan of one screw (screw_plan.screw_mesh / neck_parts._add_screw format): head on the clamped outer face `stack` out
+    """Plan of one screw (screw_plan.screw_mesh format): head on the clamped outer face `stack` out
     of the hole's opening along its axis; the shortest standard length reaching the reference engagement with the tip in the
     hole (screw_plan.choose_length)."""
     import screw_plan as SPL
@@ -914,7 +903,8 @@ def arm(geo, side):
         # horn arm: head + press-tip pocket; idler arm: a head pocket only (its sleeves are pressed from the idler side: a press-tip
         # pocket r 4.1 overlapped the nub pocket in plan and left a 0.45 mm skin between their floors)
         pr = PRESS_TIP_R if side == "horn" else IDLER_HEAD_POCKET_R
-        closed = h in lobe_at or (side == "idler" and rad[0] >= 0.9)      # in a lobe, or toward the idler arm's narrow beam: no run-out
+        closed = h in lobe_at or rad[0] >= 0.9      # in a lobe, or toward the arm's beam: no run-out (on the horn arm it halved the beam
+                                                    # next to the pin: local strength ratio 1.26 at the prong side push, T-8xkzgx)
         slot = circle(o[0], o[2], pr) if closed else hull2((o[0], o[2]), pr, (o[0] + 6.0 * rad[0], o[2] + 6.0 * rad[1]), pr)
         y_a = o[1] + a[1] * s["length"] * s["pieces"]
         y_b = y_a + a[1] * (max(ARM_T, ARM_T_IDLER) + SEAT + 1.0)
@@ -1082,7 +1072,7 @@ def anchor_holes(geo, xs):
     return out
 
 
-def _anchor(geo, xs, part, up):
+def _anchor(geo, xs, part, up, rear_t=REAR_PLATE_T, plate_y=None, engage=None):
     """The anchor screws' bores, set tubes, washers, screws, and one stadium boss ANCHOR_BOSS_RISE proud of the rear plate round the
     mount's two screws (their circles 6.7 / 7.0 apart overlap at ANCHOR_BOSS_R_POCKET), with its construction box for the
     chassis cut. Hardware set (T-nbjes7): the pad face -> head span (REAR_PLATE_T + ANCHOR_BOSS_RISE, 3.5) is a 3 mm set tube from the
@@ -1091,9 +1081,9 @@ def _anchor(geo, xs, part, up):
     (lift_and_side_push_40pct, p99 strength ratio 1.97 with the shop 3.5 sleeves, peak at the boss's root): this 2.02; the boss lowered
     to the tubes' ends with the washers on its face 1.89."""
     cuts, sleeves, screws, washers, cs = [], [], [], [], []
-    y_rear = PAD_FACE_Y + REAR_PLATE_T
+    y_rear = PAD_FACE_Y + rear_t
     wt = float(WASHER_M3["thickness_mm"])
-    span = REAR_PLATE_T + ANCHOR_BOSS_RISE
+    span = rear_t + ANCHOR_BOSS_RISE
     for i, h in enumerate(anchor_holes(geo, xs)):
         o, a = np.asarray(h["opening"], float), np.asarray(h["axis_out"], float)
         s = set_tube(h["thread"], span, recess=wt)                       # 3 mm + the washer's 0.5
@@ -1101,14 +1091,14 @@ def _anchor(geo, xs, part, up):
         sleeves += [(o + a * k * s["length"], o + a * (k + 1) * s["length"], s["od"], s["id"]) for k in range(s["pieces"])]
         washers.append((f"{part}_anchor_washer_{i}", o + a * L, o + a * (L + wt)))
         cuts.append(bore(o - a * 0.5, o + a * (span + SEAT + 1.0), s["od"] / 2, up, over=0.0))
-        screws.append(screw_plan(f"{part}_anchor", h, L + wt, owning_link="torso", group=f"{part}_anchor", index=i))
+        screws.append(screw_plan(f"{part}_anchor", h, L + wt, owning_link="torso", ref=engage, group=f"{part}_anchor", index=i))
         cs.append((float(o[0]), float(o[2])))
     # the washers' pocket: one stadium round both bores (two circles 6.7 / 7.0 apart would leave a 0.5 / 0.8 mm rib between them) from
     # the tubes' ends (y_rear) out through the boss face; it takes the 6.0 mm press tip, so its floor-to-wall edge stays sharp (the press
     # land: a 0.3 round there stood 5.1-5.5 mm3 in the 6.0 tip's way on the yaw mount; land(p) keeps it out of finish's rounds)
     (xa_, za_), (xb_, zb2) = cs[0], cs[-1]
     pk = hull2((xa_, za_), WASHER_POCKET_R, (xb_, zb2), WASHER_POCKET_R)
-    cuts.append(ext_y(pk, y_rear, y_rear + ANCHOR_BOSS_RISE + 1.0))
+    cuts.append(ext_y(pk, y_rear, max(y_rear + ANCHOR_BOSS_RISE, plate_y or 0.0) + 1.0))
 
     def land(p):
         if abs(float(p[1]) - y_rear) > 0.05:
@@ -1123,6 +1113,8 @@ def _anchor(geo, xs, part, up):
     za, zb_ = min(c[1] for c in cs) - br, max(c[1] for c in cs) + br
     xa, xb = xa + min(0.0, u[0]) * ANCHOR_BOSS_UP, xb + max(0.0, u[0]) * ANCHOR_BOSS_UP
     za, zb_ = za + min(0.0, u[2]) * ANCHOR_BOSS_UP, zb_ + max(0.0, u[2]) * ANCHOR_BOSS_UP
+    if plate_y is not None and plate_y >= y_rear + ANCHOR_BOSS_RISE:      # the plate itself is thicker than the boss: the washers' pocket in it
+        return cuts, sleeves, screws, [], [], washers, land
     boss = prism(K.rounded_rect(xa, xb, za, zb_, br - 0.01), 1, y_rear - 0.5, y_rear + ANCHOR_BOSS_RISE, None, R_CVX,
                  what=f"{part} anchor boss")
     env = [grown((xa, y_rear, za), (xb, y_rear + ANCHOR_BOSS_RISE, zb_))]
@@ -1185,8 +1177,7 @@ def pitch_mount(geo):
     # 0.3 mm head / press-tip pocket (r PRESS_TIP_R), which at x -40.1 stood 0.25 inside the plate's rounded -x end and left 11 edges no
     # round would take (T-ehaxks round 5; pressed from the boss's face instead, the strip stands in the press tool's 20 mm body's way)
     h0 = next(q for q in geo["holes"]["pitch"] if q["hole_id"] == geo["pitch_horn_holes"][0])
-    y_h1 = min(y_h0 + REAR_PLATE_T - SEAT,
-               float(np.asarray(h0["opening"])[1] + np.asarray(h0["axis_out"])[1] * h0["seat_mm"]) + PITCH_HORN_SLEEVE_L)
+    y_h1 = float(np.asarray(h0["opening"])[1] + np.asarray(h0["axis_out"])[1] * h0["seat_mm"]) + PITCH_HORN_SLEEVE_L
     hx0, hx1 = PITCH_H_X
     vr = lambda xs: (lambda p: BED_CORNER_R if min(abs(p[0] - x) for x in xs) < 0.01 else R_CVX)   # the end verticals
     # its -x end's front vertical PITCH_H_END_R: the case+y.3 sleeve's press anvil (dia 10) reaches 0.65 past that end (at
@@ -1244,7 +1235,7 @@ def pitch_mount(geo):
             return PITCH_BED_R
         return None                                       # an arc: from its neighbours'
     body = _chain_fillet(body, [e for e in _cap_edges(body, 2, [zb]) if abs(e.center().X - bx1) < 0.05][0], bed_r, "pitch mount bed outline")
-    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up)
+    ca, sa, sca, ba, ea, wa, land = _anchor(geo, [x for x, _ in ANCHOR_SITES[:2]], "neck_pitch_mount", up, PITCH_REAR_T, y_h1, PITCH_ANCHOR_ENGAGE)
     for k, bs in enumerate(ba):
         body = fuse_round(body, bs, f"pitch mount anchor boss {k}", keep=on_bed)
     env += ea
@@ -1373,46 +1364,3 @@ def chassis_cutters(geo, mounts):
     x0 = PITCH_BAR_X[1] + STATIC
     cut.append(box(x0, geo["ax"] - 6.0, -3.3, 1.6, iz[0] - RUN, iz[1]))
     return cut
-
-
-# ---------------------------------------------------------------------------------------------- files
-def _sha(f: Path) -> str:
-    return hashlib.sha256(f.read_bytes()).hexdigest()
-
-
-def save(name, shape, closed=True):
-    """STEP + closed surface mesh (npz) of a solid or compound; returns the file facts of a manifest record."""
-    from build123d import Compound, Solid, export_step
-    PARTS.mkdir(parents=True, exist_ok=True)
-    step = (PARTS / f"{name}.step").resolve()
-    export_step(shape, str(step))
-    tm = None
-    if closed:
-        try:
-            from surface_mesh import step_to_closed_mesh
-            import trimesh
-            tm = step_to_closed_mesh(step, 0.8)
-            if not tm.is_watertight:
-                tm = None
-        except Exception as exc:  # noqa: BLE001
-            print(f"{name}: gmsh surface mesh failed ({str(exc)[:60]}); OCC tessellation used", flush=True)
-    if tm is None:
-        import trimesh
-        from build123d import export_stl
-        stl = (PARTS / f"{name}.stl").resolve()
-        export_stl(shape, str(stl), tolerance=0.03, angular_tolerance=0.2)
-        tm = trimesh.load(stl, force="mesh", process=True); stl.unlink()
-    v, f = np.asarray(tm.vertices, float), np.asarray(tm.faces, np.int64)
-    npz = (PARTS / f"{name}.npz").resolve()
-    np.savez_compressed(npz, vertices=v, faces=f)
-    sols = list(shape.solids())
-    return dict(native_step=str(step.relative_to(ROOT)), native_step_sha256=_sha(step), mesh=str(npz.relative_to(ROOT)),
-                mesh_sha256=_sha(npz), mesh_units="mm", bounds_mm=[v.min(0).round(3).tolist(), v.max(0).round(3).tolist()],
-                native_solid_count=len(sols), native_validity=[bool(s.is_valid) for s in sols],
-                volume_mm3=round(float(sum(s.volume for s in sols)), 2))
-
-
-def build_all(geo):
-    parts = [post(geo), lifter(geo), lifter_clip(geo), bearing(geo), collar(geo), collar_cap(geo), arm(geo, "horn"), arm(geo, "idler"),
-             push_link(geo), head_u(geo), yaw_mount(geo), pitch_mount(geo)]
-    return {p.name: p for p in parts}

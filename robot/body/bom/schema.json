@@ -158,38 +158,6 @@
     }
    }
   },
-  "generators": {
-   "type": "array",
-   "items": {
-    "$ref": "#/$defs/generator"
-   }
-  },
-  "pinned": {
-   "type": "array",
-   "description": "Files the body depends on that no generator can recreate today (their producer's own inputs are gone): kept as they are, as declared inputs of the definitions. A pinned file counts as written for the generators that read it; a missing one is a finding (pinned_missing). Redesigning the part that needs it removes the pin.",
-   "items": {
-    "type": "object",
-    "required": [
-     "path",
-     "doc"
-    ],
-    "additionalProperties": false,
-    "properties": {
-     "path": {
-      "type": "string",
-      "description": "Repository path of the pinned file."
-     },
-     "producer": {
-      "type": "string",
-      "description": "The script that wrote it and the commit that still holds it, if any."
-     },
-     "doc": {
-      "type": "string",
-      "description": "Why it cannot be regenerated (which inputs are gone)."
-     }
-    }
-   }
-  },
   "parts": {
    "type": "array",
    "items": {
@@ -255,11 +223,11 @@
     "manifest"
    ],
    "additionalProperties": false,
-   "description": "The robot body: declared once over all definitions. Every tool's default body (make.py body, the checks, the BOM, publish_body.py) is read through robot/body/bom/bom_config.py body() / body_manifest().",
+   "description": "The robot body: declared once over all definitions. Every tool's default body (the checks, the BOM, publish_body.py) is read through robot/body/bom/bom_config.py body() / body_manifest().",
    "properties": {
     "manifest": {
      "type": "string",
-     "description": "Repository path of the body manifest: the manifest_out of the last generator of the chain."
+     "description": "Repository path of the body manifest: written by robot/body/components/body_manifest.py."
     },
     "study": {
      "type": "string",
@@ -416,60 +384,6 @@
      "description": "Hand-stated measurements with units and their source report (shown before the generated check summary)."
     }
    }
-  },
-  "compose": {
-   "type": "array",
-   "description": "This builder's edits of a body manifest that another generator composes (robot/body/bom/compose.py): the composing script calls compose.apply(stage, manifest), which applies every entry declared `into` that stage, ordered by `after`. Adding a section's edit is a new entry here, never an edit of the composing script.",
-   "items": {
-    "type": "object",
-    "required": [
-     "id",
-     "into",
-     "call",
-     "takes"
-    ],
-    "additionalProperties": false,
-    "properties": {
-     "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9][a-z0-9-]*$",
-      "description": "Unique over all definitions."
-     },
-     "into": {
-      "type": "string",
-      "description": "The stage it edits (a generator's `composes`)."
-     },
-     "call": {
-      "type": "string",
-      "pattern": "^[^:]+\\.py:[A-Za-z_][A-Za-z0-9_]*$",
-      "description": "repository-relative script : function"
-     },
-     "takes": {
-      "enum": [
-       "parts",
-       "manifest"
-      ],
-      "description": "parts: function(parts list) -> new parts list; manifest: function(manifest dict) -> log lines (edits it in place)."
-     },
-     "after": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "compose ids applied before this one (any definition)."
-     },
-     "needs": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "generator ids whose outputs the function reads: they run before the composing generator."
-     },
-     "notes": {
-      "type": "string"
-     }
-    }
-   }
   }
  },
  "$defs": {
@@ -488,108 +402,6 @@
     }
    ]
   },
-  "generator": {
-   "type": "object",
-   "required": [
-    "id",
-    "command"
-   ],
-   "additionalProperties": false,
-   "properties": {
-    "id": {
-     "type": "string",
-     "pattern": "^[a-z0-9][a-z0-9-]*$",
-     "description": "Unique over all definitions."
-    },
-    "command": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "minItems": 1,
-     "description": "Exact argv, run from the repository root."
-    },
-    "rebuild": {
-     "type": "boolean",
-     "default": true,
-     "description": "false: a section builder whose outputs the body rebuild links read-only instead of rerunning."
-    },
-    "inputs": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Repository-relative files / folders it reads."
-    },
-    "outputs": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Files / folders it writes."
-    },
-    "in_place_edits": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Files written by another generator that it rewrites."
-    },
-    "writes_into": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Folders of another (read-only) generator's outputs that it rewrites; the rebuild copies them writable."
-    },
-    "manifest_out": {
-     "type": [
-      "string",
-      "null"
-     ],
-     "description": "The body manifest it writes, if any."
-    },
-    "after": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Generator ids that must run first when the files alone do not order them (several writers of one file)."
-    },
-    "resources": {
-     "type": "object",
-     "additionalProperties": false,
-     "properties": {
-      "limit_gb": {
-       "type": "number"
-      },
-      "timeout_s": {
-       "type": "number"
-      }
-     }
-    },
-    "notes": {
-     "type": "string"
-    },
-    "presentation": {
-     "type": "boolean",
-     "default": false,
-     "description": "Presentation output only (renders, figures): never a rebuild input; with rebuild false it is not linked into the rebuild copy."
-    },
-    "composes": {
-     "type": "string",
-     "pattern": "^[a-z0-9][a-z0-9-]*$",
-     "description": "The composition stage this generator applies (robot/body/bom/compose.py apply(stage, manifest)): every definition's `compose` entry into this stage is applied by it, and the generators those entries `need` run before it."
-    },
-    "report_files": {
-     "type": "array",
-     "items": {
-      "type": "string"
-     },
-     "description": "Report files it reads only to merge its own section back into (e.g. a shared report.json): written by it, but not inputs of its result, so a section another generator rewrites (timings) does not make it rerun (robot/body/bom/make.py)."
-    }
-   }
-  },
   "spec": {
    "type": "object",
    "description": "The bought item as the agent declares it (standard hardware: kind, thread, nominal length, head standard; sleeves: outer x inner x length).",
@@ -602,6 +414,8 @@
       "spacer",
       "sleeve",
       "threaded_sleeve",
+      "pin",
+      "spring",
       "insert",
       "bearing",
       "servo",
@@ -743,10 +557,6 @@
     },
     "notes": {
      "type": "string"
-    },
-    "generator": {
-     "type": "string",
-     "description": "Generator id that writes these parts (default: the file's only generator)."
     },
     "contains": {
      "type": "array",
@@ -952,7 +762,7 @@
     "overhang": {
      "type": "object",
      "additionalProperties": false,
-     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling with a supported edge, centre inside the box or sphere and span at most max_span_mm is reported as accepted under its why (a ledge printed on support). Floating ceilings still count.",
+     "description": "Overhang check declarations. accepted_bridges [{lo_mm, hi_mm} or {centre_mm, radius_mm}, max_span_mm, why] (manifest frame): a flat ceiling with a supported edge, centre inside the box or sphere and span at most max_span_mm is reported as accepted under its why (a ledge printed on support). A floating ceiling needs floats: true as well.",
      "properties": {
       "accepted_bridges": {
        "type": "array",
@@ -987,6 +797,9 @@
           },
           "minItems": 3,
           "maxItems": 3
+         },
+         "floats": {
+          "type": "boolean"
          },
          "radius_mm": {
           "type": "number",

@@ -10,7 +10,7 @@ Stage 4 posts), re-fitted:
     the roll case and Stage 4 at the top; each of the seven ring parameters is one natural cubic spline in z through 1-5
     control values (SURF, 25 values in all), fitted once as the surface closest to the 2026-11-18 skin that holds what the
     shell covers (Stage 4, the turned roll case, knee motor, the yellow arm hubs) + GAP + WALL and never widens toward the
-    knee below mid-thigh (fit-surface re-fits it when a covered part moves); constant wall; below the widest ring the
+    knee below mid-thigh; constant wall; below the widest ring the
     lower section (owner 2026-11-23) carries the sides straight down, flaring slightly, and brings the front in, to the shin
     covers' top outline, so thigh and shin read as one continuous shell;
   - edges (owner 2026-11-17/18/20): the top edge is a low, calm periodic height around the shell (3 Fourier harmonics,
@@ -29,20 +29,14 @@ wings into brass M2 x 3 heat-set inserts in holes drilled in the shin frame's ST
 Nothing in the build or the check uses the core torso shell (cut at z 271 and redesigned next, D-12).
 Mesh solid (manifold3d), mm, R_roll_link neutral frame; the left shell mirrors x.
 
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py build
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py shin-cover
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py check
-  python3 infra/tools/memguard.py --limit-gb 6 -- .venv/bin/python -B robot/body/leg/thigh_shell.py fit-surface
-
-Working on a copy (another agent owns the shared body): THIGH_SHELL_MANIFEST=<copy.json> reads and writes that manifest,
-THIGH_SHELL_OUT=<folder> writes the part files, thigh_shell_edges.npz and (in its parent) report.json there. Both default to
-today's paths (assembly-parts-roll-flip.json, artifacts/robot/body/leg/roll-flip/parts). shin-cover's screw proxies still
-go to the shared parts/moved folder.
+  .venv/bin/python -B robot/body/components/parts.py build leg.thigh-shell
+  .venv/bin/python -B robot/body/components/parts.py build leg.shin-cover
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -129,14 +123,12 @@ def arm_hub_points(z):
 # (SURF: 2 values = a straight line, 1 = a constant), C2 along z, so the skin has continuous curvature. The control values
 # were fitted (fit-surface) as the surface closest to the 2026-11-18 skin that holds every covered part + GAP + WALL at every
 # 1-mm station between the edges, stays inside the top free space below the top edge (green rim region, yellow sweep; the
-# top edge keeps its height), never widens toward the knee below SURF_Z_MID (extents x min / max, y min / max), keeps the
+# top edge keeps its height), never widens toward the knee below mid-thigh (thigh_shell.bom.yaml SURF_Z_MID; extents x min / max, y min / max), keeps the
 # front round from mid-thigh down (n <= 2.6) and the exponents within 2.05..3.6 (front) / 4.2 (back). 25 values in all
 # (2026-11-18: about 165 per-station values plus 17 shaping constants).
 SURF_Z = CFG["SURF_Z"]
 SURF = CFG["SURF"]
 RING = ["cx", "cy", "a", "b_front", "b_back", "n", "n_back"]   # the ring parameters, in the column order of the spline rings
-SURF_Z_MID = CFG["SURF_Z_MID"]
-SURF_N = CFG["SURF_LIMITS"]          # fit-surface: exponent and centre limits of the skin
 DZ_ST = 1.0                        # ring spacing (and requirement stations) along z
 
 
@@ -324,117 +316,6 @@ def se_radial(prm, th):
     return (lo + hi) / 2
 
 
-def _radial_grid(P, th):
-    """se_radial for many rings at once: P (m, 7), angles th -> (m, len(th))."""
-    cx, cy, a, bf, bk, n, nk, ai = _cols([P[:, i:i + 1] for i in range(P.shape[1])])
-    lo, hi = np.zeros((len(P), len(th))), np.full((len(P), len(th)), 200.0)
-    for _ in range(26):
-        t = (lo + hi) / 2
-        px, py = CENTRE[0] + t * np.cos(th), CENTRE[1] + t * np.sin(th)
-        back = py > cy; b = np.where(back, bk, bf); e = np.where(back, nk, n)
-        f = np.abs((px - cx) / np.where(px < cx, ai, a)) ** e + np.abs((py - cy) / b) ** e
-        lo, hi = np.where(f < 1, t, lo), np.where(f < 1, hi, t)
-    return (lo + hi) / 2
-
-
-def top_free_limit(body, th, zz, r_skin, z_top):
-    """Per (z, angle) the smallest radius about CENTRE of the top free space (green rim region + yellow sweep, as edge_cut)
-    at or outside the skin's inner wall (r_skin - WALL - 1), below the top edge z_top(angle); inf where none. The skin has
-    to stay inside it so that the top edge keeps its height."""
-    import trimesh
-    clip = kit.mf(trimesh.creation.box(bounds=[[-100, -150, B.RF_AZ - B.RF_ROLL_HUB_R], [250, 150, 400]]))
-    free = (green_rim(body)[0] ^ clip) + yellow_rest(body)
-    m = kit.tm(free ^ kit.mf(trimesh.creation.box(bounds=[[-10, -50, zz[0] - 1], [120, 60, zz[-1] + 1]])))
-    P = np.vstack([m.vertices, trimesh.sample.sample_surface(m, 600000, seed=3)[0]])
-    d = P[:, :2] - CENTRE; r = np.hypot(d[:, 0], d[:, 1])
-    i = np.round((np.arctan2(d[:, 1], d[:, 0]) - th[0]) / (th[1] - th[0])).astype(int) % len(th)
-    j = np.round((P[:, 2] - zz[0]) / (zz[1] - zz[0])).astype(int)
-    ok = (j >= 0) & (j < len(zz)); i, j, r = i[ok], j[ok], r[ok]
-    keep = r >= r_skin[j, i] - WALL - 1.0
-    lim = np.full(r_skin.shape, np.inf)
-    np.minimum.at(lim, (j[keep], i[keep]), r[keep])
-    lim[zz[:, None] > z_top[None] + 0.5] = np.inf
-    return lim
-
-
-FIT_MAX_CHANGE = 30.0               # fit-surface refuses a result that moves any control value further (mm / exponent units)
-
-
-def fit_surface():
-    """Re-fit the SURF control values (same heights): the tightest surface (least mean radius between the edges) that holds
-    the requirement, stays inside the top free space below the top edge
-    (so the top edge keeps its height), and obeys the constraints named above SURF. Prints the new SURF values."""
-    from scipy.optimize import minimize
-    body = kit.base(R.VARIANT)
-    E = dict(np.load(OUT / "thigh_shell_edges.npz"))
-    if TOP_RIM_Z:              # the skin holds what it covers up to the level rim
-        E["zt"] = rim_z(E["th"])
-    Q = requirement(body, E)
-    zz = np.arange(SURF_Z[0], SURF_Z[1] + 0.1, 1.0); th = np.linspace(-np.pi, np.pi, 72, endpoint=False)
-    zb = np.interp(th, E["th"], E["zb"], period=2 * np.pi); zt = np.interp(th, E["th"], E["zt"], period=2 * np.pi)
-    vis = (zz[:, None] >= zb[None] - 3) & (zz[:, None] <= zt[None] + 1)
-    R0 = _radial_grid(surface(zz), th)
-    lim = np.maximum(top_free_limit(body, th, zz, R0, zt) - 0.3, R0)
-    band = np.isfinite(lim); rows, cols = np.nonzero(band.any(1))[0], np.nonzero(band.any(0))[0]
-    print(f"{len(Q)} requirement points, {band.sum()} free-space cells", flush=True)
-    sizes = np.cumsum([0] + [len(SURF[k][1]) for k in RING])
-    def unpack(v):
-        return {k: (SURF[k][0], v[sizes[i]:sizes[i + 1]]) for i, k in enumerate(RING)}
-    BQ = {k: _spline_basis(SURF[k][0], Q[:, 2]) for k in RING}
-    def lev(v, m):
-        s = unpack(v); P = np.stack([BQ[k][m] @ s[k][1] for k in RING], -1)
-        return level(lower_section(Q[m, 2], P, s), Q[m])
-    zm = np.arange(SURF_Z[0], SURF_Z_MID + 0.1, 2.0)
-    def mono(v):
-        cx, cy, a, bf, bk = surface(zm, unpack(v), nu=1)[:, :5].T
-        return 100.0 * np.concatenate([cx + a, a - cx, bf - cy, cy + bk])
-    def bounds(v):            # on the spline: the lower section's own targets (LOW_*) are not fitted here
-        P = surface(zz, unpack(v), lower=False)
-        return np.concatenate([P[:, 5:7].ravel() - SURF_N["min"], SURF_N["front_max"] - P[:, 5], SURF_N["back_max"] - P[:, 6],
-                               SURF_N["round_max"] - P[zz <= SURF_Z_MID, 5], P[:, 1] - SURF_N["cy"][0], SURF_N["cy"][1] - P[:, 1],
-                               (P[zz >= SURF_N.get("top_z", 1e9), 5:7] - SURF_N.get("top_n_min", 0.0)).ravel()])   # boxy (straight walls) up top
-    def free(v):
-        return (lim[np.ix_(rows, cols)] - _radial_grid(surface(zz[rows], unpack(v)), th[cols]))[band[np.ix_(rows, cols)]]
-    def obj(v):              # the tightest skin (owner 2026-12-04: "no need for the large offsets"; was: closest to today's skin)
-        return float(np.mean(_radial_grid(surface(zz, unpack(v)), th)[vis]))
-    v = np.concatenate([np.asarray(SURF[k][1], float) for k in RING])
-    v0 = v.copy()
-    L0 = lev(v, slice(None)).max()
-    if L0 > 1.0:     # a covered part reaches outside today's skin: SLSQP starts infeasible (2026-11-20: it then ran away)
-        Lq = lev(v, slice(None)); jq = int(np.argmax(Lq))
-        print(f"start: max level {L0:.4f} > 1 at {np.round(Q[jq], 1)} ({int((Lq > 1).sum())} requirement points outside)", flush=True)
-    if L0 > 1.0:     # start from a feasible skin: grow the half-widths until it holds every requirement point
-        grow = np.zeros_like(v)
-        for k in ("a", "b_front", "b_back"):
-            grow[sizes[RING.index(k)]:sizes[RING.index(k) + 1]] = 1.0
-        for _ in range(40):
-            v = v + 0.5 * grow
-            if lev(v, slice(None)).max() <= 1.0:
-                break
-        print(f"feasible start: half-widths grown {float(np.max(np.abs(v - v0))):.1f} mm, max level {lev(v, slice(None)).max():.4f}", flush=True)
-    act = lev(v, slice(None)) > 0.85
-    for _ in range(4):
-        m = np.nonzero(act)[0]
-        r = minimize(obj, v, method="SLSQP", options=dict(maxiter=300, ftol=1e-7),
-                     constraints=[dict(type="ineq", fun=lambda v, m=m: 1.0 - lev(v, m)), dict(type="ineq", fun=mono),
-                                  dict(type="ineq", fun=bounds)])   # no top free-space constraint since 2026-12-04: the
-                                  # build sets the top edge from the new skin (it no longer has to keep its height)
-        v = r.x; L = lev(v, slice(None))
-        print(f"{r.message}: mean sq radial change {r.fun:.3f} mm2, max level {L.max():.4f}", flush=True)
-        if L.max() <= 1.0 + 1e-4:
-            break
-        act |= L > 0.97
-    # fail loudly instead of printing a run-away surface (2026-11-20: from an infeasible start SLSQP ended at control values in
-    # the thousands with "Positive directional derivative for linesearch")
-    change = float(np.max(np.abs(v - v0)))
-    if not (r.success and np.all(np.isfinite(v)) and L.max() <= 1.0 + 1e-4 and change <= FIT_MAX_CHANGE):
-        raise SystemExit(f"fit-surface did not converge ({r.message}; max level {L.max():.4f}, largest control value change "
-                         f"{change:.2f} > {FIT_MAX_CHANGE} allowed or solver failed): SURF left as committed")
-    print(f"largest control value change {change:.3f} (mm, or exponent units)")
-    s = unpack(v)
-    print("SURF = {"); [print(f'    "{k}": ({tuple(s[k][0])}, ({", ".join(f"{x:.3f}" for x in s[k][1])},)),') for k in RING]; print("}")
-
-
 def stations(body=None, dz=1.0):
     """Dense rings: angles th, heights zz, outer radial ro and inner radial ri (outer offset inward by WALL) from CENTRE."""
     from scipy.interpolate import PchipInterpolator
@@ -481,23 +362,6 @@ def skin(th, zz, Ro, Ri):
     if t.volume < 0:
         t.invert()
     return t
-
-
-def prism_y(poly_xz, y0=-80.0, y1=80.0):
-    import trimesh
-    from shapely.geometry import Polygon
-    m = trimesh.creation.extrude_polygon(Polygon(poly_xz), y1 - y0)       # along +z in (x, y) -> map to (x, z) / y
-    v = m.vertices.copy(); m.vertices = np.c_[v[:, 0], v[:, 2] + y0, v[:, 1]]
-    m.invert()                                                           # the axis swap mirrors the solid
-    return m
-
-
-def prism_x(poly_yz, x0=-20.0, x1=130.0):
-    import trimesh
-    from shapely.geometry import Polygon
-    m = trimesh.creation.extrude_polygon(Polygon(poly_yz), x1 - x0)
-    v = m.vertices.copy(); m.vertices = np.c_[v[:, 2] + x0, v[:, 0], v[:, 1]]
-    return m
 
 
 def dilated(m, vox=0.5, faces=None, clear=None, z=None):
@@ -630,8 +494,6 @@ def yellow_sweep(body):
 #     axis everything farther than that (minus CLEAR) is cut: a surface of revolution about the roll axis whose radius R(y)
 #     changes with y at most 1 mm per mm (front wall: the arc round the roll horn; back wall: a wider arc).
 KNEE_RANGE = tuple(BOM_CONFIG.joint_range("R_knee"))   # knee flexion the shell leaves room for: the declared joint range, no margin (owner 2026-11-23: shells close to about 1 mm at 95; was 110, owner 2026-11-18)
-PITCH_RANGE, ROLL_SWEEP = CFG["PITCH_RANGE"], CFG["ROLL_SWEEP"]
-KNEE_PARTS = CFG["KNEE_PARTS"]
 TOP_PARTS = CFG["TOP_PARTS"]
 RIM_R_MAX = 80.0                     # rim radius about the roll axis where the green connector never comes (beyond the shell)
 RIM_DPSI = 0.6                       # the rim radius grows at most this many mm per degree about the roll axis (smooth ramps)
@@ -640,31 +502,6 @@ RIM_DPSI = 0.6                       # the rim radius grows at most this many mm
 def _rel(body, link, dq):
     q = {**body.standing, **dict(zip(R.J, (0.0,) * 4)), **dq}
     return np.linalg.inv(body.link_T("R_roll_link", q)) @ body.link_T(link, q)
-
-
-def knee_pit(body):
-    """Prism (along x) of the shin's swept polar envelope about the knee axis, + CLEAR."""
-    T1 = _rel(body, "R_shin", dict(R_knee=30.0))
-    a = np.linalg.lstsq(np.eye(3) - T1[:3, :3], T1[:3, 3], rcond=None)[0]          # a point on the knee axis (x)
-    P = []
-    for n in KNEE_PARTS:
-        m = R.closed(body, n); V = m.vertices[m.vertices[:, 2] > 86.0]
-        for k in np.arange(KNEE_RANGE[0], KNEE_RANGE[1] + 0.1, 2.5):
-            T = _rel(body, "R_shin", dict(R_knee=k)); P.append((V @ T[:3, :3].T + T[:3, 3])[:, 1:] - a[1:])
-    P = np.vstack(P)
-    phi = np.degrees(np.arctan2(P[:, 1], P[:, 0])); r = np.hypot(P[:, 0], P[:, 1])
-    bins = np.arange(-180, 180); env = np.zeros(len(bins))
-    np.maximum.at(env, np.clip((phi + 180).astype(int), 0, 359), r)
-    up = bins >= -90                                   # from straight down (-90) over the back to straight up: never grows
-    env[up] = np.maximum.accumulate(env[up][::-1])[::-1]   # going up -> a clean arc ending in one radial edge (no saw teeth)
-    env = np.max([np.roll(env, s) for s in range(-3, 4)], axis=0)
-    env = np.where(env > 0, env + CLEAR, 0.0)
-    th = np.radians(bins + 0.5)
-    from shapely.geometry import MultiPoint
-    poly = MultiPoint([(a[1] + e * np.cos(t), a[2] + e * np.sin(t)) for e, t in zip(env, th)]).convex_hull   # clean arc + chord
-    return kit.mf(prism_x(list(poly.exterior.coords)[:-1])), dict(axis_y_z=[round(float(a[1]), 2), round(float(a[2]), 2)],
-                                      radius_mm=round(float(env.max()), 1),
-                                      up_to_deg_above_back=int(bins[(env >= env.max() - 1.0)].max()))
 
 
 def hip_pitch_roll_pairs():
@@ -754,7 +591,7 @@ def green_rim(body):
 # it and |dz/ds| <= TOP_SLOPE_MAX along the edge (s = arc length round the outer skin at TOP_RING_Z); still on the safe
 # side of the free space at every angle (same CLEAR as before). The covered parts' tops (roll case 200.1, yellow arm hubs
 # 202.4) stand up to 16 mm above it (as before at the slots; now all round); fabric covers them. Values chosen from the
-# look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png, thigh_shell_views.py top).
+# look (drawing-sheets/roll-flip/thigh-shell-top-before / -after.png).
 EDGE_K = 3                           # Fourier harmonics of the top edge when TOP_EDGE_KNOTS is [] (was 5)
 TOP_PEAK_CAP = CFG["TOP_PEAK_CAP"]
 TOP_DIP_CAP = CFG["TOP_DIP_CAP"]
@@ -909,27 +746,6 @@ def plane_cutter(cpq, far=400.0):
     c, p, q = cpq
     box = kit.mf(trimesh.creation.box(bounds=[[-300, -300, -far], [400, 300, 0.0]]))
     return box.transform(np.array([[1, 0, 0, 0], [0, 1, 0, 0], [p, q, 1, c]], float))
-
-
-def edge_cutter(th, z_edge, top, far=400.0):
-    """Closed solid on the far side of the edge height z_edge(theta): an annulus about CENTRE (r 1..160)."""
-    import trimesh
-    n = len(th); r0, r1 = 1.0, 160.0
-    zf = far if top else -far
-    c, s_ = np.cos(th), np.sin(th)
-    rings = [np.c_[CENTRE[0] + r * c, CENTRE[1] + r * s_, z] for r, z in
-             ((r0, z_edge), (r1, z_edge), (r1, np.full(n, zf)), (r0, np.full(n, zf)))]
-    V = np.vstack(rings); F = []
-    for q in range(4):
-        a0, b0 = q * n, ((q + 1) % 4) * n
-        for j in range(n):
-            j1 = (j + 1) % n
-            F += [[a0 + j, a0 + j1, b0 + j1], [a0 + j, b0 + j1, b0 + j]]
-    t = trimesh.Trimesh(V, np.array(F), process=True)
-    t.fix_normals()
-    if t.volume < 0:
-        t.invert()
-    return kit.mf(t)
 
 
 def _skin_r(th, z):
@@ -1263,14 +1079,6 @@ def edge_cut(body, tube, stations_, covers):
     return cut_t + cut_b, info, dict(th=th, zt=zt, zb=zb, req_t=req_t), z_e
 
 
-def relief_sweep(body):
-    rim, rinfo = green_rim(body)
-    print("top rim (arc about the roll axis)", rinfo, flush=True)
-    pit, info = knee_pit(body)
-    print("knee pit", info, flush=True)
-    return rim + pit
-
-
 def B_roll(q):
     a = np.radians(q)
     Rm = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
@@ -1392,6 +1200,17 @@ def build():
                 bosses.append(trimesh.creation.box(bounds=[[xa, y0, z - BOSS_WEB_H / 2], [xb, y1, z + BOSS_WEB_H / 2]]))
         holes.append(trimesh.creation.cylinder(SLEEVE_R, 40.0, sections=48, transform=_ty(x, tip + sg * 15.0, z)))
         holes += head_seat_cutters(x, y_out, z, sg, q["fit"]["y_seat"], q.get("skin_normal"))
+    ribs = []
+    for y_tip, z0_, z1_, xs_ in FALL_RIBS:      # ribs inside the skin, their tips just off the Stage 4 plates: a fall's push goes through them
+        y_ft, y_sk, dz_ = FALL_RIB_FOOT["y"][0], FALL_RIB_FOOT["y"][1], FALL_RIB_FOOT["dz"]
+        rib = lambda x_, prof: trimesh.convex.convex_hull([[x_ + sx * FALL_RIB_T / 2, y, z] for sx in (-1, 1) for y, z in prof])
+        ys_ = sorted((y_tip, y_tip + math.copysign(2.0, y_tip)))
+        far = math.copysign(60.0, y_tip); ft = math.copysign(y_ft, y_tip); sk = math.copysign(y_sk, y_tip)
+        for x_ in xs_:
+            ribs.append(trimesh.creation.box(bounds=[[x_ - FALL_RIB_T / 2 - 0.5, ys_[0], z0_ - 0.5], [x_ + FALL_RIB_T / 2 + 0.5, ys_[1], z1_ + 0.5]]))
+            bosses.append(rib(x_, [(y_tip, z0_), (y_tip, z1_), (far, z0_), (far, z1_)]))
+            if y_tip < 0:              # the front ribs' sloped foot along the skin
+                bosses.append(rib(x_, [(ft, z0_), (ft, z1_), (sk, z0_ - dz_[0]), (sk, z1_ + dz_[1]), (far, z0_ - dz_[0]), (far, z1_ + dz_[1])]))
     hull_out = kit.mf(_outer_hull(th, zs, ro))
     boss = M.Manifold.batch_boolean([kit.mf(b) for b in bosses], M.OpType.Add) ^ hull_out
     round_ = ((M.Manifold.batch_boolean([kit.mf(b) for b in fillets], M.OpType.Add) ^ hull_out) - cut) if fillets else None
@@ -1399,7 +1218,7 @@ def build():
     if S4_RELIEF:              # the inner wall clear of the Stage 4 bracket's inboard corners (the outer skin is the leg master as approved)
         box = kit.mf(trimesh.creation.box(bounds=[[-50, -100, S4_RELIEF["z"][0]], [150, 100, S4_RELIEF["z"][1]]]))
         keep = M.Manifold.batch_boolean([kit.mf(trimesh.creation.cylinder(BOSS_R + 1.0, 80.0, sections=48, transform=_ty(q["x"], 0.0, q["z"])))
-                                         for q in posts], M.OpType.Add)
+                                         for q in posts] + [kit.mf(r) for r in ribs], M.OpType.Add)   # nor off the ribs' tips
         relief = (dilated(s4, vox=0.2, clear=S4_RELIEF["clear"], z=S4_RELIEF["z"]) ^ box) - keep
         v0 = shell.volume(); shell = shell - relief
         edge_info["s4_relief"] = dict(S4_RELIEF, removed_mm3=round(v0 - shell.volume(), 2))
@@ -1472,6 +1291,7 @@ def build():
 # (build_upper_hip_connectors.bom.yaml RF_POST_INSERT_REAR): head -> sleeve -> insert, the M3x6 3.5 mm into the insert.
 SLEEVE_R, SLEEVE_BORE_R = CFG["SLEEVE_R"], CFG["SLEEVE_BORE_R"]
 BOSS_R = CFG["BOSS_R"]
+FALL_RIBS, FALL_RIB_T, FALL_RIB_FOOT = CFG["FALL_RIBS"], CFG["FALL_RIB_T"], CFG["FALL_RIB_FOOT"]
 BOSS_FILLET_R, BOSS_FILLET_SINK = CFG["BOSS_FILLET_R"], 0.8   # mm: round at the front boss roots; depth its foot is sunk into the wall
 SPLIT_Y = CFG["SPLIT_Y"]             # front half y < SPLIT_Y[0], back half y > SPLIT_Y[1]
 BOSS_WEB_GAP, BOSS_WEB_H = 1.5, 8.0  # mm: boss-to-wall gap that gets a web, web height
@@ -2068,40 +1888,47 @@ VOX_SMOOTH = 12                   # Taubin iterations on the marching-cubes surf
 
 def voxel_clean(m, h=VOX_H, r=VOX_R, faces=VOX_FACES):
     """Morphological opening then closing of a closed mesh with a ball of radius r on an h-pitch grid (inside from
-    even-odd rasterised z sections, distances by EDT), back to a mesh by marching cubes, decimated: features thinner than
+    even-odd rasterised z sections, the ball as a capped squared distance), back to a mesh by marching cubes, decimated: features thinner than
     2 r go (the source shin cover's feathered lower lip, the 0.2 mm teeth at its panel seams, the trim's knife edge: 287 mm2
     of wall under one line), slits narrower than 2 r close. Shape change elsewhere is within about h / 2."""
     import trimesh
-    from matplotlib.path import Path as MPath
-    from scipy import ndimage
+    from design_kit.raster import polygon_evenodd     # matplotlib's contains_points by rows (7 of the draft's 30 s)
     from skimage.measure import marching_cubes
     pad = 4 * r + 2 * h
     lo = m.bounds[0] - pad
     n = np.ceil((m.bounds[1] + pad - lo) / h).astype(int) + 1
     xs, ys = lo[0] + h * np.arange(n[0]), lo[1] + h * np.arange(n[1])
-    X, Y = np.meshgrid(xs, ys, indexing="ij"); P = np.c_[X.ravel(), Y.ravel()]
     G = np.zeros(n, bool)
     for k in range(n[2]):
         sec = m.section(plane_origin=[0.0, 0.0, lo[2] + h * k], plane_normal=[0.0, 0.0, 1.0])
         if sec is None:
             continue
-        inside = np.zeros(len(P), bool)
+        inside = np.zeros((n[0], n[1]), bool)
         for e in sec.entities:
             poly = sec.vertices[e.points][:, :2]
             if len(poly) < 3:
                 continue
-            a, b = poly.min(0), poly.max(0)
-            sel = np.flatnonzero((P[:, 0] >= a[0]) & (P[:, 0] <= b[0]) & (P[:, 1] >= a[1]) & (P[:, 1] <= b[1]))
-            if len(sel):
-                inside[sel] ^= MPath(poly).contains_points(P[sel])
-        G[:, :, k] = inside.reshape(n[0], n[1])
-    G = ndimage.distance_transform_edt(G, sampling=h) > r
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r          # opening
-    G = ndimage.distance_transform_edt(~G, sampling=h) <= r
-    G = ndimage.distance_transform_edt(G, sampling=h) > r            # closing
-    f = ndimage.distance_transform_edt(G, sampling=h).astype(np.float32)
-    f -= ndimage.distance_transform_edt(~G, sampling=h).astype(np.float32)
-    del G
+            a, b = poly.min(0), poly.max(0)       # the grid points in the polygon's box, as matplotlib's contains_points tests them
+            i0, i1 = np.searchsorted(xs, a[0], "left"), np.searchsorted(xs, b[0], "right")
+            k0, k1 = np.searchsorted(ys, a[1], "left"), np.searchsorted(ys, b[1], "right")
+            if i1 > i0 and k1 > k0:
+                inside[i0:i1, k0:k1] ^= polygon_evenodd(poly, xs[i0:i1], ys[k0:k1])
+        G[:, :, k] = inside
+    # the ball is r / h = 2.7 voxels: a distance threshold that small is a min-plus pass of +-2 per axis, the same voxels as
+    # the distance transform's (design_kit.raster.ball_erode_small; six transforms were 33 of the shin cover's 60 s draft)
+    from design_kit.raster import ball_erode_small
+    c = r / h
+    G = ~ball_erode_small(~ball_erode_small(G, c), c)                # opening: EDT(G) > r, then EDT(~G) <= r
+    G = ball_erode_small(~ball_erode_small(~G, c), c)                # closing: EDT(~G) <= r, then EDT(G) > r
+    # marching cubes reads the signed distance EDT(G) - EDT(~G) only at the corners of cubes holding both kinds of voxel, and
+    # each such corner has one of the other kind within the cube: squared distance 1, 2 or 3 voxels, as scipy forms it
+    # (sum of the squared steps times h, then sqrt, then float32); every other voxel needs only its sign: the same mesh
+    from design_kit.raster import sqdist_small
+    hh = float(h) * float(h)
+    val = np.array([0.0, np.sqrt(hh), np.sqrt(hh + hh), np.sqrt((hh + hh) + hh), 2.0 * h], np.float64).astype(np.float32)
+    d_in, d_out = sqdist_small(G, 1.75), sqdist_small(~G, 1.75)       # exact to 3, 4 beyond (1.75^2 = 3.06: no rounding at 3)
+    f = np.where(G, val[d_in], -val[d_out])
+    del G, d_in, d_out
     v, fa, _, _ = marching_cubes(f, 0.0, spacing=(h, h, h))
     del f
     out = trimesh.Trimesh(v + lo, fa, process=True)
@@ -2276,8 +2103,9 @@ def frame_front_lips(sh, sx, fronts):
     import trimesh
     from build123d import Plane, Solid
     import common as LC
-    v, f = sh.tessellate(0.02, 0.2)
-    tm = trimesh.Trimesh(np.array([tuple(p) for p in v]), np.array(f), process=False)
+    from design_kit.mesh import tessellate      # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(sh, 0.02, 0.2)
+    tm = trimesh.Trimesh(v, f, process=False)
     rep = []
     for st in fronts:
         x, z = sx * st["x"], st["z"]
@@ -2658,115 +2486,3 @@ def shin_cover(*, geometry_only=False):
                fragments=len(parts), parts=out, front_cover=front_rep, cap=cap_rep, seconds=round(time.time() - t0, 1))
     R.merge("shin_back_cover_trim", rep)
     print(json.dumps(rep, indent=1))
-
-
-# ------------------------------------------------------------------------------------------------ checks
-def torso_shell(n, p):
-    """Core (torso) shell parts: center_front_shell, center_back_shell and their fittings, chest indicator, cowl."""
-    return n.startswith("center_") or (p.get("owning_link") == "torso" and p.get("role") == "body_shell")
-
-
-def check():
-    import itertools
-    t0 = time.time()
-    body = kit.base(R.VARIANT)
-    shells = [n for n in body.parts if n[2:] in ("thigh_shell_front", "thigh_shell_back")]
-    others = {n: p for n, p in kit._hip_parts(body).items()
-              if p["owning_link"] not in ("R_roll_link",) and n not in shells and not n.startswith("L_thigh_shell")}
-    others.update({n: body.parts[n] for n in body.parts if n.startswith("L_thigh_shell")})
-    # the static core (torso) shell is cut at z 271 for now and redesigned next (owner D-12, 2026-11-17): left out of the check
-    excluded = sorted(n for n, p in others.items() if torso_shell(n, p))
-    others = {n: p for n, p in others.items() if n not in excluded}
-    # exact pre-filter: the poses move only the right leg, so every other part is static; the shell stays inside the ball
-    # about C (yaw / pitch / roll axes) that holds it at standing, so a static part wholly outside that ball can never touch
-    # it (keeps the check light: closing far torso / arm / head shells cost > 6 GB)
-    C = np.array([59.0, 2.0, 219.0])
-    def bound(v):   # |q(p) - C| <= |p - A| + |A - C|, A = p's foot on the roll axis (y through x 56, z 190): roll turns about A
-        A = np.c_[np.full(len(v), B.RF_AX), v[:, 1], np.full(len(v), B.RF_AZ)]
-        return float((np.linalg.norm(v - A, axis=1) + np.linalg.norm(A - C, axis=1)).max())
-    reach = max(bound(body.mesh(n).vertices) for n in shells if n.startswith("R_"))
-    moving = {"R_yaw_link", "R_pitch_link", "R_shin", "R_ankle_pitch", "R_foot", "R_ankle_roll"}
-    def far(p):
-        b = np.array(p["bounds_mm"]); return float(np.linalg.norm(np.clip(C, b[0], b[1]) - C)) > reach + 8.0   # margin: left-leg standing roll -2.68 deg vs neutral bounds
-    others = {n: p for n, p in others.items() if p["owning_link"] in moving or not far(p)}
-    print(f"{len(others)} parts within reach {reach:.1f} mm of C or on the moving right leg", flush=True)
-    quick = "--quick" in sys.argv          # owner waiting (2026-11-17): decimated meshes, the 151 realistic poses only
-
-    def dec(m, faces):
-        if not quick or len(m.faces) <= faces:
-            return m
-        d = m.simplify_quadric_decimation(face_count=faces)
-        return d if kit.mf(d).status().name == "NoError" else m
-    mfs = {n: kit.mf(dec(body.mesh(n), 8000)) for n in shells}
-    om = {}
-    for n in others:
-        try:
-            om[n] = kit.mf(dec(R.closed(body, n), 3000))
-        except Exception:  # noqa: BLE001
-            pass
-    link = {n: body.parts[n]["owning_link"] for n in list(mfs) + list(om)}
-    R_sh = [n for n in shells if n.startswith("R_")]
-
-    def overlaps(q):
-        T = {l: body.link_T(l, q)[:3, :4] for l in set(link.values())}
-        res = {}
-        for a in R_sh:
-            pa = mfs[a].transform(T[link[a]]); ba = np.array(pa.bounding_box()).reshape(2, 3)
-            for b, g in om.items():
-                pb = g.transform(T[link[b]]); bb = np.array(pb.bounding_box()).reshape(2, 3)
-                if np.any(ba[1] < bb[0]) or np.any(bb[1] < ba[0]):
-                    continue
-                v = (pa ^ pb).volume()
-                if v > 0.5:
-                    res[(a, b)] = v
-        return res
-    q0 = {**body.standing, **dict(zip(R.J, (0.0,) * 4))}
-    base = overlaps(q0)
-    fam = {}
-    import resource
-    for i, (f, p, _) in enumerate(list(R.library_poses()) + ([] if quick else [("all combinations", g, True) for g in R.GRID])):
-        if i % 10 == 0:
-            print(f"pose {i}: {time.time() - t0:.0f} s, peak {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e9:.2f} GB", flush=True)
-        o = overlaps({**body.standing, **dict(zip(R.J, map(float, p)))})
-        for k, v in o.items():
-            d = v - base.get(k, 0.0)
-            if d > 2.0:
-                r = fam.setdefault(f, {}).setdefault(f"{k[0]} x {k[1]}", dict(max_new_mm3=0.0, poses_over_20mm3=0, worst_pose=None))
-                r["poses_over_20mm3"] += d > 20.0
-                if d > r["max_new_mm3"]:
-                    r["max_new_mm3"], r["worst_pose"] = round(d, 1), [round(float(x), 1) for x in p]
-    # wall offset from the covered parts: distance from inner-surface samples of the shell to the covered parts
-    import trimesh
-    cov = trimesh.util.concatenate([body.mesh(n) for n in COVERED if n in body.parts])
-    # distances by KD-tree over dense surface samples of the covered parts (trimesh closest_point took > 6 GB);
-    # error <= the sample spacing, reported as offset_resolution_mm
-    from scipy.spatial import cKDTree
-    S = np.vstack([cov.vertices, trimesh.sample.sample_surface(cov, 600000)[0]])
-    tree = cKDTree(S)
-    spacing = float(np.sqrt(cov.area / 600000))
-    offs = {"offset_resolution_mm": round(spacing, 2)}
-    for n in R_sh:
-        m = body.mesh(n)
-        P, fi = trimesh.sample.sample_surface(m, 20000)
-        inward = -m.face_normals[fi]
-        facing = np.einsum("ij,ij->i", inward, (np.c_[np.full(len(P), CENTRE[0]), np.full(len(P), CENTRE[1]), P[:, 2]] - P)) > 0
-        P = P[facing & (P[:, 2] > 150.0)]                      # inner wall above the knee end
-        d = tree.query(P)[0]
-        offs[n] = dict(min_mm=round(float(d.min()), 2), p10_mm=round(float(np.percentile(d, 10)), 2),
-                       median_mm=round(float(np.median(d)), 2), share_within_3mm_pct=round(100 * float((d <= 3.0).mean()), 1))
-    rep = dict(excluded_torso_shell_parts=excluded, standing_overlap_mm3={f"{a} x {b}": round(v, 1) for (a, b), v in base.items()},
-               new_overlap_by_family=fam, inner_wall_offset_from_covered_parts=offs,
-               poses=dict(library_incl_paths=len(R.library_poses()), range_combinations=0 if quick else len(R.GRID)),
-               quick=quick,
-               seconds=round(time.time() - t0, 1),
-               method="closed meshes (manifold3d exact mesh booleans); shells vs every hip-region part not on R_roll_link "
-                      "(left leg, shin covers, battery cradle and cells, arms; the core torso shell is excluded, D-12); new overlap vs standing")
-    R.merge("thigh_shell_check_quick" if quick else "thigh_shell_check", rep)
-    print(json.dumps({k: v for k, v in rep.items() if k != "new_overlap_by_family"}, indent=1))
-    for f, rows in fam.items():
-        for k, r in rows.items():
-            print(f"  {f:30s} {k:70s} {r['max_new_mm3']:8.1f} mm3 ({r['poses_over_20mm3']}) {r['worst_pose']}")
-
-
-if __name__ == "__main__":
-    {"build": build, "check": check, "shin-cover": shin_cover, "fit-surface": fit_surface}[sys.argv[1]]()

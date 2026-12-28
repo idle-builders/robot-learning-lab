@@ -6,6 +6,7 @@ motor refit's coupler STEP: a Y (design-kit section 3) that joins the foot-roll 
             (y ROLL_SEAT): a bar across the top between the two cheeks, an arm down to a hub round the roll axis, and on
             the horn side the whole field from the hub up to the bar out to the bed face; the hub stays inside HUB_R (the
             foot plate's case walls and sleeve rims stand outside r 10.55 about that axis); the plate's face is the horn's
+            round the top roll screw (stall torque) a boss behind the plate and a pad in front of it, above the horn
   cheeks    one each side of the wheel, in yz planes: a 2 mm ear round the wheel axis (EAR_R, inside the shin's bore),
             both down to the plate. The idler cheek's foot wraps the wheel below its axis outside IDLER_WRAP_R; the horn
             cheek's foot is a web standing forward (-y) of the plate from x HORN_FOOT_X0 into the cheek (it carries the stall torque)
@@ -31,14 +32,24 @@ if str(ROOT / "robot/body") not in sys.path:
 PLATE_INSET = 1.0                # the plate's ends stop this far inside the cheeks' outer faces (flush ends with both
                                  # rounded met in a corner OCC could not fuse)
 HUB_R = 10.2                     # the hub round the roll axis: the foot plate's sleeve rims reach r 10.55 of it (0.35 off)
+TOP_BOSS = [(-3.8, 3.3), (3.8, 3.3), (9.4, 8.9), (9.4, 13.0), (-6.2, 13.0), (-6.2, 5.7)]   # behind the plate round the top roll screw, up to
+TOP_BOSS_R = 12.2                # its longer tube's end (top_seat): outline (x, z) from the roll axis, clear of the side screws' press lobes
+                                 # (r 4.15), inside this radius of the axis: nothing of the foot lies behind the plate inside r 12.5 (it turns
+                                 # about this axis). T-8xkzgx: at the ankle's stall torque the 3 mm plate bent there, local strength ratio 0.61
+FRONT_PAD = ([(2.6, 3.0), (11.2, 3.0), (11.2, 22.0), (-4.2, 22.0), (-4.2, 17.5), (2.6, 15.2)], 9.9, 14.1)   # in front, into the horn
+                                 # web and cheek: outline (x, z) from the roll axis less this radius about it (the roll servo's horn, r 9.6,
+                                 # sits there), forward to this y; over the roll range the roll servo's case ends at y 13.3 there, its step
+                                 # at y 14.8 comes up to x -1.3, z 13.6 from the axis at +20 deg (left of the pad). Starting at x 0.2 its lower corner
+                                 # stood right over the top screw's bore: 1.36 at the stall torque against 1.56; at y 14.4 the left mirror read 1.48, at 14.1 both read 1.58 or more
+BOSS_ROOT_R, PAD_ROOT_R = 2.8, (0.4, 1.2)   # their roots: the boss on the plate; the pad on the plate (0.3 over the horn's rim) and on the cheek
 BAR_Z = (40.0, 50.0)             # the bar across the top, between the cheeks (the old bar's)
 ARM = [(34.1, 40.0), (56.0, 29.0)]   # the arm's lower edge from the bar down to the hub (the old arm's)
-HORN_FOOT_Z0 = 34.5              # the horn cheek's bottom (the old 37.1; the foot stands on its face 3.0 higher)
-CHEEK_TAPER = 7.0                # the horn cheek's bottom slopes down to the plate's back this much lower (the stall load
+HORN_FOOT_Z0 = 36.5              # the horn cheek's bottom at its front (34.5 before the front pad; the foot stands on its face 1.0 higher)
+CHEEK_TAPER = 9.0                # the horn cheek's bottom slopes down to the plate's back this much lower (the stall load
                                  # peaked where a level bottom met the plate: p99 67 MPa, 52 here, the old 50; 8.5 leaves
-                                 # 0.13 mm to the roll servo's case, 7 leaves 0.67)
+                                 # 0.13 mm to the roll servo's case, 7 from z 34.5 (9 from 36.5) leaves 0.67)
 EAR_R = 10.5                     # the ears round the wheel axis: inside the shin's bore r 10.98 less 0.48 (r 10.55 left edges OCC could not round)
-CHEEK_LOW = [(-3.0, 53.5), (1.4, 40.0), (3.1, HORN_FOOT_Z0)]   # the cheeks' front edge (y, z), from inside the ear disc down
+CHEEK_LOW = [(-3.0, 53.5), (1.4, 41.5), (3.1, HORN_FOOT_Z0)]   # the cheeks' front edge (y, z), from inside the ear disc down
                                  # (the old cheek's; its corner just outside the disc left a 0.009 mm edge)
 IDLER_LOW = (6.5, 36.0)          # the idler cheek's lower front corner (4 mm under the bar; the old 6.5, 41)
 CHEEK_PAST = 5.0                 # the cheeks' back edge runs this far above the bar's top: the bar's root rounds and the outline's 2D corner rounds keep apart
@@ -49,7 +60,7 @@ IDLER_FOOT_Y0 = 0.0              # the idler foot's front stops here (the ear's 
                                  # circle left a sliver in front of it)
 IDLER_FOOT_LIFT = 2.5            # the idler foot's bottom and top stand this far inside the ear's
 IDLER_FOOT_X1 = 30.0             # the idler cheek's foot reaches here (the old foot; the flange's back face is at 30.32)
-HORN_FOOT_LIFT = 3.0             # the horn foot's bottom stands this far over the ear's (clear of its corner round)
+HORN_FOOT_LIFT = 1.0             # the horn foot's bottom stands this far over the ear's (clear of its corner round)
 HORN_FOOT_X0 = 66.0              # the horn cheek's foot runs inward to here along the plate: the old web, which carries the
                                  # stall torque from the horn cheek into the plate (without it p99 126 MPa against the old 50)
 HORN_CENTRE_R = 4.1              # the horn ear's centre hole and the hub's slide-on channel, one slot (flange hub r 4.0): the
@@ -88,7 +99,7 @@ def _ext(face, axis, a0, a1):
 
 def build(itf, level="final"):
     """The printed coupler (a build123d Solid, R side). itf: the interfaces (ankle_coupler_screws.py measures them):
-      roll_axis (x, z), horn_face y, roll_seat y, roll_holes [(x, z)],
+      roll_axis (x, z), horn_face y, roll_seat y, top_seat y (the top screw's tube end), roll_holes [(x, z)],
       wheel_axis (y, z), horn_face_x, horn_tube_end_x, bed_x (the horn ear's outer face), horn_holes [(y, z)],
       idler_face_x, idler_seat_x (= the idler ear's outer face), idler_holes [(y, z)], sleeve_r."""
     from design_kit import rounding as R
@@ -155,10 +166,25 @@ def build(itf, level="final"):
                 return True                                                # mating face): rounded they thinned the sleeves' walls
             return abs(m[0] - xh1) < 0.05 and _inside(seat_region, m[1], m[2], 0.6)
         body = R.round_body(body, EDGE_R[0], EDGE_R[1], keep=keep, what="ankle coupler body")
+    # the thicker places for the stall torque, on the rounded body, each rounded in a call of its own
+    def add(b, face, y0, y1_, root_r, what):
+        b = KC.largest(KC.boolean("fuse", b, [_ext(face, "y", y0, y1_)]))
+        bb = face.bounding_box(); lo, hi = min(y0, y1_), max(y0, y1_)
+        near = lambda m: bb.min.X - 0.1 < m[0] < bb.max.X + 0.1 and bb.min.Y - 0.1 < m[2] < bb.max.Y + 0.1 and lo - 0.1 < m[1] < hi + 0.1  # noqa: E731
+        return b if level == "draft" else R.round_body(b, EDGE_R[0], root_r, keep=lambda m: not near(m), what=what)
+    boss = R.polygon([(rx + dx, rz + dz) for dx, dz in TOP_BOSS]) & R.circle((rx, rz), TOP_BOSS_R)
+    body = add(body, R.rounded(boss, 1.0, 1.0), y1 - 0.5, itf["top_seat"], BOSS_ROOT_R, "ankle coupler top screw boss")
+    pts, horn_r, fy = FRONT_PAD
+    pad = R.polygon([(rx + dx, rz + dz) for dx, dz in pts]) - R.circle((rx, rz), horn_r)
+    body = add(body, R.rounded(pad, 0.8, 1.0), itf["horn_face"] + 0.5, fy, lambda m: PAD_ROOT_R[1] if m[0] > xh0 - 1.3 and m[1] < itf["horn_face"] - 1.0 else PAD_ROOT_R[0], "ankle coupler front pad")
     # cutters
-    cut = [R.flared_bore((rx, itf["horn_face"] - 0.5, rz), (0, 1, 0), CENTRE_R[0], mouth_at=y1 - itf["horn_face"] + 0.5, flare=MOUTH_R)]
+    # the centre hole through the plate and the top boss's root, its mouth rounded on what it opens on (a flared cutter undercut the root)
+    body = KC.largest(KC.boolean("cut", body, [KC.cyl((rx, itf["horn_face"] - 0.5, rz), (rx, itf["top_seat"] + 0.5, rz), CENTRE_R[0])]))
+    if level != "draft":
+        body = R.round_body(body, MOUTH_R, MOUTH_R, keep=lambda m: not (np.hypot(m[0] - rx, m[2] - rz) < CENTRE_R[0] + 0.1 and m[1] > y1 - 0.1), what="ankle coupler centre mouth")
+    cut = []
     for (x, z) in itf["roll_holes"]:
-        cut.append(KC.cyl((x, itf["horn_face"] - 0.5, z), (x, y1 + 0.5, z), itf["sleeve_r"]))
+        cut.append(KC.cyl((x, itf["horn_face"] - 0.5, z), (x, (itf["top_seat"] if z > rz + 1.0 else y1) + 0.5, z), itf["sleeve_r"]))
     for (y, z) in itf["horn_holes"]:
         cut.append(KC.cyl((xh0 - 0.5, y, z), (xh1 + 0.5, y, z), itf["sleeve_r"]))
     for (y, z) in itf["idler_holes"]:
