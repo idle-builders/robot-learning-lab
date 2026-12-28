@@ -9,6 +9,7 @@ Held back everywhere, plain versions too: drink, swing_along, swagger, climb_dow
 """
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -116,6 +117,7 @@ def swap(words):
 # ---------------------------------------------------------------- GPU
 
 def train(a):
+    os.environ['PYTORCH_CUDA_ALLOC_CONF'] = 'expandable_segments:True'
     import torch
     import torch.nn.functional as F
     from diffusers import Cosmos3OmniPipeline, UniPCMultistepScheduler
@@ -248,7 +250,7 @@ def train(a):
             for mode in ('policy', 'inverse_dynamics'):
                 got = [[float(x) for x in loss(it, mode, sg, torch.Generator(DEV).manual_seed(j))] for j, it in enumerate(items) for sg in (.3, .6, .85)]
                 v, n = np.mean(got, 0)
-                row[f'{name}_{mode[:7]}'] = [round(v, 4), round(n, 4)]
+                row[f'{name}_{mode[:7]}'] = [round(float(v), 4), round(float(n), 4)]
         t.train()
         rep['held'].append(row)
         print('exam [video, joints]', row, flush=True)
@@ -264,6 +266,8 @@ def train(a):
     def show(step, films):
         """Joints read from held-back clips; and new videos with their joints from held-back first pictures."""
         import imageio.v3 as iio
+        torch.cuda.empty_cache()
+        pipe.vae.to(DEV)
         t.eval()
         errs = []
         keep = {}
@@ -280,12 +284,17 @@ def train(a):
             new = [r['error'] for r in errs if r['move'] in NEW_MOVES], [r['error'] for r in errs if r['move'] not in NEW_MOVES]
             rep['read'].append(dict(step=step, clips=errs, new_moves=round(float(np.median(new[0])), 1), new_clips=round(float(np.median(new[1])), 1)))
             print('joints read from video, % of trunk:', {k: rep['read'][-1][k] for k in ('step', 'new_moves', 'new_clips')}, 'average pose', round(float(np.median([r['average_pose'] for r in errs])), 1), flush=True)
-        for (i, s), item in list(quiz.items())[:films]:
+        # one of each held-back movement first
+        order = sorted(quiz, key=lambda k: ([str(z['move'][q[0]]) for q in quiz if q <= k].count(str(z['move'][k[0]])), str(z['move'][k[0]]) not in NEW_MOVES, k))
+        for i, s in order[:films]:
+            item = quiz[i, s]
             o, n = make(item, i, s, 'policy')
             v = (np.asarray(o.video).reshape(-1, *np.asarray(o.video).shape[-3:]).clip(0, 1) * 255).round().astype(np.uint8)
             iio.imwrite(a.out / f'made-{step:05d}-{i}.mp4', v, fps=24, codec='libx264', quality=8, macro_block_size=8)
             keep[f'made_{i}'] = n
-        np.savez_compressed(a.out / f'numbers-{step:05d}.npz', **keep)
+            np.savez_compressed(a.out / f'numbers-{step:05d}.npz', **keep)
+        pipe.vae.to('cpu')
+        torch.cuda.empty_cache()
         t.train()
         save()
 
@@ -306,6 +315,8 @@ def train(a):
             vae.to(dtype=torch.float32)
         rep['encoding'] = dict(full_s=round(t1 - t0, 1), half_s=round(t2 - t1, 1), half_differs_percent=round(off * 100, 2), used='half' if off < .01 else 'full')
         item = full.half().cpu(), n, words
+        vae.to('cpu')  # not needed while learning
+        torch.cuda.empty_cache()
         t.train()
         for again in range(2):
             try:
@@ -327,6 +338,9 @@ def train(a):
         for p in params.values():
             p.grad = None
         rep['gb'] = round(torch.cuda.max_memory_allocated() / 1e9, 1)
+        if rep['gb'] > .8 * gb:  # longer words and the optimiser need the rest
+            t.enable_gradient_checkpointing()
+        vae.to(DEV)
         t.eval()
         t4 = time.time()
         for mode in ('policy', 'inverse_dynamics'):
@@ -366,8 +380,10 @@ def train(a):
         step, mean, std = c['step'], c['mean'].cpu().numpy(), c['std'].cpu().numpy()
         rnd = np.random.default_rng(step)
         print('going on from step', step, flush=True)
-    else:
+    elif not (a.data / kept).exists():  # a job that starts from encoded clips follows one that made these
         show(0, a.films)
+    pipe.vae.to('cpu')
+    torch.cuda.empty_cache()
     exam(step)
     # the painted clips are few: half of all draws, movements alike
     keys = list(bank)
@@ -384,8 +400,19 @@ def train(a):
             g['lr'] = b * min(1, (step - 0) / 50)
         for _ in range(a.accumulate):
             mode = names[rnd.choice(3, p=probs)]
-            lv, la = loss(bank[keys[rnd.choice(len(keys), p=pr)]], mode, noise())
-            ((lv + la) / a.accumulate).backward()
+            pick, sigma = bank[keys[rnd.choice(len(keys), p=pr)]], noise()
+            for again in range(2):
+                try:
+                    lv, la = loss(pick, mode, sigma)
+                    ((lv + la) / a.accumulate).backward()
+                    break
+                except torch.cuda.OutOfMemoryError:
+                    if again or t.is_gradient_checkpointing:
+                        raise
+                    print('card full at step', step, '- computing more, keeping less', flush=True)
+                    t.enable_gradient_checkpointing()
+                lv = la = None
+                torch.cuda.empty_cache()
             hist.append((mode, float(lv), float(la)))
         torch.nn.utils.clip_grad_norm_(list(params.values()), 1.)
         opt.step()
@@ -396,6 +423,7 @@ def train(a):
             rep['log'].append(dict(step=step, s=round(time.time() - t0), video=avg(1, 'policy'), joints=avg(2, 'policy'), joints_from_video=avg(2, 'inverse_dynamics'), video_from_joints=avg(1, 'forward_dynamics'),
                                    gb=round(torch.cuda.max_memory_allocated() / 1e9, 1)))
             print(rep['log'][-1], flush=True)
+            save()
             if not np.isfinite(hist[-1][1:]).all():
                 raise SystemExit('loss is not a number')
         if step % a.exam == 0:
@@ -403,7 +431,7 @@ def train(a):
             torch.save(dict(params={n: p.data for n, p in params.items()}, opt=opt.state_dict(), step=step, mean=torch.tensor(mean), std=torch.tensor(std)), a.out / 'checkpoint.pt')
     exam(step)
     torch.save(dict(params={n: p.data for n, p in params.items()}, opt=opt.state_dict(), step=step, mean=torch.tensor(mean), std=torch.tensor(std)), a.out / 'checkpoint.pt')
-    show(step, len(quiz))
+    show(step, len(quiz) if gb > 20 else 6)
     print('done, step', step, round(time.time() - began), 's', flush=True)
 
 
