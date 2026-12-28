@@ -1,0 +1,634 @@
+[
+ {
+  "clip": "o00_chimp",
+  "first_frame": 24,
+  "move": "sit_down",
+  "view": "rear",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 3.441310077909451,
+   "shoulder": 8.603275194773596,
+   "hip": 9.733494769021494,
+   "elbow": 1.7206550389547104,
+   "wrist": 3.441310077909421,
+   "knee": 2.435696720448136,
+   "ankle": 2.193506805385044
+  },
+  "limb_error": {
+   "elbow": 4.712242236158688,
+   "knee": 1.569110460076765
+  },
+  "lost": 0.03296703296703297,
+  "judged": 0.6860730593607306,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o01_chimp",
+  "first_frame": 24,
+  "move": "drink",
+  "view": "low",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 4.718891189789108,
+   "shoulder": 2.359445594894556,
+   "hip": 2.359445594894555,
+   "elbow": 2.3594455948945554,
+   "wrist": 0.0,
+   "knee": 3.336759959981354,
+   "ankle": 2.359445594894556
+  },
+  "limb_error": {
+   "elbow": 5.571953924595249,
+   "knee": 4.84410109485184
+  },
+  "lost": 0.10975609756097561,
+  "judged": 0.819634703196347,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o02_bonobo",
+  "first_frame": 24,
+  "move": "swing_along",
+  "view": "front",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.706937297937092,
+   "shoulder": 0.0,
+   "hip": 0.0,
+   "elbow": 0.0,
+   "wrist": 2.657868948125544,
+   "knee": 0.0,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 5.074167941050457,
+   "knee": 4.04889462508965
+  },
+  "lost": 0.08983050847457627,
+  "judged": 0.8401826484018264,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o03_gorilla",
+  "first_frame": 24,
+  "move": "chest_beat",
+  "view": "side",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 7.519532088081262,
+   "shoulder": 7.493648903384844,
+   "hip": 7.436433611902172,
+   "elbow": 0.0,
+   "wrist": 2.0053304121983384,
+   "knee": 4.699668204558388,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 5.058219666705504,
+   "knee": 2.8458507320542874
+  },
+  "lost": 0.036885245901639344,
+  "judged": 0.7191780821917808,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o04_chimp",
+  "first_frame": 24,
+  "move": "look_around",
+  "view": "high",
+  "keep": false,
+  "why": [
+   "by eye: the ape of the first picture stays behind ours"
+  ],
+  "shift": {
+   "neck": 2.1765891809308426,
+   "shoulder": 8.552456478607045,
+   "hip": 0.0,
+   "elbow": 4.864545770317737,
+   "wrist": 2.3715780688211416,
+   "knee": 6.889963416938914,
+   "ankle": 6.485796044187861
+  },
+  "limb_error": {
+   "elbow": 4.76582731687769,
+   "knee": 8.764264714299092
+  },
+  "lost": 0.1431261770244821,
+  "judged": 0.7728310502283106,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o05_chimp",
+  "first_frame": 24,
+  "move": "upright_walk",
+  "view": "low",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 6.4957191555124085,
+   "shoulder": 6.729729221083909,
+   "hip": 2.1075854064729613,
+   "elbow": 2.146021614493744,
+   "wrist": 2.158833683834004,
+   "knee": 0.0,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 5.236819836045868,
+   "knee": 5.0464246604214
+  },
+  "lost": 0.07779578606158834,
+  "judged": 0.8710045662100456,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o06_chimp",
+  "first_frame": 24,
+  "move": "sit_scratch",
+  "view": "rear",
+  "keep": false,
+  "why": [
+   "too little to judge",
+   "shift"
+  ],
+  "shift": {
+   "neck": 9.846914166495932,
+   "shoulder": 2.292664382583037,
+   "hip": 14.002809158566341,
+   "elbow": 4.627203817133559,
+   "wrist": 0.0,
+   "knee": 0.0,
+   "ankle": null
+  },
+  "limb_error": {
+   "elbow": 4.408572280002387,
+   "knee": 2.8270921789670673
+  },
+  "lost": 0.0,
+  "judged": 0.5787671232876712,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o07_chimp",
+  "first_frame": 24,
+  "move": "sit_beg",
+  "view": "front",
+  "keep": false,
+  "why": [
+   "shift",
+   "elbow or knee",
+   "lost joints"
+  ],
+  "shift": {
+   "neck": 7.254545290892279,
+   "shoulder": 7.551895295458398,
+   "hip": 29.86919103276125,
+   "elbow": 2.403841559960593,
+   "wrist": 7.00831121075551,
+   "knee": 59.51858907057378,
+   "ankle": 12.282447456703583
+  },
+  "limb_error": {
+   "elbow": 6.283228052516794,
+   "knee": 64.17764873122528
+  },
+  "lost": 0.3027375201288245,
+  "judged": 0.8755707762557078,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o08_chimp",
+  "first_frame": 24,
+  "move": "rock_back",
+  "view": "high",
+  "keep": false,
+  "why": [
+   "too little to judge",
+   "shift",
+   "elbow or knee",
+   "lost joints"
+  ],
+  "shift": {
+   "neck": 4.361899699168244,
+   "shoulder": 3.5443908313648675,
+   "hip": 17.42467178616041,
+   "elbow": 0.0,
+   "wrist": 1.6229072149048367,
+   "knee": 64.31123774358191,
+   "ankle": 3.542785581894136
+  },
+  "limb_error": {
+   "elbow": 7.605036593703548,
+   "knee": 60.36924099945034
+  },
+  "lost": 0.28865979381443296,
+  "judged": 0.4440639269406393,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o09_bonobo",
+  "first_frame": 24,
+  "move": "drink",
+  "view": "side",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.2105407909927024,
+   "shoulder": 3.1261767668008127,
+   "hip": 8.842163163970763,
+   "elbow": 0.0,
+   "wrist": 2.2105407909926784,
+   "knee": 6.99034376024714,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 2.7470403731295914,
+   "knee": 5.933803800155711
+  },
+  "lost": 0.014519056261343012,
+  "judged": 0.795662100456621,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o10_bonobo",
+  "first_frame": 24,
+  "move": "sit_beg",
+  "view": "low",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 3.66944440858817,
+   "shoulder": 1.7863560926137287,
+   "hip": 8.92089250113169,
+   "elbow": 3.572712185227457,
+   "wrist": 2.448221855020108,
+   "knee": 0.0,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 3.6030856249132404,
+   "knee": 3.349755123278668
+  },
+  "lost": 0.005870841487279843,
+  "judged": 0.75,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o11_bonobo",
+  "first_frame": 24,
+  "move": "upright_walk",
+  "view": "high",
+  "keep": false,
+  "why": [
+   "shift",
+   "elbow or knee",
+   "lost joints"
+  ],
+  "shift": {
+   "neck": 16.22201953930803,
+   "shoulder": 46.74658254357091,
+   "hip": 28.267927374618303,
+   "elbow": 43.406120385232306,
+   "wrist": 18.83811174997004,
+   "knee": 28.933556335565417,
+   "ankle": 2.0230341554593227
+  },
+  "limb_error": {
+   "elbow": 40.4110469642348,
+   "knee": 48.83044639998941
+  },
+  "lost": 0.6762589928057554,
+  "judged": 0.8013698630136986,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o12_bonobo",
+  "first_frame": 24,
+  "move": "sit_eat",
+  "view": "front",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 4.824275907784074,
+   "shoulder": 1.563939155076436,
+   "hip": 7.938608496852675,
+   "elbow": 3.206888609220627,
+   "wrist": 1.6080919692613582,
+   "knee": 1.547672328797781,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 4.081625329402662,
+   "knee": 3.2687783482675252
+  },
+  "lost": 0.11063829787234042,
+  "judged": 0.9703196347031964,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o13_bonobo",
+  "first_frame": 24,
+  "move": "swagger",
+  "view": "rear",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.3882189382142633,
+   "shoulder": 0.0,
+   "hip": 0.0,
+   "elbow": 0.0,
+   "wrist": 0.0,
+   "knee": 1.9655063318995776,
+   "ankle": 2.133947649644281
+  },
+  "limb_error": {
+   "elbow": 4.671043403715366,
+   "knee": 1.9447588571969852
+  },
+  "lost": 0.055639097744360905,
+  "judged": 0.9257990867579908,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o14_gorilla",
+  "first_frame": 24,
+  "move": "drink",
+  "view": "side",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.1728400334631974,
+   "shoulder": 3.072859844190824,
+   "hip": 2.172840033463169,
+   "elbow": 0.0,
+   "wrist": 3.0863272624327367,
+   "knee": 2.1728400334631974,
+   "ankle": 6.575533395728222
+  },
+  "limb_error": {
+   "elbow": 6.525432382145743,
+   "knee": 4.763096442334515
+  },
+  "lost": 0.07495069033530571,
+  "judged": 0.7294520547945206,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o15_bonobo",
+  "first_frame": 24,
+  "move": "rock_back",
+  "view": "low",
+  "keep": false,
+  "why": [
+   "too little to judge"
+  ],
+  "shift": {
+   "neck": 2.876793444365076,
+   "shoulder": 7.3387622488352795,
+   "hip": 1.9034354748611868,
+   "elbow": 1.5417234375822624,
+   "wrist": 1.977556793975726,
+   "knee": null,
+   "ankle": null
+  },
+  "limb_error": {
+   "elbow": 5.445357614512095,
+   "knee": null
+  },
+  "lost": 0.027777777777777776,
+  "judged": 0.519406392694064,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o16_chimp",
+  "first_frame": 24,
+  "move": "swing_along",
+  "view": "rear",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.8636469031965603,
+   "shoulder": 2.8132601541667093,
+   "hip": 0.0,
+   "elbow": 0.0,
+   "wrist": 2.83005573717666,
+   "knee": 0.0,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 4.2392999654227355,
+   "knee": 4.041969853528534
+  },
+  "lost": 0.007017543859649123,
+  "judged": 0.817351598173516,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o17_bonobo",
+  "first_frame": 24,
+  "move": "sit_scratch",
+  "view": "side",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 7.472307056474007,
+   "shoulder": 5.558923291487994,
+   "hip": 1.4763467275215287,
+   "elbow": 1.4763467275215314,
+   "wrist": 1.5080474241247543,
+   "knee": 3.366176678867145,
+   "ankle": 1.4899327403514846
+  },
+  "limb_error": {
+   "elbow": 3.7789818273152798,
+   "knee": 4.433411025759719
+  },
+  "lost": 0.040632054176072234,
+  "judged": 0.6495433789954338,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o18_gorilla",
+  "first_frame": 24,
+  "move": "forage",
+  "view": "front",
+  "keep": false,
+  "why": [
+   "shift"
+  ],
+  "shift": {
+   "neck": 17.47212973580708,
+   "shoulder": 12.48009266843363,
+   "hip": 5.581267114422868,
+   "elbow": 0.0,
+   "wrist": 1.7649516311371833,
+   "knee": 2.4960185336867258,
+   "ankle": 1.764951631137187
+  },
+  "limb_error": {
+   "elbow": 3.0942851246218916,
+   "knee": 3.05848985518978
+  },
+  "lost": 0.02434782608695652,
+  "judged": 0.8230593607305936,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o19_bonobo",
+  "first_frame": 24,
+  "move": "carry_walk",
+  "view": "high",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 6.208763387326299,
+   "shoulder": 2.965620821947972,
+   "hip": 6.808124209370174,
+   "elbow": 0.0,
+   "wrist": 3.0644660955817766,
+   "knee": 2.0644650537066966,
+   "ankle": 2.9656208219479567
+  },
+  "limb_error": {
+   "elbow": 3.8213112415062844,
+   "knee": 2.6305776367097944
+  },
+  "lost": 0.10231023102310231,
+  "judged": 0.8584474885844748,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o20_gorilla",
+  "first_frame": 24,
+  "move": "upright_walk",
+  "view": "front",
+  "keep": false,
+  "why": [
+   "shift",
+   "lost joints"
+  ],
+  "shift": {
+   "neck": 16.9298206487185,
+   "shoulder": 3.970626659540532,
+   "hip": 11.617891185604963,
+   "elbow": 5.02863062838362,
+   "wrist": 16.01795467695858,
+   "knee": 2.0226546463176693,
+   "ankle": 0.0
+  },
+  "limb_error": {
+   "elbow": 9.637348862282213,
+   "knee": 4.508690366304412
+  },
+  "lost": 0.16266173752310537,
+  "judged": 0.7842465753424658,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o21_gorilla",
+  "first_frame": 24,
+  "move": "sit_scratch",
+  "view": "side",
+  "keep": false,
+  "why": [
+   "too little to judge",
+   "shift"
+  ],
+  "shift": {
+   "neck": 19.31217672969055,
+   "shoulder": 14.387099408068417,
+   "hip": null,
+   "elbow": 2.180435396846248,
+   "wrist": 0.0,
+   "knee": 0.0,
+   "ankle": 4.8609386028007755
+  },
+  "limb_error": {
+   "elbow": 6.205591052003845,
+   "knee": 7.208953362295513
+  },
+  "lost": 0.08542713567839195,
+  "judged": 0.547945205479452,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o22_chimp",
+  "first_frame": 24,
+  "move": "sit_eat",
+  "view": "high",
+  "keep": false,
+  "why": [
+   "shift",
+   "elbow or knee",
+   "lost joints"
+  ],
+  "shift": {
+   "neck": 15.27054805861483,
+   "shoulder": 17.30257356323317,
+   "hip": 13.140500915005699,
+   "elbow": 11.456825650813554,
+   "wrist": 1.6249237103810685,
+   "knee": 46.80243195854943,
+   "ankle": 3.6269725732427185
+  },
+  "limb_error": {
+   "elbow": 11.377279795555062,
+   "knee": 49.67549601664288
+  },
+  "lost": 0.3559928443649374,
+  "judged": 0.8047945205479452,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o23_gorilla",
+  "first_frame": 24,
+  "move": "sit_eat",
+  "view": "low",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 9.064321433980224,
+   "shoulder": 11.860315817852197,
+   "hip": 6.055926896899776,
+   "elbow": 1.5523477328310298,
+   "wrist": 4.275931050986381,
+   "knee": 2.1788004461799053,
+   "ankle": 1.5228354185186568
+  },
+  "limb_error": {
+   "elbow": 4.893060944245738,
+   "knee": 4.682048705301914
+  },
+  "lost": 0.08529411764705883,
+  "judged": 0.5536529680365296,
+  "body_in_picture": 1.0
+ },
+ {
+  "clip": "o24_gorilla",
+  "first_frame": 24,
+  "move": "climb_down",
+  "view": "rear",
+  "keep": true,
+  "why": [],
+  "shift": {
+   "neck": 2.286262903721626,
+   "shoulder": 8.192804149919004,
+   "hip": 2.2997511804397472,
+   "elbow": 6.285377752229602,
+   "wrist": 3.166859520037626,
+   "knee": 7.0072546851463935,
+   "ankle": 3.195810851503555
+  },
+  "limb_error": {
+   "elbow": 2.730616894339781,
+   "knee": 4.071603604415064
+  },
+  "lost": 0.018433179723502304,
+  "judged": 0.656392694063927,
+  "body_in_picture": 1.0
+ }
+]

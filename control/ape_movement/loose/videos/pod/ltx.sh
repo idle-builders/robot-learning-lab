@@ -1,0 +1,4 @@
+#!/bin/bash
+# ltx.sh NAME GUIDE.mp4 PROMPT-FILE [extra args]: Layout-To-Render, first frame via --image in the extra args
+cd /root; N=$1; G=$2; P=$3; shift 3; M=m; S=$SECONDS
+lv/bin/python -m ltx_pipelines.ic_lora --transformer-path $M/diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors --text-encoder-path $M/text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors --video-vae-path $M/vae/ltx-2.5-video-vae-bf16.safetensors --audio-vae-path $M/vae/ltx-2.5-audio-vae-bf16.safetensors --spatial-upsampler-path $M/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors --lora layout/ltx-2.5-22b-ic-lora-layout-to-render-1.0.safetensors --stage-2-ic-lora --height 1088 --width 1920 --num-frames 97 --frame-rate 24 --seed 42 --prompt "$(cat $P)" --video-conditioning $G 1.0 --output-path out/$N.mp4 "$@" > $N.log 2>&1; echo "$N exit $? $((SECONDS-S)) s"; tail -2 $N.log | cut -c1-300
