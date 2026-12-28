@@ -1,4 +1,4 @@
-"""r.py 'cmd' | r.py put LOCAL... REMOTE_DIR | r.py get REMOTE LOCAL_DIR"""
+"""pod_files.py 'cmd' | pod_files.py put LOCAL... REMOTE_DIR | pod_files.py get REMOTE LOCAL_DIR"""
 import sys,subprocess; sys.path.insert(0,'control/ape_movement/shared'); import pod
 p=pod.pod(); C=['scp','-q','-r','-i',str(pod.KEY),'-P',str(p['port']),'-o',f'UserKnownHostsFile={pod.STATE.parent}/known_hosts']; H=f"root@{p['ip']}:"
 a=sys.argv[1:]

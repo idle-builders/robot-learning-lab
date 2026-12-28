@@ -14,7 +14,7 @@ Videos of apes that move as real apes do, with the 3D joints that belong to them
 | `cosmos/` | later phases: Cosmos 3 Super, Nano, Edge and Wan 5B, joints made with the video, time from gravity | [Cosmos](../../docs/research/ape-cosmos.md) | in `artifacts/runs/ape0-ape-clips-20261228` |
 | `shared/` | the plain 3D ape `plain_ape.py`; `locked.sh` for everything downloaded; `store.py` for the Drive; cards: `launch.py` and `wait_for_card.py` (Colab), `pod.py` and `pod_files.py` (rented) | each file's head | |
 
-`trials/` folders hold scripts as they were run on one day: their paths to working folders under `.cache/` have to be set again. Run everything from the repository's root. Environments: `.venv-pose` (torch, drawing), `.venv-control` (MuJoCo), `.venv-colab` (Colab), `.venv` (the rest); the GPU jobs bring their own (`shared/bootstrap.sh`).
+`trials/` folders preserve historical experiments: their paths to working folders under `.cache/` have to be set again. Run local commands from the repository's root. Keep full Git history for older movements loaded with `git show`. For Colab, prepare `WORK/data` with `shared/launch.py --job J data --work WORK` for video baselines or the chimp trial. Other jobs use `cosmos/ape_wam.py data`, `videos/first_picture.py inputs`, `training_data/reader_data.py` or `trackers/read_video.py pack`. Environments: `.venv-pose` (torch, drawing), `.venv-control` (MuJoCo), `.venv-colab` (Colab), `.venv` (the rest); the GPU jobs bring their own (`shared/bootstrap.sh`).
 
 ## What belongs where
 
@@ -57,7 +57,7 @@ State: **works** = use it; *superseded* = worked, something better replaced it; 
 | Hand-marked real apes | `training_data/{deepwild,chimpact,layout,reader_data}.py` | ape-data-sources; ape-pose-trackers, layout | fetched anew | **works** |
 | Joint finder | `trackers/reader.py`, `reader_look.py`, `trials/reader_dry_run.py`, `trials/rent_reader.sh` | ape-pose-trackers, step A | `joint-finder/` | **works** in 2D; depth unproven |
 | Frozen Cosmos Edge as reader | `trackers/reader.py`, `trials/compare_cosmos_dino.py` | ape-cosmos, small Cosmos | lost, see there | failed as tried |
-| Small Cosmos, Nano, Wan 5B, untrained | `cosmos/baseline.py`, `wan_video.py`, `trials/space_*.py` | ape-cosmos, a larger model | first pictures in `super-fast/data` | stopped: no card |
+| Small Cosmos, Nano, Wan 5B, untrained | `cosmos/baseline.py`, `wan_video.py`, `trials/space_*.py` | ape-cosmos, a larger model | first pictures in `super-fast/data` | stopped before the planned comparison. Edge did make four untrained walks in ape-wam and public demos made two hops |
 | Joints of whole videos | `trackers/read_video.py` | ape-pose-trackers, first job | `joint-finder/` | **works** |
 | Video and joints from one model | `cosmos/ape_wam.py` | ape-cosmos, version 0 | Drive, job folder `cove50-wbc-ape-wam` | stopped after 100 steps |
 | Super in 4 steps, time from gravity | `cosmos/super_fast.py`, `clock.py` | ape-cosmos, fast Super | `ape0-ape-clips-20261228/super-fast` | works; never training data |
@@ -70,5 +70,7 @@ State: **works** = use it; *superseded* = worked, something better replaced it; 
 | Real videos looked at, photographs cleaned | `start_images/` | ape-data-sources | `real-videos/`, `start-images/` | **works** |
 | Gripping hands, bending back, four more species; joints from marks in a real video | local branch `ape-movements-unfinished` | ape-movement-physics, unfinished | none | stopped, not reviewed |
 | Asking Colab again and again | removed, last in 7f037daa1 | ape-cosmos, cards and rentals | none | failed, risks a block |
+
+The first CT measurements and their source IDs are in `movements/trials/ct_{bones,points}.py`. The later comparison with a measured gorilla walk uses `gorilla_overlay.py`. Use `sitting.py` for seated proportions and `walk_check.py DIR` for foot slip on the plain renders. The old rig inspection used `videos/trials/inspect_rigs.py` in Blender. Keep downloaded models inside the sandbox.
 
 Scripts that only drew one sheet or were early copies of files here were removed; commit 7f037daa1 has them all under `control/ape_movement/loose/`. Code before 2026-12-28 lies at `control/wbc/worldmodel/` in the history, the one document it had, `docs/research/chimp-motion-capture.md`, last at fbeead098.

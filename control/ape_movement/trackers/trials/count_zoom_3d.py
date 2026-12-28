@@ -1,5 +1,5 @@
 import cv2,numpy as np,os
-S=os.path.dirname(os.path.abspath(__file__));B='artifacts/runs/ape0-ape-clips-20261228/read3/'
+S='.cache/work/ape-counts';os.makedirs(S,exist_ok=True);B='artifacts/runs/ape0-ape-clips-20261228/read3/'
 L=[('biped-run',52),('vertical-jump',155),('leap-onto-crate',104),('leap-onto-crate',121),('scramble-log',18),('scramble-log',35),('scramble-log',52),('scramble-log',69),('scramble-log',86),('scramble-log',104),('forward-roll',18),('forward-roll',69),('getup-back',104),('getup-back',121),('side-tumble',69),('side-tumble',86),('side-tumble',104),('side-tumble',121),('forward-roll',104),('forward-roll',121)]
 def fr(p,f):
     c=cv2.VideoCapture(p)

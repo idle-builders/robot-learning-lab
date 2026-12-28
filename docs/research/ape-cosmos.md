@@ -18,21 +18,23 @@ What NVIDIA's Cosmos 3 can do for ape movement, tried without training, as a rea
 ```sh
 # Super 4-step on a rented H200: DATA holds baseline.py (the words) and a first picture for each movement
 python3 -I control/ape_movement/shared/pod.py create --gpu "NVIDIA H200" --hours 1 --max-usd 6
-python3 -I control/ape_movement/shared/pod.py run --script control/ape_movement/cosmos/super_fast.py --data DATA
+python3 -I control/ape_movement/shared/pod.py run --script control/ape_movement/cosmos/super_fast.py --data DATA --args="--fps 60"
 python3 -I control/ape_movement/shared/pod.py wait --out OUT          # copies as it goes, then deletes the pod
 .venv-pose/bin/python control/ape_movement/cosmos/clock.py OUT/out/biped-hops-*.mp4 --leg-px SHARE --leg-m .30 .36     # true rate of a hop from gravity
+# Omit --args for the original rate sweep. Files play at 24 fps regardless of the requested rate.
 # jobs on Colab: cosmos-chimp-baseline (Edge and Nano), small-cosmos-videos, nano-cosmos-videos, small-wan-videos, ape-wam, cosmos-edge-chimp-trial
+.venv-control/bin/python -B control/ape_movement/shared/launch.py --job nano-cosmos-videos data --work DIR
 .venv-colab/bin/python -B control/ape_movement/shared/launch.py --job nano-cosmos-videos bundle --work DIR
 .venv-colab/bin/python -B -u control/ape_movement/shared/wait_for_card.py --jobs nano-cosmos-videos=DIR --hours 24
 ```
 
-**Training Cosmos** has not succeeded and has not really been tried: `ape_wam.py` (Edge learns our joints as its action stream) ran 100 steps before the owner stopped it. Its code runs on a T4: data and encoding work, a rehearsal of every step comes first, `checkpoint.pt` lets it go on. Owner: "We're only doing fine-tuning of the output layers or training of output layers, nothing else", and the base model has to make believable ape videos first.
+**Training Cosmos** has not succeeded and has not really been tried: `ape_wam.py` (Edge learns our joints as its action stream) ran 100 steps before the owner stopped it. Its code runs on a T4: data and encoding work, a rehearsal of every step comes first, `checkpoint.pt` lets it go on. Owner: "We're only doing fine-tuning of the output layers or training of output layers, nothing else", and the base model has to make believable ape videos first. The Drive holds the 50 kept painted clips; to repeat the mixed run, take the archived job input named below, or make the plain videos and joint files again from the render scripts of the five sets, in a separate working copy.
 
 ## Cards and rentals
 
 - **Colab** grants T4 and L4 when asked the slow way; A100, H100 and G4 were never granted (more than 40 requests). Its front answers 503 after 30 s although the card may come moments later. `wait_for_card.py` asks once, then only asks about that request for three minutes, stops at any refusal that looks like a block, runs one job and ends. **Loops that repeated the request every 2-10 minutes (four of them, 2026-12-25 to 28) got nothing and risk a block of the account; they were removed.** G4 and H100 reject the large-memory shape (HTTP 400), only the T4 asks for it. One job at a time.
 - **RunPod** (`pod.py`): the owner approves each rental and its cap. The pod is deleted by RunPod at its end time and by a timer inside it; `wait` copies every minute. Weights are fetched anew each time; RunPod storage between runs is allowed by the owner and not set up.
-- Free Hugging Face Spaces (`trials/space_*.py`): good for one look, not for a set.
+- Free Hugging Face Spaces (`trials/space_*.py`) were used for individual examples. They upload a start frame from the restored `super-fast/data` directory to a public service. Keep private inputs out of these trials.
 
 | rental | card | hours | paid |
 |---|---|---|---|
@@ -170,7 +172,7 @@ after five layers spread over the depth -> each shrunk to 512 by a fixed project
 joints around the hips, seen from the camera, and their turns. It expects DINOv2 features, so for Cosmos a new input layer mixes the five layers with learned weights; it starts as the linear map that best
 imitates DINOv2 on the training clips. Added: a small head for the place in the picture (each joint looks at the patches, the weighted mean of their centres is its place) and a sureness per joint.
 A flat camera ties the two together: per frame the scale and shift that best bring the 3D joints onto the picture places, solved directly. On our own clips, whose true camera can be recovered exactly from the stored
-points, a flat camera costs 2.1 % of the trunk in the median (95th percentile 6.4). At the end one skeleton of fixed bone lengths is fitted over the clip and gives joint angles over time.
+points, `trackers/trials/flat_camera.py` shows that a flat camera costs 2.1 % of the trunk in the median (95th percentile 6.4). At the end one skeleton of fixed bone lengths is fitted over the clip and gives joint angles over time.
 Open until its code has run here: whether it copes with backgrounds (it was trained with the background removed) and with 25 instead of 48 frames.
 
 **Loss.** Place: distance to the mark, weighed by the reader's own sureness, only where a mark exists. Depth: the same, painted clips only. Bones: the 3D length of each bone stays the same over the second and is the

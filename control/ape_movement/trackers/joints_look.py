@@ -1,6 +1,6 @@
 """Do the 3D joints fit the ape in the video? Pictures and raw numbers to judge by, for the joints read by read_video.py.
 
-    .venv-pose/bin/python control/ape_movement/training_data/joints_look.py JOINTS.npz CLIP_DIR OUT_DIR --fps 60 [--only NAME ...]
+    .venv-pose/bin/python control/ape_movement/trackers/joints_look.py JOINTS.npz CLIP_DIR OUT_DIR --fps 60 [--only NAME ...]
 
 NAME.mp4: left the video with the 3D joints fitted to the 2D predictions each frame, right the 3D skeleton from the camera's side and turned 90 degrees, both side panels at one scale per clip, nothing smoothed. all.mp4: the clips one after another, below 30 MB.
 NAME.jpg: 12 evenly spaced frames cut around the ape with the reader's own 2D predictions. report.json and the printed table: the numbers. The joints are measured from the hips, so the 3D side does not know the height above the ground: the lowest joint is set on it.

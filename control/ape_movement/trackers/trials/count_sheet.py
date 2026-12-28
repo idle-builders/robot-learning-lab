@@ -1,5 +1,5 @@
 import sys,cv2,numpy as np,glob,os
-V=os.path.dirname(os.path.abspath(__file__));B='artifacts/runs/ape0-ape-clips-20261228/read3/'
+V='.cache/work/ape-counts';os.makedirs(V,exist_ok=True);B='artifacts/runs/ape0-ape-clips-20261228/read3/'
 Z=np.load(B+'result/evidence/read/joints.npz')
 fr=np.linspace(0,188,12).round().astype(int)
 for f in sorted(glob.glob(B+'look/*-60fps-*.mp4')):

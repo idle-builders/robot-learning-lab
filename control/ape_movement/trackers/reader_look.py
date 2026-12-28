@@ -1,6 +1,6 @@
 """The readers' answers to look at: a video of the held-back painted clips and a sheet of held-back real apes.
 
-    .venv-pose/bin/python control/ape_movement/training_data/reader_look.py DATA_DIR ANSWERS.npz OUT_DIR RUN [RUN ...]      RUN is e.g. dino_both_0
+    .venv-pose/bin/python control/ape_movement/trackers/reader_look.py DATA_DIR ANSWERS.npz OUT_DIR RUN [RUN ...]      RUN is e.g. dino_both_0
 
 painted.mp4: per run the clip with the joints read from it and the same 3D pose from the ape's side, solid = read, pale = true (every third frame, slowed down). real.jpg: one row per run, marks white, answers coloured.
 """

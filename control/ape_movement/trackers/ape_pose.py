@@ -1,6 +1,6 @@
 """Joints of apes in a video with OpenApePose's HRNet-W48 (Desai et al., eLife 2023; weights: Zenodo 22989835), trained on six ape species.
 
-    control/ape_movement/videos/ape_pose.sh DIR [CLIP ...]        (always through this script: it locks the model in)
+    bash control/ape_movement/trackers/ape_pose.sh DIR [CLIP ...]        (always through this script: it locks the model in)
 
 Boxes: one x0 y0 x1 y1 per frame, in pixels; without the file the ape is looked for in the whole picture first. Out: px (frames, 16, 2) and score, averaged over the picture and its mirror image. Left and right are often mixed up.
 This file only needs torch, so it runs without network and with nothing but its inputs readable.

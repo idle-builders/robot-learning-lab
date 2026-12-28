@@ -1,6 +1,7 @@
-"""One request to a public Space: ask.py super4|nano MOVE FRAMES"""
+"""One request to a public Space: space_ask.py super4|nano MOVE FRAMES"""
 import json,re,subprocess,sys,time,uuid,urllib.request as u,types
 from pathlib import Path
+Path('.cache').mkdir(exist_ok=True)
 src=Path('control/ape_movement/cosmos/baseline.py').read_text(); ns={}
 which,mv,frames=sys.argv[1],sys.argv[2],int(sys.argv[3])
 i=src.index('MOVES = {'); j=src.index('def share('); ns.update(json=json,H=480,W=832,FRAMES=frames,FPS=24); exec(src[i:j],ns)

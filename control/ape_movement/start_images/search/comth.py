@@ -1,4 +1,5 @@
 import json,os; from net import get
+os.makedirs("th/com/in",exist_ok=True)
 m=json.load(open('man_com.json'))
 for k,v in m.items():
     f=f'th/com/in/{k}.jpg'

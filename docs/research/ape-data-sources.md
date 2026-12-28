@@ -11,9 +11,11 @@ Sources, licences and what each was good for. Nothing here lies in Git: our copi
 | 50 painted clips with exact joints | `painted-clips/`, Drive | our own, LTX-2.5 (free for a private hobby; a model trained on its output counts as a derivative) | paid, about $36 |
 | DeepWild 1.0, 110 clips, hand marks | not here, 5 GB | code and model MIT, no terms for the footage found: private use, credit | `training_data/deepwild.py` list, get, then `locked.sh training_data/deepwild.py cut DIR` |
 | ChimpACT sample, 4 clips, hand marks | not here, 345 MB | CC BY-NC 4.0 | file id in `training_data/chimpact.py`, then `locked.sh training_data/chimpact.py cut DIR` |
-| MBW-Zoo, one young gorilla from two phones | not here, 264 MB | CC BY 4.0, Zenodo 7058567 | `shared/zip_member.py URL OUT data/Chimpanzee BYTES`, `trackers/mbw.sh` |
+| MBW-Zoo, one young gorilla from two phones | not here, 264 MB | CC BY 4.0, Zenodo 7058567 | `python3 control/ape_movement/shared/zip_member.py URL OUT data/Chimpanzee BYTES`, `trackers/mbw.sh` |
 | measured gorilla walks, 16 CSV files | not here, 0.5 MB | CC BY 4.0, Ito & Ogihara, Zenodo 21784326 | Zenodo; used by `movements/gorilla_check.py` |
 | published values and field studies | Git, `movements/primate_*.json` | each entry names its source | `movements/build_values.py`, `build_repertoire.py` |
+
+Run `bash control/ape_movement/start_images/search/run.sh` for the Openverse queries. Lists, thumbnails and originals stay under `.cache/work/ape-image-search/`. Run `control/ape_movement/shared/locked.sh start_images/image_clean.py sheet .cache/work/ape-image-search/th/chi` to inspect chimp thumbnails. Then `python3 control/ape_movement/start_images/search/dl.py KEY` reads a key from the lists and writes the cleaned image under `sel/KEY/out/`. Keep the maker, source page and verified licence with each accepted image.
 
 **Downloads are opened only inside the lock** (`shared/locked.sh SCRIPT WHAT DIR`): no network, no reading outside the folder, writing only to `DIR/out`; outside we use the pictures and videos written anew there. `shared/lock_check.py` proves the lock.
 

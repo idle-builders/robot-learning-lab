@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path[:0]=[f'control/ape_movement/{d}' for d in ('shared','movements','videos','trackers','training_data')]
 import reader as R, reader_data as RD
 W=Path('.cache/work/worldmodel'); M=W/'reader/mini'
+M.mkdir(parents=True,exist_ok=True)
 if not (M/'zoo.npz').exists():
     for name,src in(('real',W/'real/out/windows'),('zoo',W/'chimpact/out/windows')):
         z={k:v for k,v in np.load(str(src)+'.npz').items()}; n=len(z['clip']); keep=set(range(0,n,70)) if name=='real' else set(range(0,n,40)); cap=cv2.VideoCapture(str(src)+'.mp4'); o=RD.Out(M/f'{name}.mp4')

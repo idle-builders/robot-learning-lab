@@ -1,7 +1,8 @@
 #!/bin/zsh
 R=.cache/work/worldmodel/repaint
 A=(--source $PWD/$(ls $R/apes/b50cab27*) --action loopWalk --body $PWD/$(ls $R/apes/9fd4896d*) --bones chimp --distance 2.7 --stand-in --bare)
-zsh $R/scene.sh plain $A; zsh $R/scene.sh plain $A --photo
+bash control/ape_movement/videos/ape_scene.sh "$R/plain" "${A[@]}"
+bash control/ape_movement/videos/ape_scene.sh "$R/plain" "${A[@]}" --photo
 .venv/bin/python - <<'P'
 import numpy as np
 from PIL import Image

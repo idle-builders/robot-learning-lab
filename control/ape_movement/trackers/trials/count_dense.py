@@ -1,6 +1,6 @@
-# dense.py clip a b step : overlay+clean pairs, 4 columns
+# count_dense.py clip a b step : overlay+clean pairs, 4 columns
 import sys,cv2,numpy as np,os
-V=os.path.dirname(os.path.abspath(__file__));B='artifacts/runs/ape0-ape-clips-20261228/read3/'
+V='.cache/work/ape-counts';os.makedirs(V,exist_ok=True);B='artifacts/runs/ape0-ape-clips-20261228/read3/'
 c,a,b,s=sys.argv[1],*map(int,sys.argv[2:5]);n=c+'-60fps-189f-s1'
 uv=np.load(B+'result/evidence/read/joints.npz')[n+'_uv']*1.5+(16,0)
 A=cv2.VideoCapture(B+'look/'+n+'.mp4');C=cv2.VideoCapture(B+'data/'+n+'.mp4');T=[];t=0

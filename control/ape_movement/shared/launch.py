@@ -5,7 +5,7 @@
     .venv-colab/bin/python -B control/ape_movement/shared/launch.py --job J status|cancel
     .venv-colab/bin/python -B control/ape_movement/shared/launch.py --job J restore --evidence DIR --work DIR
 
-data: per split-screen clip, a video whose front half is moved by the solver's whole-frame offset so both halves show
+data: first pictures for the four untrained video jobs. For cosmos-edge-chimp-trial, per split-screen clip, a video whose front half is moved by the solver's whole-frame offset so both halves show
 the same instant, and chimp_mocap.py's states for its frames with a weight per state (the limb's confidence).
 """
 import argparse
@@ -146,7 +146,11 @@ def main():
     a = ap.parse_args()
     if a.action == 'data':
         sys.path.insert(0, str(ROOT / 'control/wbc/agility'))
-        return (first_frames if a.job.startswith('cosmos-chimp-baseline') else data)(a.work)
+        if a.job in ('cosmos-chimp-baseline', 'small-cosmos-videos', 'nano-cosmos-videos', 'small-wan-videos'):
+            return first_frames(a.work)
+        if a.job == 'cosmos-edge-chimp-trial':
+            return data(a.work)
+        ap.error('prepare WORK/data with the job-specific script before bundle (see README.md)')
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':

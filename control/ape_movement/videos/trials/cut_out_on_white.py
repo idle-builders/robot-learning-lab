@@ -1,4 +1,4 @@
-"""cut.py CLIP FRAME X0 Y0 X1 Y1 OUT.png [cx cy r]: ape on white; optional soft patch darkened to the coat."""
+"""cut_out_on_white.py CLIP FRAME X0 Y0 X1 Y1 OUT.png [cx cy r]: ape on white; optional soft patch darkened to the coat."""
 import os; os.environ['PYTORCH_ENABLE_MPS_FALLBACK']='1'
 import sys; sys.path.insert(0,'control/wbc/agility')
 import ape_track as tr, imageio.v3 as iio, numpy as np, cv2

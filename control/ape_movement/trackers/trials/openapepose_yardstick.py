@@ -2,14 +2,16 @@
 import sys,json,numpy as np,cv2,imageio.v3 as iio; from pathlib import Path
 sys.path[:0]=[f'control/ape_movement/{d}' for d in ('shared','movements','videos','trackers','training_data')]; import reader as R; from variety import find
 P=Path('.cache/work/worldmodel/openapepose'); W=Path('.cache/work/worldmodel/reader')
-D=R.Data(W/'data',1,None); r=D.real; te=np.flatnonzero(r['test']); tr=np.flatnonzero(~r['test']); tr=np.random.default_rng(0).permutation(tr)[:500]; use=np.r_[te,tr]
-cuts=[(z,i) for z in r['jpg'] for i in range(len(z['clip']))]
+D=R.Data(W/'data'); r=D.real; te=np.flatnonzero(r['test']); tr=np.flatnonzero(~r['test']); tr=np.random.default_rng(0).permutation(tr)[:500]; use=np.r_[te,tr]
+wanted=np.zeros(len(r['test']),bool); wanted[use]=True
+cuts={i:cv2.resize(F[R.LONG//2],(384,384)) for i,F in D.videos(wanted)}
+(P/'in').mkdir(parents=True,exist_ok=True)
 for a in range(0,len(use),500):
     n=f'yard{a//500}'
     if not (P/f'in/{n}.mp4').exists():
         F=[];B=[]
         for i in use[a:a+500]:
-            z,k=cuts[i]; F.append(cv2.resize(D.picture(z,k*5+2),(384,384))); q=r['px'][i]*384; lo,hi=np.nanmin(q,0),np.nanmax(q,0); g=.1*(hi-lo).max(); B.append(np.clip([*(lo-g),*(hi+g)],0,383))
+            F.append(cuts[i]); q=r['px'][i]*384; lo,hi=np.nanmin(q,0),np.nanmax(q,0); g=.1*(hi-lo).max(); B.append(np.clip([*(lo-g),*(hi+g)],0,383))
         iio.imwrite(P/f'in/{n}.mp4',np.array(F),fps=10,codec='libx264',quality=10,macro_block_size=8); np.save(P/f'in/{n}.npy',np.array(B))
     find([n],P,Path('control/ape_movement/videos'))
 Z=[np.load(P/f'out/yard{a//500}.npz') for a in range(0,len(use),500)]; names=[str(n) for n in Z[0]['names']]; print(names)
@@ -31,7 +33,7 @@ for s in(0,1):
         A=np.stack([t[ok].ravel(),bb[ok].ravel()],1); y=e[ok].ravel()
         for _ in range(20): w=1/np.maximum(np.abs(y-A@H[s,j]),.01); H[s,j]=np.linalg.lstsq(A*w[:,None]**.5,y*w**.5,rcond=1e-6)[0]
     k=r['source'][te]==s; C[:n][k]=habit(U[:n][k],None,H[s])
-X=np.broadcast_to(D.painted['xyz'][:1,:1],(14,97,R.N,3)); res={}
+X=np.broadcast_to(D.painted['xyz'][:1,:1],(14,len(R.WHEN),R.N,3)); res={}
 for name,V in(('raw',U[:n]),('habits fitted',C[:n])):
     s=R.score(D,dict(real_uv=V,painted_xyz=X)); res[name]={k:s[k] for k in('forest','zoo','per_ape')}
     px=r['px'][te]; G=np.where((np.nansum(np.linalg.norm(V[:,R.FLIP]-px,axis=-1),1)<np.nansum(np.linalg.norm(V-px,axis=-1),1))[:,None,None],V[:,R.FLIP],V)

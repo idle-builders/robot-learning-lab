@@ -1,10 +1,10 @@
 """Joints of an ape in whole videos: the trained reader (reader.py, picture model) on every frame.
 
-    .venv-pose/bin/python control/ape_movement/training_data/read_video.py pack JOB_DATA_DIR READER.pt PAINTED_DIR CLIP.mp4=TRACK.npz=SPECIES [...]      laptop: videos, steady boxes, weights, one reference pose per species
-    .venv-pose/bin/python control/ape_movement/training_data/read_video.py again JOB_DATA_DIR EARLIER_JOB_DATA_DIR CLIP.mp4=SPECIES [...]      the same for new clips, boxes from a detector on every frame (seconds a clip)
+    .venv-pose/bin/python control/ape_movement/trackers/read_video.py pack JOB_DATA_DIR READER.pt WINDOWS_DIR CLIP.mp4=TRACK.npz=SPECIES [...]      laptop: videos, steady boxes, weights, one reference pose per species
+    .venv-pose/bin/python control/ape_movement/trackers/read_video.py again JOB_DATA_DIR EARLIER_JOB_DATA_DIR CLIP.mp4=SPECIES [...]      the same for new clips, boxes from a detector on every frame (seconds a clip)
     python read_video.py read --data DIR --out DIR      GPU (launch.py's job read-video)
 
-TRACK holds the ape's box per frame (ape_track.py). Out: per clip uv (frames, 19, 2) in pixels, xyz (frames, 19, 3) right, up, towards the camera from the hips, in shares of the species' reach.
+WINDOWS_DIR contains real.npz, zoo.npz, painted.npz and painted.mp4 from reader_data.py. TRACK holds the ape's box per frame (ape_track.py). Out: per clip uv (frames, 19, 2) in pixels, xyz (frames, 19, 3) right, up, towards the camera from the hips, in shares of the species' reach.
 """
 import argparse
 import subprocess

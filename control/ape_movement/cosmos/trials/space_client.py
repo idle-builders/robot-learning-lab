@@ -1,6 +1,7 @@
 import json,sys,time,shutil
 from pathlib import Path
 from gradio_client import Client,handle_file
+Path('.cache').mkdir(exist_ok=True)
 root=Path('.'); src=(root/'control/ape_movement/cosmos/baseline.py').read_text()
 which,mv,frames=sys.argv[1],sys.argv[2],int(sys.argv[3])
 ns=dict(json=json,H=480,W=832,FRAMES=frames,FPS=24); exec(src[src.index('MOVES = {'):src.index('def share(')],ns)
@@ -14,4 +15,4 @@ except Exception as e: sys.exit(f'{type(e).__name__}: {str(e)[:600]}')
 print(round(time.time()-t),'s',r)
 v=r[0] if isinstance(r,(list,tuple)) else r
 while isinstance(v,dict): v=v.get('video') or v.get('path') or v.get('value')
-shutil.copy(v,f'{which}-{mv}-{frames}.mp4'); print('saved')
+shutil.copy(v,f'.cache/{which}-{mv}-{frames}.mp4'); print('saved')

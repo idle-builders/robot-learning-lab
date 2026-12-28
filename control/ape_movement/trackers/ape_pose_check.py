@@ -1,6 +1,6 @@
 """Joints that ape_pose.py finds in a clip against the exact ones it was painted over.
 
-    .venv-pose/bin/python control/ape_movement/videos/ape_pose_check.py --truth DIR/truth.npz --plain PLAIN.npz --painted A.npz ...
+    .venv-pose/bin/python control/ape_movement/trackers/ape_pose_check.py --truth DIR/truth.npz --plain PLAIN.npz --painted A.npz ...
 
 Errors in % of the shoulder-to-hip distance seen side-on. The finder mixes up left and right, so each pair of limbs takes the better of the two assignments. On the plain
 ape the error is the finder's own; `shift` is the painted clip minus the plain one, joint by joint, so that own error drops out: + is up / towards the head.

@@ -1,7 +1,7 @@
 """One joint layout for all sources of ape clips: our painted ones (exact, 3D), DeepWild and ChimpACT (marked by hand, 2D).
 
 17 points: the 13 every source has (or gives as the middle of two marks) and 4 that only ours have. A source that lacks a point says so with NaN: it then teaches nothing there.
-    .venv-pose/bin/python control/ape_movement/training_data/layout.py OUT.png PAINTED_DIR DEEPWILD_DIR CHIMPACT_DIR    the same skeleton drawn on frames of all three
+    .venv-pose/bin/python control/ape_movement/training_data/layout.py OUT.png artifacts/ape-movement/painted-clips/set2/painted DEEPWILD_DIR CHIMPACT_DIR    the same skeleton drawn on frames of all three
 """
 import sys
 from pathlib import Path
@@ -57,7 +57,8 @@ def main():
             cv2.circle(im, tuple(int(x) for x in p[k]), 4, (255, 60, 60), -1, cv2.LINE_AA)
         return cv2.putText(im, text, (6, 20), 0, .55, (255, 255, 0), 1, cv2.LINE_AA)
     row = []
-    for c, t in (('m02_chimp', 40), ('m12_bonobo', 50), ('m26_gorilla', 34), ('m14_chimp', 30), ('m30_bonobo', 80), ('w04_chimp', 60)):
+    # The original sheet also used m14_chimp, which was not retained.
+    for c, t in (('m02_chimp', 40), ('m12_bonobo', 50), ('m26_gorilla', 34), ('m28_bonobo', 30), ('m30_bonobo', 80), ('w04_chimp', 60)):
         z = np.load(painted / f'{c}.npz')
         im = iio.imread(painted / f'{c}.mp4')[t]
         row.append(tile(im, common(z['px'][t], z['joints'], 'painted') * im.shape[1] / z['mask'].shape[2], 'painted ' + c[4:]))

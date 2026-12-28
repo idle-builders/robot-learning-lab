@@ -17,17 +17,19 @@ Which tools find ape joints, how well, and how to run them. Code: `control/ape_m
 
 ```sh
 # a check of painted clips: DIR/in/CLIP.mp4 (and CLIP.npy with boxes) -> DIR/out/CLIP.npz; the weights lie in DIR/w48.safetensors
-control/ape_movement/trackers/ape_pose.sh DIR
+bash control/ape_movement/trackers/ape_pose.sh DIR
 # joints of whole videos: pack on the laptop, read on a Colab T4, look at the result
-.venv-pose/bin/python control/ape_movement/trackers/read_video.py pack JOB/data artifacts/ape-movement/joint-finder/reader-dino.pt PAINTED_WINDOWS_DIR CLIP.mp4=TRACK.npz=chimp
+.venv-pose/bin/python control/ape_movement/trackers/read_video.py pack JOB/data artifacts/ape-movement/joint-finder/reader-dino.pt WINDOWS_DIR CLIP.mp4=TRACK.npz=chimp
 .venv-colab/bin/python -B control/ape_movement/shared/launch.py --job read-video bundle --work JOB
 .venv-colab/bin/python -B -u control/ape_movement/shared/wait_for_card.py --jobs read-video=JOB
 .venv-pose/bin/python control/ape_movement/trackers/joints_look.py JOB/result/evidence/read/joints.npz CLIP_DIR OUT_DIR --fps 24
 ```
 
+For `WINDOWS_DIR`, copy the DeepWild and ChimpACT pairs of `out/windows.{npz,mp4}` as `real.{npz,mp4}` and `zoo.{npz,mp4}`. Add `painted.{npz,mp4}` with `training_data/reader_data.py painted WINDOWS_DIR/painted.npz artifacts/ape-movement/painted-clips`. The packer uses all three tables and only the painted video. The training job needs all six files in `JOB/data`. The first reader's original scoring code is at `1ca363482`. The current `trackers/trials/openapepose_yardstick.py` takes the centre of the 17-frame windows. Use `trackers/trials/video_consistency.py JOINTS.npz` for projection and bone statistics and `pose_overlay.py` for the earlier OpenApePose comparison.
+
 **What is left of the training runs.** The finder's weights are safe. The answers and reports of its two runs and the joints read from the 27 generated clips were lost on 2026-12-28 with the cache (owner's go to another session); the numbers below are the record. The last training samples (665 MB: DeepWild, ChimpACT and painted windows) are in the Drive's job folder `robot-learning-lab/v1/cove50-wbc-joint-reader/*/input.tar.gz`; otherwise cut them again with `reader_data.py`.
 
-**Training the joint finder again** (later phases): samples with `training_data/reader_data.py` (deepwild, chimpact, painted), job `joint-reader` on an L4 or `trackers/trials/rent_reader.sh` on a rented card (RTX 6000 Ada, 1.9 h, $2.02 for twelve runs of 2,000 steps); on a T4 24 min a run of 2,500 steps. Try the whole path on the laptop first with `trackers/trials/reader_dry_run.py`. Scores against OpenApePose and against Cosmos: `trials/{openapepose_yardstick,compare_first_run,compare_cosmos_dino}.py`.
+**Training the joint finder again** (later phases): samples with `training_data/reader_data.py` (deepwild, chimpact, painted), job `joint-reader` on an L4 or `trackers/trials/rent_reader.sh` on a rented card (RTX 6000 Ada, 1.9 h, $2.02 for twelve runs of 2,000 steps); on a T4 24 min a run of 2,500 steps. `trackers/trials/reader_dry_run.py` is a historical CPU training rehearsal. Current rules reserve training and smoke checks for GPU jobs. Scores against OpenApePose and against Cosmos: `trials/{openapepose_yardstick,compare_first_run,compare_cosmos_dino}.py`.
 
 ## Experiments
 
@@ -94,7 +96,7 @@ sitting and overlapping apes are the hard case.
 
 ### Step A: MoCapAnything V2 on apes, as published and trained further (2026-12-27, Colab T4, 1.5 h, no rental)
 
-`reader_data.py`/`.sh` cut the samples (2,728 DeepWild, 1,037 ChimpACT, 50 painted clips), `reader.py` trains and scores, `reader_look.py` shows. Used: the video-to-pose half only (3D places); its rotations are left
+`reader_data.py` and `shared/locked.sh` cut the samples (2,728 DeepWild, 1,037 ChimpACT, 50 painted clips), `reader.py` trains and scores, `reader_look.py` shows. Used: the video-to-pose half only (3D places); its rotations are left
 aside, angles come from the places. 2,500 steps, **one random start each**, not the planned three (24 min a run on a T4). Held back as planned: 826 apes of the Budongo forest (29 clips), 147 of one zoo clip, 14 painted clips.
 
 | | real forest: median off, % of ape's size | within 10 % | sides swapped | zoo: median | painted, 3D off, % of trunk: new movements / new clips | elbow, knee, hip off, degrees (new movements) |

@@ -19,17 +19,26 @@ How a picture of a real ape and our own 3D animation become a video whose joints
 | kept when | no joint shifted by 12 % or more of the shoulder-to-hip distance against the plain ape, elbows and knees within 15 %, fewer than 15 % more joints lost, body in the picture in 75 % of the pictures, and nothing wrong by eye |
 
 ```sh
+# Historical free-picture experiment only. New clips require approved movements and real start pictures.
 # 1. rent (the owner approves every rental and its cap), set up (70 GB of weights)
 python3 -I control/ape_movement/shared/pod.py create --gpu "NVIDIA RTX PRO 6000 Blackwell Server Edition" --hours 2 --max-usd 5.38 --hf-secret huggingface_read
 python3 control/ape_movement/shared/pod_files.py put control/ape_movement/videos/ltx.sh /root/ && python3 control/ape_movement/shared/pod_files.py 'cd /root; bash ltx.sh setup'
-# 2. plan a set, then either free first pictures (looks, refs, pick, choose) or pictures painted over our ape (first_picture.py inputs, paint, check, choose)
-.venv-pose/bin/python control/ape_movement/videos/variety.py plan over DIR
-.venv-pose/bin/python control/ape_movement/videos/first_picture.py inputs DIR/plan.json DIR/in
-# 3. variety.sh SET DIR POSE runs the free-picture way from the text clips to the checked clips; sets/set4/finish.sh and set5/finish.sh are the painted-picture way as it was run
-bash control/ape_movement/videos/variety.sh over DIR OPENAPEPOSE_DIR
+# 2. prepare the reference clips and start the text clips on the pod
+.venv-pose/bin/python control/ape_movement/videos/variety.py plan new DIR
+.venv-pose/bin/python control/ape_movement/videos/variety.py refs new DIR
+mkdir -p OPENAPEPOSE_DIR/in
+python3 control/ape_movement/shared/pod_files.py put DIR/looks.sh /root/
+python3 control/ape_movement/shared/pod_files.py 'pip install --break-system-packages scipy imageio imageio-ffmpeg'
+python3 control/ape_movement/shared/pod_files.py bg 'bash looks.sh' looks.log
+# 3. at the pause inspect DIR/sheet.png and run variety.py choose new DIR in a second terminal
+bash control/ape_movement/videos/variety.sh new DIR OPENAPEPOSE_DIR
 # 4. look at every kept clip with the joints drawn in: the check cannot see a third arm, a second ape or missing ground
 .venv-pose/bin/python control/ape_movement/videos/clip_look.py strips DIR
 ```
+
+For the painted-picture experiments, use `first_picture.py inputs DIR/plan.json JOB/data`, then the `first-pictures` job, then `check` and `choose` as in the script header. The historical `sets/set4/` and `sets/set5/` setup scripts expect `first_picture.py`, `plain_ape.py`, `moves.py`, `ltx.sh`, `render.sh` and `data/` together under `/root`. The separate framing trial `trials/first_size.sh` compared two sizes at seed 5 for reach-up and chest-beat. Its original PNGs are outside the retained set. The old preparation script at `7f037daa1:control/ape_movement/loose/videos/t.py` used an earlier `roomy` signature.
+
+For the hold trials, put `videos/ltx.sh` on the card. `trials/sharp.sh` creates ltx0 and ltx1, `strict.sh` creates ltx7 and `nopic.sh` creates ltxn and ltx3. The older `trials/ltx.sh` accepts a prompt file instead. The retired Wan Colab batch job and worker are at `d56334590^`. The current VACE rental script takes an explicit `rent` argument and the queue inputs named in its header.
 
 One clip by hand: `ltx.sh paint NAME GUIDE.mp4 FIRST.png "PROMPT" --seed N` with `HOLD=0.3`.
 

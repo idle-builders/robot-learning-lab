@@ -1,5 +1,5 @@
 import cv2,numpy as np,glob,os
-S=os.path.dirname(os.path.abspath(__file__));B='artifacts/runs/ape0-ape-clips-20261228/read3/'
+S='.cache/work/ape-counts';os.makedirs(S,exist_ok=True);B='artifacts/runs/ape0-ape-clips-20261228/read3/'
 F=[1,18,35,52,69,86,104,121,138,155,172,189]
 def rd(p):
     c=cv2.VideoCapture(p);o={};i=0

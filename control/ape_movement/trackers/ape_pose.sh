@@ -17,11 +17,11 @@ cat > "$dir/jail.sb" <<S
 (allow file-write* (subpath "$dir/out") (subpath "$dir/tmp") (literal "/dev/null") (literal "/dev/tty") (subpath "/dev/fd"))
 (deny file-read* (subpath "$HOME"))
 (allow file-read-metadata (subpath "$HOME"))
-(allow file-read* (subpath "$dir") (subpath "$env") (literal "$root/control/ape_movement/videos/ape_pose.py") (subpath "$HOME/.local/share/uv/python"))
+(allow file-read* (subpath "$dir") (subpath "$env") (literal "$root/control/ape_movement/trackers/ape_pose.py") (subpath "$HOME/.local/share/uv/python"))
 S
 cd "$dir"
 [ $# -gt 0 ] || set -- $(cd in && ls *.mp4 | sed 's/\.mp4$//')
 for c in "$@"; do
-    env -i PATH=/usr/bin:/bin TMPDIR="$dir/tmp" HOME="$dir/tmp" sandbox-exec -f jail.sb "$env/bin/python" -I "$root/control/ape_movement/videos/ape_pose.py" \
+    env -i PATH=/usr/bin:/bin TMPDIR="$dir/tmp" HOME="$dir/tmp" sandbox-exec -f jail.sb "$env/bin/python" -I "$root/control/ape_movement/trackers/ape_pose.py" \
         --weights w48.safetensors --clip "in/$c.mp4" $([ -f "in/$c.npy" ] && echo --boxes "in/$c.npy") --out "out/$c.npz" 2> "tmp/$c.log" && echo "$c done" || { tail -3 "tmp/$c.log"; exit 1; }
 done

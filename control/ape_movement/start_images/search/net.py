@@ -1,4 +1,8 @@
 import json,urllib.request,urllib.parse,urllib.error,time,sys,hashlib,os
+from pathlib import Path
+work=Path(__file__).resolve().parents[4]/'.cache/work/ape-image-search'
+(work/'cache').mkdir(parents=True,exist_ok=True)
+os.chdir(work)
 UA={'User-Agent':'image-research-script/1.0 (generic)'}
 def get(url,pause=10):
     f='cache/'+hashlib.md5(url.encode()).hexdigest()

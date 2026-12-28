@@ -1,6 +1,6 @@
 """The true frame rate of a generated hop: how fast the trunk is pulled down in flight, against 9.81 m/s2.
 
-    .venv-pose/bin/python control/ape_movement/videos/clock.py CLIP.mp4 [...] --leg-px SHARE --leg-m .30 .36
+    .venv-pose/bin/python control/ape_movement/cosmos/clock.py CLIP.mp4 [...] --leg-px SHARE --leg-m .30 .36
 
 Points on the trunk are followed from picture to picture (Lucas-Kanade), the median vertical step is summed to a height, and every stretch of at least 7 frames that is one clean downward-bending parabola (R2 over .985, trunk well above
 its resting height) counts as a hop; its middle 56 % is measured. Right physics on a wrong clock shows as clean parabolas with the same pull every time; the frame rate at which that pull is gravity is the clip's true one. Raising the arms in flight moves the trunk against

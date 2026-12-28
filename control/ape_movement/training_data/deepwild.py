@@ -1,7 +1,7 @@
 """Hand-marked joints of real wild chimpanzees and bonobos: DeepWild 1.0 (Wiltshire et al. 2023), 110 clips, 2,147 marked frames, 18 joints.
 
-    python3 -I deepwild.py list DIR    names and ids of the public Drive folder into DIR/v10.json, nothing else is downloaded
-    python3 -I deepwild.py get DIR     source videos and joint tables (text) into DIR/deepwild, stops at 5 GB; the model and pickle files are left out
+    python3 -I control/ape_movement/training_data/deepwild.py list DIR    names and ids of the public Drive folder into DIR/v10.json, nothing else is downloaded
+    python3 -I control/ape_movement/training_data/deepwild.py get DIR     source videos and joint tables (text) into DIR/deepwild, stops at 5 GB; the model and pickle files are left out
     locked.sh training_data/deepwild.py cut DIR    marked apes cut out of the videos, locked in (no network, writes only to DIR/out): marked.mp4/.npz/.npy for ape_pose.sh, marked.png to look at
 Frame imgNNN of a table is frame NNN of the video. Code and model are MIT, no separate terms for the footage were found (2026-12-27): private use, credit the authors.
 """
