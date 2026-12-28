@@ -12,7 +12,8 @@ by hands and feet that hold the pole or branch (any direction, up to GRIP). What
 impossible rest (method: control/wbc/agility/ape_needs.py). A turn counts as the force that gives it at leg's length.
 
 Calculation only. Not seen: whether it looks like the species, whether muscles are strong enough, whether the painter followed. How the load is
-shared between limbs is not unique; the most even sharing is reported. Writes OUT/ID.json (24 a second, one row per used picture) and OUT/all.{json,md}.
+shared between limbs is not unique; the most even sharing is reported. Writes OUT/ID.json and OUT/all.{json,md}: the whole movement from time zero, 24 rows a second;
+what was used of it for the painted clip, and seen by the owner, is judged a second time under `used_pictures` (OUT/used.json).
 """
 import argparse
 import json
@@ -50,7 +51,11 @@ MASS = dict(
 # of the hip is measured against the hip blade, which our skeleton does not have; no ranges found for knee, ankle, elbow and shoulder: angles reported, not judged.
 ABDUCT = dict(chimp=70.1 + 2 * 4.4, gorilla=48.0 + 2 * 4.7)
 MU = .8             # friction on the ground, as in ape_needs.py (assumed)
-GRIP = dict(hand=2., foot=1.)  # body weights one hand or foot can hold in any direction (assumed: one-handed hanging and swinging is everyday, no measured limit found)
+GRIP = dict(hand=2., foot=1.)  # body weights one hand or foot can hold in any direction (assumed: one-handed hanging and swinging is everyday, no measured limit found). From a level branch a
+# hand never pushes the body down: an arm that hangs pulls.
+# How hard it squeezes, body weights (assumed, no ape measured). It sets the twist one grip gives: around the pole friction x squeeze x radius, across it squeeze x half the palm's breadth (.2 hand lengths):
+# for a chimp's hand 15 and 27 N m. More than that has to come from where the hands are.
+SQUEEZE = dict(hand=1., foot=.5)
 TOUCH = .015        # m: this near counts as touching (fur and soft skin)
 AROUND = .02        # m of air between palm or sole and the pole that still counts as holding it
 STILL = .20         # m/s: slower than this a hand or foot counts as planted (stride times, ground shares, brushing)
@@ -58,8 +63,15 @@ SLIDE = .50         # m/s: a part that touches and moves faster over the surface
 SMOOTH_S = .06      # s, as in ape_needs.py
 LIMIT = dict(rest=.10, rest_time=.10,             # share of weight; share of time (docs/research/chimp-motion-capture.md: under 10 % of weight in 90 % of the pictures)
              sink_limb=.03, sink_body=.05, sink_s=.10,  # m a hand or foot, another part may cut in, and for how long
-             slip=.03,                            # m a carrying hand or foot may slide in one contact
-             jump_pos=.015, jump_speed=3.)        # m off the path of the moment before, in one step of 1/RATE s; m/s within 10 ms
+             drift=.03,                           # m: a missing force of share r for T seconds carries the body r g T^2 / 2 off the course that its weight and supports give; as large as the
+                                                  # error allowed for cutting in. 100 % for .08 s, 30 % for .14 s, 10 % for .25 s; a missing turn moves a point at leg's length, as the
+                                                  # body's own resistance to turning lets it, two to three times as far. One stretch above it fails, however long the clip
+             balance=.10, balance_s=.3, slow=.15, # standing still (balance point under .15 m/s): share of the foot's length that the point where the ground would have to push may lie outside what the
+                                                  # body stands on (chimp 2.5, bonobo 2.2, gorilla 2.7 cm = 1.5 cm soft edge of hand or foot + 1 cm error of the balance point), and for how
+                                                  # long: a body that tips doubles its lean in about sqrt(height / g) = .3 s
+             slip=.02,                            # m a carrying hand or foot may slide in one contact: skin moves that far over the bones (assumed)
+             jump_pos=.015, jump_speed=3.,        # m that a joint jumps in one step of 1/RATE s, beyond what its speed just before or after gives; m/s within 10 ms: fails only where a missing force that fails goes with it, else a note
+             rest_near=.15, rest_v=.10, rest_s=.5)  # a hand or foot under rest_v m/s for rest_s s and this near to the ground, m, is meant to rest: it must touch the ground, the pole or its own body
 LIMBS = ('l_hand', 'r_hand', 'l_foot', 'r_foot')
 PLACES = LIMBS + ('rump', 'body')
 SAY = dict(l_hand='left hand', r_hand='right hand', l_foot='left foot', r_foot='right foot', rump='rump', body='trunk, head, arm or leg')
@@ -174,8 +186,10 @@ def analyse(name, s, f, times, pole=None, body=A.body):
     J = {k: np.array([sk[0][k] for sk in sks]) for k in KEYS}
     B, mid, top = (np.array([sk[i] for sk in sks]) for i in (2, 3, 4))
     foot = {a: np.array([sk[1][a].get('sole', A.rot('y', sk[1][a]['heel'])) for sk in sks]) for a in 'lr'}
-    c, F, Q, *_ = needed(name, s, J, B, mid, top, foot)
+    c, F, Q, X, w_ = needed(name, s, J, B, mid, top, foot)
     mg, leg = MASS[name]['kg'] * G, s['thigh'] + s['shank']
+    d = X - c[:, None]  # how hard the body is to turn: its parts about the balance point, and the trunk's own length
+    inertia = np.einsum('i,ti,jk->tjk', w_, (d**2).sum(-1), np.eye(3)) - np.einsum('i,tij,tik->tjk', w_, d, d) + np.eye(3) * w_[-1] * s['trunk']**2 / 12
     P = [body(s, *sk) for sk in sks]
     where = groups(len(P[0]))
     a, b = (np.array([[q[i] for q in p] for p in P]) for i in (0, 1))
@@ -225,7 +239,7 @@ def analyse(name, s, f, times, pole=None, body=A.body):
                         worst[g] = max(worst[g], ((pole[3] + r_ - d)[keep].max(), part[k]))
     rest, load = np.zeros((n, 6)), {g: np.zeros((n, 3)) for g in PLACES}
     touch, carry = ({g: np.zeros(n, bool) for g in PLACES} for _ in range(2))
-    out, need_at = np.full((n, 3), np.nan), np.full((n, 2), np.nan)
+    out, need_at, push_out = np.full((n, 3), np.nan), np.full((n, 2), np.nan), np.full(n, np.nan)
     slow = np.linalg.norm(vel[..., :2], axis=-1) < SLIDE
     unit = np.array([1, 1, 1, 1 / leg, 1 / leg, 1 / leg]) / mg
     ring = np.stack([np.cos(np.arange(8) * math.pi / 4 + .1), np.sin(np.arange(8) * math.pi / 4 + .1)], 1)
@@ -234,8 +248,8 @@ def analyse(name, s, f, times, pole=None, body=A.body):
         cols, whose, cap = [], [], []
         flat = []
         for g in PLACES:
-            I = np.flatnonzero((own == g) & (pts[t, :, 2] < TOUCH))
-            touch[g][i] = len(I) > 0
+            touch[g][i] = gap[g][t] < TOUCH
+            I = np.flatnonzero((own == g) & (pts[t, :, 2] < TOUCH + max(gap[g][t], 0))) if touch[g][i] else np.zeros(0, int)  # the soft edge goes with the hand, also when it hovers within the fur
             I = I[slow[t, I]]
             if len(I):
                 I = I[np.unique((pts[t, I, :2] @ ring.T).argmax(0))]
@@ -250,11 +264,13 @@ def analyse(name, s, f, times, pole=None, body=A.body):
                 touch[g][i] = True
                 if abs(vj[j][t, ax_]) < SLIDE:
                     carry[g][i] = True
-                    e1, e2 = np.eye(3)[[i_ for i_ in range(3) if i_ != ax_]] * pole[3] * MU
-                    for off in (np.eye(3)[ax_] * .2 * s[g[2:]], -np.eye(3)[ax_] * .2 * s[g[2:]], e1, -e1, e2, -e2):  # across the breadth of the hand or foot, and the twist its friction gives around the pole
-                        x = J[j][t] + off
-                        for e in np.r_[np.eye(3), -np.eye(3)]:
-                            cols.append(np.r_[e, np.cross(x - c[t], e)]), whose.append(g), cap.append(GRIP[g[2:]] * mg / 6)
+                    q, _ = to_pole(J[j][t], pole)
+                    x = J[j][t] - q + q * min(1, pole[3] / max(np.linalg.norm(q), 1e-9))  # where the pole's surface meets the hand or foot
+                    for e in np.r_[np.eye(3), -np.eye(3)[:3 if ax_ == 2 else 2]]:
+                        cols.append(np.r_[e, np.cross(x - c[t], e)]), whose.append(g), cap.append(GRIP[g[2:]] * mg)
+                    for i_ in range(3):
+                        for e in (np.eye(3)[i_], -np.eye(3)[i_]):  # the twist one grip gives; in units of 10 cm x force
+                            cols.append(np.r_[0, 0, 0, e * .1]), whose.append(g), cap.append(SQUEEZE[g[2:]] * mg * (MU * pole[3] if i_ == ax_ else .2 * s[g[2:]]) / .1)
         w = np.r_[F[t], Q[t]] * unit
         if cols:
             C, whose, cap = np.array(cols).T * unit[:, None] * mg, np.array(whose), np.array(cap) / mg
@@ -270,6 +286,8 @@ def analyse(name, s, f, times, pole=None, body=A.body):
             need_at[i] = c[t, :2] + [-(Q[t, 1] + c[t, 2] * F[t, 0]) / F[t, 2], (Q[t, 0] - c[t, 2] * F[t, 1]) / F[t, 2]]
         if flat:
             out[i] = np.r_[hull_gap(c[t, :2], np.concatenate(flat))]
+            if np.isfinite(need_at[i]).all():
+                push_out[i] = hull_gap(need_at[i], np.concatenate(flat))[0]
     cut = lambda d: {k: v[keep] for k, v in d.items()}
     # a body that lies or rolls has no clear heading: ahead is where its left side says it is
     left = B[keep, :, 1] * [1, 1, 0]
@@ -281,14 +299,16 @@ def analyse(name, s, f, times, pole=None, body=A.body):
         d = [np.linalg.norm(fist - a[:, k] - (b[:, k] - a[:, k]) * h_, axis=-1) - (ra[k] + (rb[k] - ra[k]) * h_) for k in range(len(part)) if part[k] not in ('larm', 'rarm', 'lhand', 'rhand') for h_ in np.linspace(0, 1, 6)]
         own_body[f'{h}_hand'] = np.min(d, 0) - .11 * s['hand']
     speeds = np.stack([np.linalg.norm(vj[k] - np.roll(vj[k], 2, 0), axis=-1) for k in KEYS], 1)[keep]
-    steps = np.stack([np.linalg.norm(np.roll(J[k], -1, 0) - 2 * J[k] + np.roll(J[k], 1, 0), axis=-1) for k in KEYS], 1)[keep]
+    step = {k: np.diff(J[k], axis=0, prepend=J[k][:1]) for k in KEYS}  # a step that neither the speed before nor the speed after explains: a jump in place, not a change of speed
+    steps = np.stack([np.min([np.linalg.norm(step[k] - np.roll(step[k], n_, 0), axis=-1) for n_ in (3, -3)], 0) for k in KEYS], 1)[keep]
     ang = lambda p, q, r_: np.degrees(np.arccos(np.clip((turned(J[p] - J[q], J[p])[0] * turned(J[r_] - J[q], J[p])[0]).sum(-1), -1, 1)))[keep]
     joints = {f'{h}_{k}': 180 - ang(f'{h}_{p}', f'{h}_{k}', f'{h}_{q}') for h in 'lr' for k, p, q in (('knee', 'hip', 'ankle'), ('elbow', 'shoulder', 'wrist'))}
     for h, sg in (('l', 1), ('r', -1)):
         joints[f'{h}_hip_out'] = np.degrees(np.arcsin(np.clip(sg * (turned(J[f'{h}_knee'] - J[f'{h}_hip'], J['neck'])[0] * B[:, :, 1]).sum(-1), -1, 1)))[keep]
     return dict(t=times, com=c[keep], com_v=d_dt(c)[keep], com_a=d_dt(c, 2)[keep], rest=rest, size=np.maximum(np.linalg.norm(rest[:, :3], axis=1), np.linalg.norm(rest[:, 3:], axis=1)),
                 load=load, touch=touch, carry=carry, gap=cut(gap), held=cut(held), sink=cut(sinks), outside=out, need_at=need_at, ahead=ahead,
-                J=cut(J), vj=cut(vj), jump_v=speeds, jump_x=steps, joints=joints, pole=pole, worst=worst, own_body=cut(own_body))
+                J=cut(J), vj=cut(vj), jump_v=speeds, jump_x=steps, joints=joints, pole=pole, worst=worst, own_body=cut(own_body), swerve=np.c_[rest[:, :3] * G, np.linalg.solve(inertia[keep], rest[:, 3:, None])[..., 0] * mg * leg * leg],  # m/s2 the missing force gives the body, and the missing turn gives a point at leg's length
+                push_out=push_out, foot=s['foot'])
 
 
 def runs(mask, least=.0, join=0.):
@@ -391,12 +411,22 @@ def judge(name, r):
     span = lambda i, j: 'all the time' if j - i >= .97 * n else f'from {sec(i)} to {sec(j)} s'
     share = float(bad.mean())
     stretches = []
-    for i, j in runs(bad, .08, .10):
+    for i, j in runs(bad, .03, .10):
         w, size, axis = reason(r, i, j)
-        stretches.append(dict(start=round(i / RATE, 2), end=round(j / RATE, 2), what=w, missing_share_of_weight=round(size, 2), mainly=axis))
-        say.append(f'{w} {span(i, j)} (missing force {100 * size:.0f} % of its weight)')
+        off = np.cumsum(np.cumsum(r['swerve'][i:j], 0), 0) / RATE**2  # how far the missing force would carry the body, and the missing turn a point at leg's length
+        off = float(max(np.linalg.norm(off[:, :3], axis=1).max(), np.linalg.norm(off[:, 3:], axis=1).max()))
+        fails = off > LIMIT['drift']
+        why += ['forces'] * fails
+        if not fails and j - i < .08 * RATE:
+            continue
+        stretches.append(dict(start=round(i / RATE, 2), end=round(j / RATE, 2), what=w, missing_share_of_weight=round(size, 2), mainly=axis, off_course_cm=round(100 * off, 1)))
+        say.append(('' if fails or share > LIMIT['rest_time'] else 'note: ') + f'{w} {span(i, j)} (missing force {100 * size:.0f} % of its weight)')
     if share > LIMIT['rest_time']:
         why.append('forces')
+    if not r['pole']:
+        for i, j in runs((np.linalg.norm(r['com_v'], axis=1) < LIMIT['slow']) & (r['push_out'] > LIMIT['balance'] * r['foot']), LIMIT['balance_s']):
+            why.append('balance')
+            say.append(f'stands off balance {span(i, j)}: the ground would have to push {100 * np.median(r["push_out"][i:j]):.0f} cm outside what it stands on')
     sink = {}
     for g in PLACES:
         lim = LIMIT['sink_limb' if g in LIMBS else 'sink_body']
@@ -421,32 +451,37 @@ def judge(name, r):
         drag[g] = round(100 * float((v * ((r['J'][g[:2] + ('hand' if g[2:] == 'hand' else 'toe')][:, 2] < .002) & (v > STILL))).sum() / RATE), 1)
         if drag[g] > 5:
             say.append(f'note: {SAY[g]} brushes over the ground while it swings, {drag[g]:.0f} cm in all')
-    for g in LIMBS[:2]:  # added after the owner's decisions were read, therefore notes that change no verdict
-        x = np.linalg.norm(r['vj'][g], axis=1)
-        for i, j in runs(~r['touch'][g] & (x < .1) & (r['own_body'][g] > TOUCH) & (r['gap'][g] < .15), .5):
-            say.append(f'note: {SAY[g]} stays in the air, {100 * r["gap"][g][i:j].mean():.0f} cm above the ground and {100 * r["own_body"][g][i:j].mean():.0f} cm from its own body, {span(i, j)}')
-        for i, j in runs(r['carry'][g] & (r['held'][g] < -.03), .3):
-            say.append(f'note: the pole or branch runs {-100 * r["held"][g][i:j].min():.0f} cm deep through the {SAY[g]} instead of lying in it, {span(i, j)}')
+    for g in LIMBS:
+        x = np.linalg.norm(r['vj'][g[:2] + ('hand' if g[2:] == 'hand' else 'toe')], axis=1) < LIMIT['rest_v']
+        own = r['own_body'].get(g, np.full(n, np.inf))
+        for i, j in runs(~r['touch'][g] & x & (own > TOUCH) & (r['gap'][g] < LIMIT['rest_near']), LIMIT['rest_s']):
+            why.append('touches nothing')
+            say.append(f'{SAY[g]} stays in the air, {100 * r["gap"][g][i:j].mean():.0f} cm above the ground' + (f' and {100 * own[i:j].mean():.0f} cm from its own body' if g[2:] == 'hand' else '') + f', {span(i, j)}')
+        for i, j in runs((r['held'][g] > AROUND) & (r['held'][g] < .06) & x, .2):
+            why.append('touches nothing')
+            say.append(f'{SAY[g]} rests {100 * r["held"][g][i:j].mean():.0f} cm off the pole without holding it, {span(i, j)}')
+        for i, j in runs(r['held'][g] < -LIMIT['sink_limb'], LIMIT['sink_s']):
+            why.append('pole through hand')
+            say.append(f'the pole or branch runs {-100 * r["held"][g][i:j].min():.0f} cm deep through the {SAY[g]} instead of lying in it, {span(i, j)}')
     flights = []
     for i, j in runs(~np.any([r['touch'][g] for g in PLACES], 0), .06):
         z, e = r['com'][i:j, 2], 6 if j - i > 24 else 0  # away from take-off and landing, whose push the smoothing smears into the flight
         a = 2 * np.polyfit(np.arange(j - i - 2 * e) / RATE, z[e:j - i - e], 2)[0]
         flights.append(dict(start=round(i / RATE, 2), end=round(j / RATE, 2), falls_at_m_s2=round(-float(a), 2), rises_m=round(float(z.max() - z[0]), 3)))
         ok = abs(a + G) < LIMIT['rest'] * G
-        say.append(f'nothing touches {span(i, j)}: ' + (f'a true flight, falls at {-a:.1f} m/s2' if ok else f'but it falls at {-a:.1f} m/s2 instead of 9.8') + f', rises {100 * (z.max() - z[0]):.0f} cm')
+        say.append(('' if ok or 'forces' in why else 'note: ') + f'nothing touches {span(i, j)}: ' + (f'a true flight, falls at {-a:.1f} m/s2' if ok else f'but it falls at {-a:.1f} m/s2 instead of 9.8') + f', rises {100 * (z.max() - z[0]):.0f} cm')
     jumps = np.argwhere((r['jump_x'] > LIMIT['jump_pos']) | (r['jump_v'] > LIMIT['jump_speed']))
     if len(jumps):
-        why.append('jumps')
-        k = jumps[r['jump_v'][tuple(jumps.T)].argmax()]
-        say.append(f'{KEYS[k[1]].replace("l_", "left ").replace("r_", "right ")} jumps in speed by {r["jump_v"][tuple(k)]:.1f} m/s at {sec(k[0])} s')
+        near = 'forces' in why and np.array([bad[max(0, k[0] - 10):k[0] + 11].any() for k in jumps])
+        real = near | (r['jump_x'][tuple(jumps.T)] > LIMIT['jump_pos'])
+        why += ['jumps'] * bool(real.any())
+        jumps = jumps[real] if real.any() else jumps
+        k = jumps[np.maximum(r['jump_v'], r['jump_x'] * RATE)[tuple(jumps.T)].argmax()]
+        say.append(('' if real.any() else 'note: ') + f'{KEYS[k[1]].replace("l_", "left ").replace("r_", "right ")} jumps ' + (f'{100 * r["jump_x"][tuple(k)]:.0f} cm in one step' if r['jump_x'][tuple(k)] > LIMIT['jump_pos'] else f'in speed by {r["jump_v"][tuple(k)]:.1f} m/s') + f' at {sec(k[0])} s')
     ang = {k: [round(float(v.min())), round(float(v.max()))] for k, v in r['joints'].items()}
     if name in ABDUCT and max(ang['l_hip_out'][1], ang['r_hip_out'][1]) > ABDUCT[name]:
         why.append('joint range')
         say.append(f'thigh swings {max(ang["l_hip_out"][1], ang["r_hip_out"][1])} degrees outward, measured limit {ABDUCT[name]:.0f}')
-    if r['pole']:
-        for g in LIMBS:
-            for i, j in runs((r['held'][g] > AROUND) & (r['held'][g] < .06) & (np.linalg.norm(r['vj'][g[:2] + ('hand' if g[2:] == 'hand' else 'toe')], axis=1) < .1), .2):
-                say.append(f'note: {SAY[g]} rests {100 * r["held"][g][i:j].mean():.0f} cm off the pole without holding it, {span(i, j)}')
     top = {g: round(float(np.linalg.norm(r['load'][g], axis=1).max()), 2) for g in PLACES}
     o = r['outside'][:, 0]
     still = np.linalg.norm(r['com_v'], axis=1) < .15
@@ -498,7 +533,7 @@ def clip(id_):
     g, rev, f, s, pole, body = best
     if g > .005:
         raise SystemExit(f'{id_}: functions miss the stored joints by {1000 * g:.0f} mm; add the commit that made it to OLD')
-    return p['ape'], p['move'], s, f, start + first / fps, len(X) - first, pole, body, dict(largest_gap_mm=round(1000 * g, 2), version=rev or 'now', start=start, first_picture=first)
+    return p['ape'], p['move'], s, f, start, len(X), pole, body, dict(largest_gap_mm=round(1000 * g, 2), version=rev or 'now', start=start, first_picture=first)
 
 
 # The owner's comments, read once by hand after the limits were fixed: these four rejections speak of the picture, all other rejections of the movement
@@ -507,7 +542,7 @@ PAINTING = dict(zip(('set2-m02-chimp', 'set2-m05-bonobo', 'set2-w02-chimp', 'set
 
 def owner(out):
     """The checker's verdicts beside the owner's decisions."""
-    rows = {r['id']: r for r in json.loads((out / 'all.json').read_text())}
+    rows = {r['id']: r for r in json.loads((out / 'used.json').read_text())}  # he saw the used pictures only
     T = []
     for p in sorted((WORK / 'page/decisions/reviews').glob('*.json')):
         d = json.loads(p.read_text())
@@ -526,19 +561,21 @@ def compare(measured, name, move):
     """Measured numbers beside published ones, if somebody has collected them; says nothing about physics."""
     if not VALUES.exists():
         return []
-    alias = dict(stride_time=('stride time', 'cycle time', 'stride duration', 'cycle duration'), stride_length=('stride length',), speed=('speed', 'velocity'), ground_share_foot=('duty factor hind', 'duty hind', 'duty foot', 'ground share foot', 'duty factor foot', 'hind duty'),
-                 ground_share_hand=('duty factor fore', 'duty hand', 'ground share hand', 'duty factor hand', 'fore duty'), jump_rise=('jump rise', 'jump height', 'rise'), air_time=('air time', 'flight time', 'aerial'), beats_per_second_both_hands=('beat',))
     plain = lambda x: re.sub(r'[_\-\s]+', ' ', str(x).lower()).strip()
+    names = dict(stride_time=('stride time', 'cycle time'), stride_length=('stride length',), speed=('speed',), ground_share_foot=('ground share, foot', 'ground share, pooled'), ground_share_hand=('ground share, hand', 'ground share, pooled'),
+                 jump_rise=('rise of the balance point after take off',), air_time=('air time',), beats_per_second_both_hands=('beats per second',))
+    also = dict(squat_jump='jump up', climb='climb up', gallop='run')
     out = []
     for e in json.loads(VALUES.read_text()):
-        if e['species'] not in (name, dict(chimp='chimpanzee').get(name)) or plain(e['movement']) != plain(move):
+        if e['species'] not in (name, dict(chimp='chimpanzee').get(name)) or plain(e['movement']) not in (plain(move), also.get(move)):
             continue
-        for k, words in alias.items():
-            if k in measured and (plain(e['quantity']) == plain(k) or any(w in plain(e['quantity']) for w in words)):
+        for k, words in names.items():
+            unit, what = 'share of stride' if k.startswith('ground') and str(e['unit']) == '1' else str(e['unit']), plain(e['quantity'])
+            if k in measured and unit == measured[k]['unit'] and what.startswith(words) and 'female' not in what:  # our bodies are males
                 lo, hi = (e.get(x) if e.get(x) is not None else e.get('typical') for x in ('low', 'high'))
-                if lo is not None:
-                    v = measured[k]['value']
-                    out.append(f'{k.replace("_", " ")} {v:g} {measured[k]["unit"]}, published {lo:g}-{hi:g} {e["unit"]} ({e["source"]})' + ('' if str(e['unit']) != measured[k]['unit'] else ': inside' if lo <= v <= hi else ': outside'))
+                if lo is not None and hi is not None:
+                    v, more = measured[k]['value'], what.partition(',')[2].strip()
+                    out.append(f'{k.replace("_", " ")} {v:g} {unit}, published {lo:g}-{hi:g} {unit} ({e["source"]}{"; " + more if more else ""}): {"inside" if lo <= v <= hi else "outside"}')
     return out
 
 
@@ -547,13 +584,14 @@ def prove():
     ok = True
     T = np.arange(0, 1, 1 / RATE)
 
-    def case(name, what, sk, want, pole=None, s=None):
+    def case(name, what, sk, want, pole=None, by=None, sec=1.):
+        """want: possible or not; by: the rule that has to find it."""
         nonlocal ok
-        r = analyse(name, s or A.SPECIES[name], sk, T, pole)
+        r = analyse(name, A.SPECIES[name], sk, np.arange(0, sec, 1 / RATE), pole)
         v, words = judge(name, r)
-        good = v['possible'] == want
+        good = v['possible'] == want and (by is None or by in v['fails'])
         ok &= good
-        print(f'{"right" if good else "WRONG"}  {name:8s}{what:46s}{"possible" if v["possible"] else "impossible"}  missing {r["size"].max():.3f} of weight  {words[0]}')
+        print(f'{"right" if good else "WRONG"}  {name:8s}{what:58s}{"possible" if v["possible"] else "impossible"}  missing {r["size"].max():.3f} of weight  {",".join(v["fails"]) or "-"}  {words[0]}')
         return r
 
     def shift(sk, d):
@@ -575,20 +613,44 @@ def prove():
         x0 += -.3 * s['foot'] - com(x0)
         case(name, 'stands still, balance point over the feet', lambda t: upright(x0), True)
         case(name, 'the same, leaned 25 cm forward', lambda t: upright(x0 + .25), False)
+        edge = x0
+        for _ in range(6):  # hips so that the balance point stands 4 cm ahead of the toes
+            edge += .04 - analyse(name, s, lambda t: upright(edge), T[:3 * 13])['outside'][0, 0]
+        case(name, 'balance point 4 cm ahead of the toes', lambda t: upright(edge), False, by='balance')
+        case(name, 'balance point 1 cm behind the tip of the toes', lambda t: upright(edge - .05), True)
+        lift = lambda t: .04 * math.sin(math.pi * (t - 2) / .4)**2 if 2 < t < 2.4 else 0.
+        case(name, 'stands 5 s, floats 4 cm up and down in .4 s of it', lambda t: shift(upright(x0), np.array([0, 0, lift(t)])), False, by='forces', sec=5.)
+
+        def moved(sk, joint, d):
+            return {**sk[0], joint: sk[0][joint] + d}, *sk[1:]
+        case(name, 'one elbow flicks: over 3 m/s in 10 ms, supports can carry it', lambda t: moved(upright(x0), 'l_elbow', np.array([0, max(0, .06 - 3. * math.hypot(t - .5, .005)), 0])), True)
+        case(name, 'one elbow jumps 5 cm from one moment to the next', lambda t: moved(upright(x0), 'l_elbow', np.array([0, .05 * (t > .5), 0])), False, by='jumps')
+        h4, p4, feet4, hands4 = M.stand4(s, q)
+        case(name, 'stands on all fours', lambda t: M.pose(s, [0, 0, h4], p4, feet4, hands4), True)
+        up = {**hands4, 'l': tuple(x + [0, 0, .05] for x in hands4['l'])}
+        case(name, 'the same, one hand resting 5 cm above the ground', lambda t: M.pose(s, [0, 0, h4], p4, feet4, up), False, by='touches nothing')
+        walk = lambda *d: lambda t: shift(A.skeleton(s, q, t), np.array([d[0] * t, 0, d[1]]))
+        case(name, 'knuckle walk as it is', walk(0, 0), True, sec=3.)
+        case(name, 'knuckle walk, planted feet sliding 5 cm/s', walk(.05, 0), False, by='slips', sec=3.)
+        case(name, 'knuckle walk 1 cm above the ground (less than the fur)', walk(0, .01), True, sec=3.)
+        case(name, 'knuckle walk 3 cm above the ground', walk(0, .03), False, by='forces', sec=3.)
         fall = lambda g: lambda t: shift(upright(x0), np.array([.8 * t, 0, 6 + 2 * t - g / 2 * t * t]))
         case(name, 'falls freely', fall(G), True)
         case(name, 'floats down at a third of gravity', fall(G / 3), False)
         high, rad = M.bar(s)
         pole = ('x', 0., high, rad)
 
-        def hang(off):
-            top = np.array([0, 0, high - .92 * (s['arm'] + s['fore'] + s['grip'] * s['hand'])])
-            axis = np.array([0, 0, 1.])
+        in_hand = rad + .105 * s['hand']  # the palm against the side of the branch
+
+        def hang(off, lean=0.):
+            axis = np.array([-math.sin(lean), 0, math.cos(lean)])
+            top = np.array([0, 0, high]) - axis * .92 * (s['arm'] + s['fore'] + s['grip'] * s['hand'])
             hands = {h: M.on_bar(s, x, off) for h, x in (('l', .13), ('r', -.13))}
-            return M.pose(s, top - axis * s['trunk'], math.radians(90), M.dangling(s, top, axis), hands, knees=.35, elbows=.6)
-        x1 = 0.
-        case(name, 'hangs still by both hands', lambda t: shift(hang(0.), [x1, 0, 0]), True, pole)
-        case(name, 'the same, hands 10 cm beside the branch', lambda t: hang(.10), False, pole)
+            return M.pose(s, top - axis * s['trunk'], math.radians(90) + lean, M.dangling(s, top, axis), hands, knees=.35, elbows=.6)
+        case(name, 'hangs still by both hands', lambda t: hang(in_hand), True, pole)
+        case(name, 'the same, hands 10 cm beside the branch', lambda t: hang(.10), False, pole, by='forces')
+        case(name, 'the same, frozen 30 degrees off the vertical', lambda t: hang(in_hand, math.radians(30)), False, pole, by='forces')
+        case(name, 'the same, the branch running through the hands', lambda t: hang(0.), False, pole, by='pole through hand')
     # the sums against MuJoCo: every part a free body, forces from its inverse dynamics
     import mujoco
     s, q = A.SPECIES['chimp'], A.fit(A.SPECIES['chimp'])[0]
@@ -633,17 +695,23 @@ def main():
     else:
         ids = a.ids or [c['id'] for c in json.loads((WORK / 'page/clips/clips.json').read_text()) if c['source'] == 'painted']
         jobs = ((i, clip(i)) for i in ids)
-    rows = []
+    rows, seen = [], []
     for id_, (name, move, s, f, t0, count, pole, body, source) in jobs:
         r = analyse(name, s, f, t0 + np.arange(round((count - 1) / 24 * RATE) + 1) / RATE, pole, body)
         v, words = judge(name, r)
-        got = measure(r, move)
-        d = dict(id=id_, species=name, move=move, seconds=round((count - 1) / 24, 2), pictures=count, fps=24, weight_kg=MASS[name]['kg'], functions=source, limits={**LIMIT, 'touch': TOUCH, 'around': AROUND, 'still': STILL, 'slide': SLIDE, 'friction': MU, 'grip': GRIP},
-                 summary=v, findings=words, measured=got, against_published=compare(got, name, move), series=series(r, count))
+        got, used, first = measure(r, move), {}, source.get('first_picture', 0)
+        if first:
+            u = analyse(name, s, f, t0 + first / 24 + np.arange(round((count - 1 - first) / 24 * RATE) + 1) / RATE, pole, body)
+            uv, uw = judge(name, u)
+            used = dict(used_pictures=dict(first=first, count=count - first, summary=uv, findings=uw))
+            seen.append(dict(id=id_, species=name, move=move, summary=uv, findings=uw))
+        d = dict(id=id_, species=name, move=move, seconds=round((count - 1) / 24, 2), pictures=count, fps=24, weight_kg=MASS[name]['kg'], functions=source, limits={**LIMIT, 'touch': TOUCH, 'around': AROUND, 'still': STILL, 'slide': SLIDE, 'friction': MU, 'grip': GRIP, 'squeeze': SQUEEZE},
+                 summary=v, findings=words, measured=got, against_published=compare(got, name, move), series=series(r, count), **used)
         (a.out / f'{id_}.json').write_text(json.dumps(d, allow_nan=False))
         rows.append({k: d[k] for k in ('id', 'species', 'move', 'functions', 'summary', 'findings', 'measured', 'against_published')})
         print(f'{id_:18s}{move:13s}gap {source.get("largest_gap_mm", 0):5.2f} mm  {"possible  " if v["possible"] else "IMPOSSIBLE"} {100 * v["impossible_time_share"]:3.0f} % of time  {",".join(v["fails"])}  | {"; ".join(words[:3])}', flush=True)
     if not a.ids and not a.move:
+        (a.out / 'used.json').write_text(json.dumps(seen, indent=1, allow_nan=False))
         (a.out / 'all.json').write_text(json.dumps(rows, indent=1, allow_nan=False))
         table = ['| clip | movement | possible | time impossible | missing force, 95 % of time below | fails | findings |', '|---|---|---|---|---|---|---|']
         table += [f'| {r["id"]} | {r["move"]} | {"yes" if r["summary"]["possible"] else "no"} | {100 * r["summary"]["impossible_time_share"]:.0f} % | {r["summary"]["missing_force_95"]:.2f} | {", ".join(r["summary"]["fails"])} | {"; ".join(r["findings"])} |' for r in rows]
