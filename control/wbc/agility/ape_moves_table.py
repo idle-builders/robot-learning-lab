@@ -19,6 +19,7 @@ from ape_moves_needs import HALVES, LOWER, TODAY, UPPER
 
 KS = [round(k / 10, 1) for k in range(1, 14)]
 GROUPS = LOWER + UPPER
+BEND = ('hip_pitch', 'knee', 'shoulder_pitch', 'ankle_pitch', 'elbow')  # the joints that fold a limb; the others turn or tilt it
 SHORT = {'c047': 'ST3215', 'st3215-hs': 'ST3215-HS', 'sts3250': 'STS3250', 'st3025': 'ST3025', 'edulite-05-48v': 'EduLite 05', 'gim4305-10-24v': 'GIM4305-10', 'RobStride RS05 (48 V)': 'RS05', 'makiina-38': 'Makiina 38:1',
          'feetech-st3025-c001': 'ST3025BL (fast)', 'cybergear': 'CyberGear', 'axion-r1': 'Axion R1'}
 SLACK = 1.1
@@ -138,7 +139,20 @@ def sets(R):
     out['EduLite 05 on pitch joints, knee and elbow, Makiina shoulder roll, STS3250 on the rest'] = dict(twist(edu, sts, edu, sts), shoulder_roll=mak)
     out['RS00 leg pitch joints and knee, EduLite 05 shoulder pitch and elbow, STS3250 on the rest'] = twist(rs, sts, edu, sts)
     out['Bus servos only: ST3215-HS and STS3250'] = twist(sts, st, hs, st)
+    # joint groups by task (motor-selection.md, "Which joints belong together"): benders and turners, each split by load
+    two = {g: rs if g in BEND else mak for g in GROUPS}
+    out['2 groups: RS00 benders, Makiina turners'] = two
+    out['2 groups: GIM4315-8 benders, Makiina turners'] = {g: 'gim4315-8' if g in BEND else mak for g in GROUPS}
+    out['3 groups: RS00 benders, Makiina loaded turners, HX8-U45H-M light turners'] = dict(two, hip_roll='fashionstar-hx8-u45h-m', ankle_roll='fashionstar-hx8-u45h-m')
+    out['4 groups: RS00 loaded benders, EduLite 05 light benders, Makiina loaded turners, HX8-U45H-M light turners'] = dict(two, hip_roll='fashionstar-hx8-u45h-m', ankle_roll='fashionstar-hx8-u45h-m', ankle_pitch=edu, elbow=edu)
+    out['By body half: RS00 legs, EduLite 05 arms'] = {g: rs if g in LOWER else edu for g in GROUPS}
     return out
+
+
+def together(R, k):
+    """Of all motor and movement cases in which one of two joints fails at share k, the share in which both fail: 1 = the two joints need the same motors."""
+    bad = np.array([[R.need[m][mv][KS.index(k), :, 0] < 1 for mv in R.moves] for m in N.RELEVANT]).reshape(-1, len(GROUPS))
+    return np.array([[(a & b).sum() / max((a | b).sum(), 1) for b in bad.T] for a in bad.T])
 
 
 def table(head, rows):
@@ -166,6 +180,10 @@ def show(R):
         table(['movement', *map(label, best)], [[mv.replace('_', ' ')] + [R.fastest(m, mv, HALVES[half]) or 'no' for m in best] for mv in R.moves])
         print(f'\n## {half}: every motor')
         table(['motor', 'weight', 'price', 'torque', 'speed', 'supply', *pct, 'at 100% stopped by'], [figures(R, m) + R.counts(m, half) + [stops(R, m, half)] for m in sorted(N.RELEVANT, key=lambda m: (-sum(R.counts(m, half)), R.size(m)))])
+    print('\n## joints that need the same motors, at 50%')
+    order = [*BEND, *(g for g in GROUPS if g not in BEND)]
+    P = together(R, .5)
+    table(['', *(g.replace('_', ' ') for g in order)], [[g.replace('_', ' ')] + [f'{P[GROUPS.index(g), GROUPS.index(o)]:.2f}' for o in order] for g in order])
     print('\n## held')
     table(['movement', *pct], [[mv.replace('_', ' ')] + [f'{100 * v:.0f}' for v in R.held[mv]] for mv in R.moves])
     print('\n## left out')

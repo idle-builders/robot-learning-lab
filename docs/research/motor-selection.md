@@ -9,13 +9,50 @@ The owner specified source animations on 2026-12-28 (see the scope recorded in m
 1. **Four joint types can take a cheap servo.** Hip yaw, hip roll, ankle roll and shoulder yaw turn slowly. At half speed a bus servo for $20-50 manages them in nearly every movement.
 2. **Five bending joints need more power.** Hip pitch, knee, ankle pitch, shoulder pitch and elbow have to be strong and fast at once. No servo under $100 manages more than 10 of 19 movements in the legs or 8 in the arms at half speed.
 3. **Under $100 the EduLite 05 ($80) is the one to have:** 17 of 19 in the legs, 16 in the arms at half speed. The Makiina 38:1 ($90) is nearly four times as strong and nearly four times as slow: right for lifting the arm sideways, wrong for elbow and shoulder pitch.
-4. **A mixed set of 20 motors for $1,635 manages 17 of 19 movements with the whole body at half speed**: RS00 at hip and shoulder pitch, EduLite 05 at knee, ankle pitch and elbow, Makiina at shoulder roll and yaw, HX8-U45H-M servos at the rest.
-   Today's set ($1,204) manages 4. RS00 on every joint ($2,500, 9.0 kg) manages 18.
-5. **Full speed (100%) stays out of reach for the whole body**: at most 8 of 19 in any set checked, or 11 if the moments are left out in which the body would tip.
+4. **Group the joints by task, not by legs and arms:** benders and turners, each split by load (see "Which joints belong together"). With one motor per group, 20 motors for $1,807 (7.4 kg) manage all 19 movements at exactly half speed.
+   Splitting by body half costs more and manages fewer: RS00 legs with EduLite 05 arms, $2,140, 14 of 19. Today's set ($1,204) manages 4, RS00 on every joint ($2,500, 9.0 kg) 18.
+5. **Full speed (100%) stays hard for the whole body**: at most 10 of 19 in any set checked, with GIM4315-8 at the benders and Makiina at the turners ($2,258, 8.9 kg). The same set manages 17 if the moments are left out in which the body would tip; every other set stays at 12 or below.
 
 The summary and explorer slider count the exact speed. The tables below count movements reaching **at least** each speed unless marked exact. For example, the carry walk misses 50% with EduLite legs but works at a faster step, bringing the cumulative count to 18. The same distinction gives RS00 everywhere 19 at 50% or faster.
 
-**What I would do:** plan for gear motors on the five bending joints and servos on the rest, and test one EduLite 05 and one Makiina on a bench before anything else, because the result rests on their makers' figures.
+**What I would do:** choose one motor per joint group, and test one EduLite 05 and one Makiina on a bench before anything else, because the result rests on their makers' figures.
+
+## Which joints belong together
+
+Two joints belong in one group when the same motors manage both. Checked over all 125 motors and 19 movements at half speed: of the cases in which one of two joints fails, how often do both fail?
+
+- **Any two benders** (hip pitch, knee, ankle pitch, shoulder pitch, elbow): 59-88%. A leg joint and an arm joint can be the closest of relatives: hip pitch and shoulder pitch 74%.
+- **A bender and a turner** (hip yaw, hip roll, ankle roll, shoulder roll, shoulder yaw): 7-31%.
+- **Turners among each other:** shoulder roll and yaw 61%, the others 6-33%. They agree less because each has its own hard movement, not because they need another kind of motor.
+
+So the first cut is bending against turning. Benders swing the limb along the direction of travel while it carries weight: strong and fast at once. Turners tilt or twist the limb: slow, and some of them loaded. The second cut is how much load:
+
+| group | joints | hardest at half speed, today's body | what the motor must be | example |
+|---|---|---|---|---|
+| Loaded benders | hip pitch, knee, shoulder pitch | 7.4 N m, 25 rad/s, 38 W | big, low gear ratio | RS00 ($125) |
+| Light benders | ankle pitch, elbow | 3.5 N m, 25 rad/s, 18 W | smaller, low gear ratio | EduLite 05 ($80) |
+| Loaded turners | shoulder roll, shoulder yaw, hip yaw | 6.2 N m, 6 rad/s, 5 W | high gear ratio | Makiina 38:1 ($90) |
+| Light turners | hip roll, ankle roll | 2.2 N m, 4 rad/s, 3 W | servo | HX8-U45H-M ($49) |
+
+Torque, speed and power are each the highest of the group; they do not occur in the same moment.
+
+EduLite 05 and Makiina have the same power, 68 and 67 W. They differ in the gear: one is fast, the other nearly four times as strong. That is the difference between bender and turner.
+
+Whole body, one motor per group, every motor's weight in place, movements managed at exactly that speed:
+
+| split | motors | price | body | 10% | 30% | 50% | 70% | 100% | at 50% with 10 / 20% torque to spare | at 50% within rated torque |
+|---|---|---|---|---|---|---|---|---|---|---|
+| legs / arms | RS00 / EduLite 05 | $2,140 | 8.4 kg | 14 | 13 | 14 | 13 | 7 | 13 / 13 | 14 |
+| 2 groups | RS00 benders, Makiina turners | $2,150 | 8.3 kg | 19 | 18 | 19 | 14 | 8 | 18 / 17 | 19 |
+| 2 groups | GIM4315-8 benders, Makiina turners | $2,258 | 8.9 kg | 19 | 19 | 19 | 15 | 10 | 18 / 17 | 6 |
+| 3 groups | RS00 and Makiina, servo at the light turners | $1,987 | 7.6 kg | 17 | 17 | 19 | 11 | 7 | 17 / 16 | 15 |
+| 4 groups | the table above | $1,807 | 7.4 kg | 17 | 18 | 19 | 13 | 7 | 18 / 15 | 12 |
+
+- **Two groups are the simplest good answer:** two kinds of motor, two voltages (48 and 24 V), the most reserve. GIM4315-8 at the benders goes faster but gets too hot when repeated without a pause (rated for only 1.6 N m); RS00 stays within its rating in all 19. Compared with RS00 and Makiina, four groups save $343 and 0.9 kg and give up reserve and cooling.
+- **Hip yaw belongs to the loaded turners.** On its own a servo manages it, but once the stronger motors add their weight the HX8-U45H-M has only 0.7 times the torque the carry walk needs. That is why the earlier $1,635 set stopped at 17.
+- **Knee and shoulder pitch are the borderline cases.** EduLite 05 manages each of them alone; in the whole body the knee lacks 1-2% in the squat jump and the shoulder pitch 20% in the gallop. Without those two movements they can move to the light benders ($1,627, 17 of 19).
+- **Without hanging, climbing, gallop and jump** the shoulder turners need almost nothing and join the light turners.
+- **The groups are mine, the split is not:** bender against turner follows from the numbers, the load limit inside each depends on which movements count.
 
 ## Why it comes out this way
 
@@ -212,6 +249,11 @@ Calculated with every motor's weight in its place. Movements reaching at least 3
 | EduLite 05 on pitch joints, knee and elbow, Makiina shoulder roll, STS3250 on the rest | 6.3 kg | $865 + 628 | 13 / 13 / 9 / 7 / 4 | 17 / 16 / 12 / 9 / 3 | 12 / 11 / 7 / 4 / 3 |
 | RS00 leg pitch joints and knee, EduLite 05 shoulder pitch and elbow, STS3250 on the rest | 6.4 kg | $1135 + 577 | 17 / 17 / 10 / 9 / 6 | 15 / 13 / 12 / 8 / 2 | 14 / 12 / 7 / 4 / 2 |
 | Bus servos only: ST3215-HS and STS3250 | 4.0 kg | $509 + 165 | 9 / 7 / 7 / 6 / 3 | 11 / 6 / 3 / 2 / 1 | 6 / 5 / 3 / 2 / 1 |
+| 2 groups: RS00 benders, Makiina turners | 8.3 kg | $1290 + 860 | 19 / 19 / 13 / 12 / 11 | 19 / 19 / 16 / 11 / 5 | 19 / 19 / 13 / 8 / 5 |
+| 2 groups: GIM4315-8 benders, Makiina turners | 8.9 kg | $1355 + 903 | 19 / 19 / 14 / 13 / 12 | 19 / 19 / 18 / 15 / 10 | 19 / 19 / 14 / 10 / 8 |
+| 3 groups: RS00 benders, Makiina loaded turners, HX8-U45H-M at hip roll and ankle roll | 7.6 kg | $1127 + 860 | 19 / 19 / 12 / 10 / 9 | 19 / 19 / 16 / 11 / 5 | 19 / 19 / 11 / 7 / 5 |
+| 4 groups: the same, EduLite 05 at ankle pitch and elbow | 7.4 kg | $1037 + 770 | 19 / 19 / 11 / 11 / 9 | 19 / 19 / 17 / 11 / 6 | 19 / 19 / 10 / 7 / 5 |
+| By body half: RS00 legs, EduLite 05 arms | 8.4 kg | $1500 + 640 | 19 / 19 / 15 / 12 / 11 | 14 / 14 / 12 / 9 / 5 | 14 / 14 / 10 / 7 / 5 |
 - today: hip yaw ST3215, hip pitch ST3025, hip roll STS3250, knee ST3025, ankle pitch ST3025, ankle roll ST3215, shoulder pitch STS3250, shoulder roll STS3250, shoulder yaw STS3250, elbow STS3250
 - Cheapest for everything at 50%: hip yaw HX8-U45H-M, hip pitch RS00, hip roll HX8-U45H-M, knee EduLite 05, ankle pitch EduLite 05, ankle roll HX8-U45H-M, shoulder pitch RS00, shoulder roll Makiina 38:1, shoulder yaw Makiina 38:1, elbow EduLite 05
 - Cheapest for all but gallop and jump at 80%: hip yaw EduLite 05, hip pitch RS00, hip roll HTD-30H, knee EduLite 05, ankle pitch EduLite 05, ankle roll HTD-30H, shoulder pitch RS00, shoulder roll Makiina 38:1, shoulder yaw EduLite 05, elbow EduLite 05
