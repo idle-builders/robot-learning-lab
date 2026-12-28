@@ -71,6 +71,51 @@ def prompt(action, change, two_views=False):
         resolution=dict(H=H, W=W), aspect_ratio='16,9', duration=f'{seconds}s', fps=FPS))
 
 
+def share(pipe, room):
+    """For a card smaller than the model, nothing rounded: as many layers as fit in room (GB) stay on the card, the others come over for their turn; all make way for the decoder."""
+    t = pipe.transformer
+    for name, m in t.named_children():
+        if name not in ('layers', 'lm_head'):  # lm_head only writes text
+            m.to('cuda')
+    for p in t.parameters(recurse=False):
+        p.data = p.data.to('cuda')
+    pipe.vae.to('cuda')
+    stay, used = [], 0
+    for layer in t.layers:
+        ps = list(layer.parameters())
+        home = [p.data.pin_memory() for p in ps]
+
+        def come(*_, ps=ps, home=home):
+            for p, h in zip(ps, home):
+                p.data = h.to('cuda', non_blocking=True)
+
+        def go(*_, ps=ps, home=home):
+            for p, h in zip(ps, home):
+                p.data = h
+        go()
+        used += sum(h.nbytes for h in home) / 1e9
+        if used <= room:
+            come()
+            stay.append((come, go))
+        else:
+            layer.register_forward_pre_hook(come)
+            layer.register_forward_hook(go)
+    decode = pipe.vae.decode
+
+    def alone(*x, **kw):
+        for _, go in stay:
+            go()
+        torch.cuda.empty_cache()
+        try:
+            return decode(*x, **kw)
+        finally:
+            torch.cuda.empty_cache()
+            for come, _ in stay:
+                come()
+    pipe.vae.decode = alone
+    return f'{len(stay)} of {len(t.layers)} layers stay on the card'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model', required=True)
@@ -100,8 +145,9 @@ def main():
         return p
 
     pipe = load(torch.bfloat16)
-    if size + 8 > vram:  # does not fit: layers move to the card as they are needed, much slower
-        pipe.enable_sequential_cpu_offload()
+    rep['layers'] = 'all on the card'
+    if size + 16 > vram:
+        rep['layers'] = share(pipe, vram - 12)
     else:
         pipe.to('cuda')
     if vram - size < 30:  # little room beside the transformer: decode in large overlapping tiles, and try it before any clip
@@ -118,8 +164,8 @@ def main():
     pipe.set_progress_bar_config(disable=True)
     neg = Path(weights, 'assets/negative_prompt.json')
     negative = json.dumps(json.loads(neg.read_text())) if neg.exists() else None
-    rep.update(transformer_gb=round(size, 1), offloaded=size + 8 > vram, load_s=round(time.time() - began), negative=bool(negative))
-    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'offloaded', 'load_s', 'negative', 'frames', 'steps')}, flush=True)
+    rep.update(transformer_gb=round(size, 1), load_s=round(time.time() - began), negative=bool(negative))
+    print({k: rep[k] for k in ('gpu', 'transformer_gb', 'layers', 'load_s', 'negative', 'frames', 'steps')}, flush=True)
     jobs = []
     for mv in MOVES:
         jobs += [(mv, 'image'), (mv, 'text')]

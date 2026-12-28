@@ -751,3 +751,18 @@ request, then asks about that request for three minutes. T4 and L4 are granted t
 when rolling and when the ape leaves the picture. Bones vary 6-14 %, and the 3D skeleton lies 3-7 % from the reader's own 2D. Nothing here measures true depth.
 
 **First run of version 0 (T4, 46 min): no training.** Two number formats met in the joints' slot, found only after 33 minutes of encoding. Now every step is rehearsed before the encoding, and the encoded clips are kept for the next job.
+
+**Second and third run (T4): the training runs, then stopped by the owner (2026-12-28).** The untrained Edge made four knuckle walks (192 x 320, 2 s) from held-back first pictures: fur, body and place hold, the legs do not: the gorilla hardly steps,
+one chimp stands while its foot stretches, two walk with legs that blur into each other. Judged by eye from stills. After 100 steps (25 min) the joint error during training had fallen from about 2 to 1.36; no video was made. Owner: "if cosmos small is not able to generate
+naturally looking videos of ape movements it will not learn from our stuff [...] We need a model that understands physics. So cosmos super it is", then "first try the 16B version before super".
+
+## 13. A larger model as it is, joints read from its videos (since 2026-12-28)
+
+No training of the video model. Nano (16B) first, Super (64B) after it if Nano is not enough; the DINOv2 reader (section 10) gives the 3D joints of the finished video, then the physics check of section 11, step 3.
+
+- **What to expect.** VideoPhy-2: Nano 60, Super 61, Edge 33 (2609.40358). Falling is too slow in small and large video models alike (2512.02016), and Super's own hops stayed up 1.8-2.6 times too long (section 7), so jumps will need their time
+  corrected; movements on the ground are the better source.
+- **Nano on Colab** (job `nano-cosmos-videos`): 30 GB at full precision, the only one NVIDIA tested. On an L4 about half the layers wait in main memory and come over for their turn. Ten clips of 5 s at 480 x 832; the first two use the words and
+  first pictures of Super's clips.
+- **Super does not fit a Colab card** at full precision: 128 GB against 40 or 80 GB (A100), 80 GB (H100). It needs a rented H200 (143 GB used, 11 min a clip at 720p). The Image2Video version made in 4 steps instead of 100 passes would cut that to well under
+  a minute; untested on apes.

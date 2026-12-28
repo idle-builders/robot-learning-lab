@@ -2,7 +2,7 @@
 
     .venv-colab/bin/python -B -u control/wbc/worldmodel/wait_for_card.py --jobs read-video=DIR small-cosmos-videos=DIR ... [--hours 24] [--every 300]
 
-Owner, 2026-12-28: "Keep trying colab, if necessary write a script that's tests for next 24hrs every few minutes." Started by hand, one at a time, never installed as a service.
+Owner, 2026-12-28: "Keep trying colab, if necessary write a script that's tests for next 24hrs every few minutes." and "Just wait for a100 or h100 even if it takes hours to days" (three days at a time). Started by hand, one at a time, never installed as a service.
 Colab's front answers 503 after 30 s although the card may be granted moments later (googlecolab/google-colab-cli#398); the browser keeps asking about the same request. So: one request, then only questions about that
 request for three minutes. Repeating refused requests quickly has got paid accounts blocked (colabtools#6482): any refusal that is not this slow 503 ends the script.
 """
@@ -72,7 +72,7 @@ def main():
     from infra.compute import colab_infra as C
     client, end, tried = C._colab_state().client, time.time() + a.hours * 3600, {}
     if DEADLINE.exists() and json.loads(DEADLINE.read_text())['end'] > time.time():
-        end = json.loads(DEADLINE.read_text())['end']  # a restart does not lengthen the owner's 24 hours
+        end = json.loads(DEADLINE.read_text())['end']  # a restart does not lengthen the owner's time
     DEADLINE.write_text(json.dumps(dict(end=end)))
     jobs, i = [j.split('=') for j in a.jobs], random.randrange(2)
     while time.time() < end:

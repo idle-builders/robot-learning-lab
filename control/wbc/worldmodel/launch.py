@@ -56,6 +56,12 @@ JOBS = {
         'knuckle-walk:text', 'leap-onto-crate:image', 'chest-beat:image', 'biped-hops:text', 'forward-roll:image']))(_baseline('edge', *WEIGHTS, 12., 6600))],
         question='Does untrained Cosmos 3 Edge (4B) make a chimpanzee move believably, beside what Super made from the same words and first pictures?',
         decision='Whether a model we can train on one Colab card is a possible start for a primate movement model (owner, 2026-12-28).'),
+    # 16B at full precision; on an L4 half the layers wait in main memory (baseline.py's share)
+    'nano-cosmos-videos': dict(_BASELINE, gpu='L4', stall_s=2700, commands=[(lambda c: dict(c, argv=c['argv'] + ['--only', 'knuckle-walk:image', 'biped-hops:image', 'vertical-jump:image',
+        'chest-beat:image', 'leap-onto-crate:image', 'knuckle-walk:text', 'scramble-log:image', 'biped-run:image', 'forward-roll:image', 'getup-back:image']))(_baseline('nano', *NANO, 10., 6600))],
+        question='Does untrained Cosmos 3 Nano (16B) make a chimpanzee move believably, beside what Super (64B) made from the same words and first pictures?',
+        decision='Whether Nano is enough or Super is rented (owner, 2026-12-28: "first try the 16B version before super").',
+        cheaper_check='VideoPhy-2 gives Nano 60, Super 61, Edge 33 (2609.40358), but nobody shows animals.'),
     'small-wan-videos': dict(_BASELINE, stage_script='control/wbc/worldmodel/wan_video.py', gpu='L4', stall_s=2700, commands=[dict(name='wan', timeout_s=6900, argv=[
         'control/wbc/worldmodel/wan_video.py', '--data', 'data', '--out', 'evidence/wan', '--budget-s', '6600', '--only', 'biped-hops:image', 'knuckle-walk:image', 'vertical-jump:image',
         'leap-onto-crate:image', 'knuckle-walk:text', 'chest-beat:image', 'biped-hops:text', 'forward-roll:image', 'biped-hops:image:704x1280'])],
