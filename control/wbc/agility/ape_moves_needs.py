@@ -19,8 +19,10 @@ with today's motors on the other.
     .venv-control/bin/python -B control/wbc/agility/ape_moves_needs.py --model DIR/ape0-chimp --clips painted.npz --out DIR [--only MOVE]
 """
 import argparse
+import csv
 import json
 import pickle
+import re
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -57,10 +59,60 @@ GRIP = np.concatenate([np.eye(3), -np.eye(3)])
 GEAR = {'RobStride RS00': 10, 'RobStride RS01': 7.75, 'RobStride RS02': 7.75, 'RobStride RS03': 9, 'RobStride RS04': 9, 'RobStride RS05 (48 V)': 7.75, 'RobStride RS06': 9}
 # USD, one motor: parts.csv first; these from robot/model/motor-map, robot/actuators/category-round/catalogue.json and shop pages (2026-11 / 2026-12)
 PRICE = {'c047': 20.63, 'sts3250': 64.18, 'ak45-10': 119.9, 'rsbl85-12': 145.99, 'gim3505-8': 123., 'gim4305-10': 127.8, 'dm-j3507': 89., 'dm-j4310': 116.}  # SteadyWin: the dearest option of the shop, the low end has no driver
-# Picked from the whole research list (robot/actuators/parts.csv, category-round/catalogue.json: 269 entries) by what the knuckle walk asks at true speed, whatever the maker: at least 16 rad/s without load (knee), at least
-# 1.4 N m (arms), driver included, at most 160 USD and 410 g. id -> diameter in mm
-RELEVANT = {'gim4305-10-24v': 53, 'dm-j3507': 46, 'ak40-10': 53, 'rs05': 46, 'gim4310-10': 53, 'edulite-05-48v': 46, 'gim3510-8': 46, 'ak45-10': 53, 'dm-j4310': 57, 'RobStride RS00': 57, 'dm-j4310p': 57, 'gim4315-8': 57,
-            'RobStride RS01': 78.5, 'gim6010-8': 80, 'RobStride RS02': 78.5}
+# Every motor of the research lists (robot/actuators/parts.csv, category-round/catalogue.json, brick-survey/actuators.csv) with driver and position feedback and full figures, at least 1.4 N m at standstill (the arms'
+# need in the knuckle walk), at most MAX_USD and MAX_G, whatever the maker and however slow: the speed sweep shows how slow. No price found is no reason to leave one out. The servos of the brick survey come from servos().
+MIN_NM, MAX_USD, MAX_G = 1.4, 200., 410.
+# id -> width in mm (diameter, or the middle side of a box)
+RELEVANT = {'gim4305-10-24v': 53, 'dm-j3507': 46, 'ak40-10': 53, 'RobStride RS05 (48 V)': 46, 'gim4310-10': 53, 'edulite-05-48v': 46, 'gim3510-8': 46, 'ak45-10': 53, 'dm-j4310': 57, 'RobStride RS00': 57, 'dm-j4310p': 57,
+            'gim4315-8': 57, 'RobStride RS01': 78.5, 'gim6010-8': 80, 'RobStride RS02': 78.5, 'makiina-38': 50.1, 'ak45-36': 55, 'dm-j4340': 57, 'axion-r1': 53, 'cybergear': 80.5, 'c047': 35, 'st3215-hs': 35, 'sts3250': 35, 'st3025': 40}
+# aifitlab.com, read 2026-12-28, for rows of the brick survey without a price or with a dearer one
+PRICE_SURVEY = {'ocservo-ocs-851bla': 155., 'ocservo-ocs-751bla': 155., 'feetech-hl3955-c001': 90., 'feetech-st3095-c001': 136., 'feetech-sm105b': 188., 'feetech-st3025-c001': 110., 'feetech-st3200-c001': 260.}
+BY_HAND = {'feetech-st3215-c047': 'c047', 'feetech-st3215-c018': 'c047', 'waveshare-st3215-12v': 'c047', 'waveshare-st3235': 'c047', 'waveshare-st3215-hs': 'st3215-hs', 'feetech-sts3250': 'sts3250', 'waveshare-st3025': 'st3025',
+           'robstride-05': 'RobStride RS05 (48 V)', 'robstride-00': 'RobStride RS00', 'robstride-01': 'RobStride RS01', 'robstride-02': 'RobStride RS02', 'robstride-edulite-05': 'edulite-05-48v', 'cubemars-ak40-10-v3-kv170': 'ak40-10',
+           'cubemars-ak45-10-v3-kv75': 'ak45-10', 'cubemars-ak45-36-v3-kv80': 'ak45-36', 'damiao-dm-j3507-2ec': 'dm-j3507', 'damiao-dm-j4310-2ec': 'dm-j4310', 'damiao-dm-j4340-2ec': 'dm-j4340', 'xiaomi-cybergear': 'cybergear',
+           'motionlayer-axion-r1': 'axion-r1', 'steadywin-gim4310-10': 'gim4310-10', 'steadywin-gim4305-10': 'gim4305-10-24v'}  # rows of the brick survey -> the same motor in motors()
+
+
+def number(text):
+    m = re.match(r'[0-9.]+', text or '')
+    return float(m[0]) if m else None
+
+
+def survey():
+    """(motors of the brick survey to calculate, id -> why each other row is not calculated). 12 V types at the 11.1 V of a 3S pack, others at their own voltage; cheapest offer found 2026-11.
+    Rated torque: a third of standstill, or the maker's figure if lower (Hiwonder's 70% of standstill is not believed). Rotor: identified STS3215 (iron core) and ST3025 (others), x (speed ratio)^-2 for the gear and x mass^(5/3)."""
+    found, why = {}, {}
+    rows = list(csv.DictReader(open(B.ROOT / 'robot/actuators/brick-survey/actuators.csv')))
+    for r in sorted(rows, key=lambda r: number(r['best_unit_usd_qty1']) or 1e3):
+        peak, at, w0, at_w, kg, usd = (number(r[c]) for c in ('stall_torque_nm', 'stall_torque_at_v', 'no_load_speed_rad_s', 'speed_at_v', 'mass_g', 'best_unit_usd_qty1'))
+        i = r['id']
+        usd = PRICE_SURVEY.get(i, usd)
+        if i in BY_HAND:
+            why[i] = f'calculated as {BY_HAND[i]}'
+            continue
+        missing = [n for n, v in (('torque', peak), ('speed', w0), ('weight', kg)) if not v]
+        reason = ('a design to build, not a product' if i.startswith(('diy-', 'odri', 'bhl', 'umich', 'mit-', 'openqdd', 'opentorque', 'kraft', 'sabet', 'spry', 'opencycl', 'krc', 'jeong', 'nomad')) else
+                  f'{peak:.2g} N m' if peak and peak < MIN_NM else f'{kg:.0f} g' if kg and kg > MAX_G else f'${usd:.0f}' if usd and usd > MAX_USD else 'no ' + ' or '.join(missing) + ' published' if missing else
+                  '$393 (category-round/catalogue.json)' if i.startswith('myactuator') else 'two joints in one case' if i.startswith('robotis-2x') else None)
+        if reason:
+            why[i] = reason
+            continue
+        at = at if at and at > 6.5 else at_w or 12.
+        v = 11.1 if 9 <= at <= 13 else at
+        iron = 'iron' in r['motor_type'] or 'cored' in r['motor_type'].split() or not r['motor_type']
+        J, w, g = (.024, 4.717, 55.) if iron else (.0046, 8.95, 124.)
+        size = sorted(number(x) or 40. for x in r['dims_mm'].split(' x ')) if r['dims_mm'].count(' x ') >= 2 else [25., 35., 45.]
+        m = dict(id=i, name=r['maker'] + ' ' + r['model_variant'].split(' (')[0], peak=peak * v / at, w0=w0 * v / (at_w or at), rated=min(number(r['rated_torque_nm']) or peak / 3, peak / 3) * v / at,
+                 mass_kg=kg / 1e3, volts=v, price_usd=usd, inertia=J * (w / w0)**2 * (kg / g)**(5 / 3), friction=.05, width=size[1], url=r['datasheet_url'])
+        same = (round(m['peak'], 1), round(m['w0'], 1), round(v))
+        if same in found and kg / 1e3 > .8 * found[same]['mass_kg']:
+            why[i] = f"same figures as {found[same]['id']}"
+        else:
+            found[same] = m
+    return {m['id']: m for m in found.values()}, why
+
+
+RELEVANT.update({k: m['width'] for k, m in survey()[0].items()})
 
 
 def motors():
@@ -84,6 +136,16 @@ def motors():
                                                          ('gim4315-8', 'SteadyWin GIM4315-8', 14.25, 1.6, 405, .372, 135.8, 24, 120e-7 * 64), ('gim6010-8', 'SteadyWin GIM6010-8', 11., 5., 420, .388, 105., 24, 450e-7 * 64),
                                                          ('dm-j4310p', 'Damiao DM-J4310P', 12.5, 3.5, 450, .325, 155., 48, out['dm-j4310']['inertia'])):
         out[i] = dict(id=i, name=name, peak=peak, w0=rpm * np.pi / 30, rated=rated, mass_kg=kg, volts=volts, price_usd=usd, inertia=J, friction=.05)
+    # makiina.com/actuator, read 2026-12-28: 22 N m peak, 10 rated, 117 rpm, 240 g, USD 90. Its curve holds 22 N m up to 57 rpm; the straight line used here is lower. Rotor not published: guessed as a GIM3510's
+    out['makiina-38'] = dict(id='makiina-38', name='Makiina Medium 38:1', peak=22., w0=12.25, rated=10., mass_kg=.24, volts=24, price_usd=90., inertia=50e-7 * 38**2, friction=.05)
+    # the same with the maker's own curve, 22 N m up to 57 rpm, then down to 117 rpm. Only for comparison: the other motors are taken with the lower straight line from standstill
+    out['makiina-38-curve'] = dict(out['makiina-38'], id='makiina-38-curve', line=22 / (1 - 57 / 117))
+    # category-round/catalogue.json; rotors as the 10:1 types of the same size
+    out['ak45-36'] = dict(id='ak45-36', name='CubeMars AK45-36', peak=24., w0=5.45, rated=8., mass_kg=.34, volts=24, price_usd=149.9, inertia=157.33e-7 * 36**2, friction=.05)
+    out['dm-j4340'] = dict(id='dm-j4340', name='Damiao DM-J4340', peak=27., w0=5.5, rated=9., mass_kg=.362, volts=24, price_usd=155., inertia=out['dm-j4310']['inertia'] * 16, friction=.05)
+    out['axion-r1'] = dict(id='axion-r1', name='MotionLayer Axion R1', peak=3., w0=33.51, rated=1., mass_kg=.16, volts=24, price_usd=193., inertia=out['dm-j3507']['inertia'], friction=.05)
+    out['cybergear'] = dict(id='cybergear', name='Xiaomi CyberGear', peak=12., w0=31., rated=4., mass_kg=.317, volts=24, price_usd=179., inertia=out['RobStride RS02']['inertia'], friction=.05)
+    out.update(survey()[0])
     return out
 
 
@@ -266,22 +328,29 @@ def explained(x):
     return (x['air'] | (x['gap'] < UNEXPLAINED)) & (x['moved'] < MOVED)
 
 
-def judge(x, mot, idx):
-    """Worst joint of idx: share of explained frames inside the motor's line; RMS torque over rated torque."""
-    ok = explained(x)
+def judge(x, mot, idx, ok):
+    """Worst side of a joint over the frames ok: how many times the needed torque the motor has (the frame at the COVER quantile; 1 or more = managed), the same if it kept its standstill torque at every speed, RMS over rated torque."""
     w = x['w'][ok][:, idx]
     t = x['tau'][ok][:, idx] + mot['inertia'] * x['acc'][ok][:, idx] + mot['friction'] * np.tanh(w / .05)
-    line = np.where(t * w > 0, mot['peak'] * np.clip(1 - np.abs(w) / mot['w0'], 0, None), mot['peak'])
-    inside = (np.abs(t) <= line) & (np.abs(w) <= mot['w0'])
-    return inside.mean(0), np.sqrt((t**2).mean(0)) / mot['rated']
+    line = np.where(np.abs(w) > mot['w0'], 0., np.where(t * w > 0, np.minimum(mot['peak'], mot.get('line', mot['peak']) * np.clip(1 - np.abs(w) / mot['w0'], 0, None)), mot['peak']))
+    need = np.maximum(np.abs(t), 1e-3)
+    low = lambda y: float(np.quantile(y, 1 - COVER, axis=0, method='higher').min())  # noqa: E731
+    return low(np.minimum(line / need, 99)), low(np.minimum(mot['peak'] / need, 99)), float((np.sqrt((t**2).mean(0)) / mot['rated']).max())
+
+
+def curve(t, w):
+    """(speed, torque) pairs: 1% of the frames ask for more than this torque at this speed or faster. Worst side of the joint."""
+    t, w = np.abs(t), np.abs(w)
+    at = np.linspace(0, np.percentile(w, 99), 9)
+    return [[round(float(v), 1), round(float(max(np.percentile(np.where(w[:, i] >= v, t[:, i], 0), 99) for i in range(w.shape[1]))), 2)] for v in at]
 
 
 _S = {}
 
 
-def _start(xml, clips, smooth, margin=1.):
+def _start(xml, mos, smooth, margin=1.):
     mot = {k: dict(m, peak=m['peak'] / margin) for k, m in motors().items()}
-    _S.update(xml=xml, mot=mot, dyn={}, mo={}, smooth=smooth)
+    _S.update(xml=xml, mot=mot, dyn={}, mos=mos, smooth=smooth)
 
 
 def dyn(alloc):
@@ -296,22 +365,29 @@ def _motion(key):
     return key, motion(_S['xml'], ape, mv, k, _S['smooth'])
 
 
+def _basis(key):
+    """Today's body: which frames the contacts can carry, and what each joint asks for."""
+    x = solve(dyn(None), _S['mos'][key], key[2])
+    return key, explained(x), {g: curve(x['tau'][:, i], x['w'][:, i]) for g in LOWER + UPPER for i in [[JOINTS.index(f'{S}_{g}') for S in 'RL']]}
+
+
 def _sweep(job):
-    """One movement, one motor on one half (or a set, joint group -> motor, on the whole body): per step the worst joint's cover and heat, per joint group."""
-    mos, half, mid = job
-    alloc = mid if isinstance(mid, dict) else {g: mid for g in HALVES[half]}
-    idx = {g: [JOINTS.index(f'{S}_{g}') for S in 'RL'] for g in alloc}
-    D = dyn(alloc)
-    rows = []
-    for mo in mos:
-        k = mo['k']
-        x = solve(D, mo, k)
-        x['known'] = mo['known']  # the frames today's body explains: a heavier motor does not change which frames count
-        row = dict(k=float(k), explained=float(explained(x).mean()), kg=D.mg / G)
-        c = {g: judge(x, _S['mot'][alloc[g]], i) for g, i in idx.items()}
-        row.update(cover={g: float(v[0].min()) for g, v in c.items()}, heat={g: float(v[1].max()) for g, v in c.items()})
-        rows.append(row)
-    return mos[0]['move'], mos[0]['ape'], half, mid, rows
+    """One movement at one speed. Either one half of the body and all motors of nearly the same weight (5 g steps) on it, or a set (joint group -> motor) on the whole body."""
+    key, half, mids = job
+    mo, mot = _S['mos'][key], _S['mot']
+    sets = isinstance(mids, dict)
+    D = dyn(mids if sets else {g: mids[0] for g in HALVES[half]})
+    x = solve(D, mo, key[2])
+    every, known = np.ones(len(mo['known']), bool), mo['known']
+    out = []
+    for mid in [mids] if sets else mids:
+        alloc = mid if sets else {g: mid for g in HALVES[half]}
+        row = dict(move=key[0], ape=key[1], k=key[2], half=half, motor=None if sets else mid, kg=D.mg / G, joints={})
+        for g, m in alloc.items():
+            i = [JOINTS.index(f'{S}_{g}') for S in 'RL']
+            row['joints'][g] = [round(v, 3) for v in judge(x, mot[m], i, every)] + [round(judge(x, mot[m], i, known)[0], 3) if known.any() else None]
+        out.append(row)
+    return out
 
 
 def needs(D, mo, slow):
@@ -343,6 +419,7 @@ def main():
     ap.add_argument('--smooth', type=float, default=B.SMOOTH_S)
     ap.add_argument('--needs-only', action='store_true')
     ap.add_argument('--sets', type=Path, help='JSON name -> {joint group: motor}: check these sets, their whole mass on the body, instead of the sweep')
+    ap.add_argument('--motors', nargs='+', help='only these, results to moves-some.json')
     ap.add_argument('--margin', type=float, default=1., help='every motor must have this many times the torque asked for')
     ap.add_argument('--jobs', type=int, default=8)
     a = ap.parse_args()
@@ -352,7 +429,7 @@ def main():
     uniq = {k: v for k, v in B.unique(clips).items() if not a.only or k[0] in a.only}
     xml = str(a.model / 'ape0-rigid.xml')
     _start(xml, None, a.smooth, a.margin)
-    rep = dict(mass_kg=dyn(None).mg / G, motions={}, sweep=[], motors=_S['mot'])
+    rep = dict(mass_kg=dyn(None).mg / G, motions={}, asks=[], sweep=[], motors=_S['mot'], left_out=survey()[1])
     with Pool(a.jobs, _start, (xml, None, a.smooth, a.margin)) as pool:
         steps = (1., .1) if a.needs_only else STEPS
         store = a.out / ('motions.pkl' if a.smooth == B.SMOOTH_S else f'motions-{a.smooth}.pkl')  # a few hundred MB of scratch: the balanced movements, about 15 min to make
@@ -361,25 +438,30 @@ def main():
         if new:
             mos.update(pool.imap_unordered(_motion, new))
             store.write_bytes(pickle.dumps(mos))
-        for mo in mos.values():
-            mo['known'] = explained(solve(dyn(None), mo, mo['k']))
+    order = [(*u, float(k)) for u in uniq for k in steps]
+    with Pool(a.jobs, _start, (xml, mos, a.smooth, a.margin)) as pool:
+        for key, known, curves in pool.imap_unordered(_basis, order, chunksize=4):
+            mos[key]['known'] = known
+            rep['asks'].append(dict(move=key[0], ape=key[1], k=key[2], explained=float(known.mean()), curves=curves))
         for (mv, ape), names in uniq.items():
             mo = mos[mv, ape, 1.]
             r = rep['motions'][f'{mv}/{ape}'] = dict(clips=names, clock_share=mo['rt'], **needs(dyn(None), mo, mos[mv, ape, .1]))
             g = r['groups']
-            print(f"{mv:13s}{ape:8s} no explanation {r['unexplained']:4.0%} (before {r['unexplained_before']:4.0%}, slow {r['unexplained_slow']:4.0%}) hips {r['hips_moved_cm']:.1f} cm fit {r['fit_mm'][0]:.0f} {r['fit_mm'][1]:.0f} {r['fit_mm'][2]:.0f} air {r['air']:4.0%} off {r['flight_off'] or 0:.2f} |",
-                  ' '.join(f"{n[:4]}{n[-6:-3] if '_' in n else ''} {g[n]['torque_Nm'][1]:.1f}/{g[n]['speed_rad_s'][1]:.0f}" for n in g), flush=True)
+            print(f"{mv:13s}{ape:8s} no explanation {r['unexplained']:4.0%} hips {r['hips_moved_cm']:.1f} cm |", ' '.join(f"{n[:4]}{n[-6:-3] if '_' in n else ''} {g[n]['torque_Nm'][1]:.1f}/{g[n]['speed_rad_s'][1]:.0f}" for n in g), flush=True)
+    if not a.needs_only:
         if a.sets:
-            sets = dict(today=TODAY, **json.loads(a.sets.read_text()))
-            jobs = [([mos[(*u, float(k))] for k in STEPS], n, s) for u in uniq for n, s in sets.items()]
+            jobs = [(key, n, s) for n, s in dict(today=TODAY, **json.loads(a.sets.read_text())).items() for key in order]
         else:
-            jobs = [([mos[(*u, float(k))] for k in STEPS], h, m) for u in uniq for h in HALVES for m in [*RELEVANT, *dict.fromkeys(TODAY.values())]]
-        if not a.needs_only:
-            for i, (mv, ape, half, mid, rows) in enumerate(pool.imap_unordered(_sweep, jobs, chunksize=2)):
-                rep['sweep'].append(dict(move=mv, ape=ape, half=half, motor=mid, rows=rows))
-                if i % 200 == 0:
+            by = {}
+            for m in a.motors or dict.fromkeys([*RELEVANT, *TODAY.values()]):
+                by.setdefault(round(200 * _S['mot'][m]['mass_kg']), []).append(m)
+            jobs = [(key, h, tuple(ms)) for h in HALVES for ms in by.values() for key in order]
+        with Pool(a.jobs, _start, (xml, mos, a.smooth, a.margin)) as pool:  # a new pool: the workers need 'known'
+            for i, rows in enumerate(pool.imap_unordered(_sweep, jobs, chunksize=13)):
+                rep['sweep'] += rows
+                if i % 2000 == 0:
                     print(i, len(jobs), flush=True)
-    (a.out / ('moves-sets.json' if a.sets else 'moves-needs.json')).write_text(json.dumps(rep, indent=1, default=float) + '\n')
+    (a.out / ('moves-sets.json' if a.sets else 'moves-some.json' if a.motors else 'moves-needs.json')).write_text(json.dumps(rep, default=float) + '\n')
 
 
 if __name__ == '__main__':
