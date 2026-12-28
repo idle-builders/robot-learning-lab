@@ -766,3 +766,29 @@ No training of the video model. Nano (16B) first, Super (64B) after it if Nano i
   first pictures of Super's clips.
 - **Super does not fit a Colab card** at full precision: 128 GB against 40 or 80 GB (A100), 80 GB (H100). It needs a rented H200 (143 GB used, 11 min a clip at 720p). The Image2Video version made in 4 steps instead of 100 passes would cut that to well under
   a minute; untested on apes.
+
+### The fast Super on ten movements (2026-12-28, `super_fast.py`, rented H200, $4.69)
+
+`Cosmos3-Super-Image2Video-4Step`, untrained: about 40 s for a clip of 189 frames at 480p. The same words were asked for at 12, 24, 30 and 60 frames a second. The pull in the hops (`clock.py`, ape size assumed, good to about 20 %) says at which rate a
+clip would have to be played for gravity to be right: asked 12 gives 28-43, asked 24 gives 44-55, asked 30 gives 39-67, asked 60 gives 48-85. So the falling is plausible and only the clock is off; asking for 60 comes nearest to real time. Measured
+on hops and jumps only; walking, running and chest beating are not measured yet.
+
+### Joints on those ten (2026-12-28, `read_video.py`, Colab T4, 11 min; `joints_look.py`)
+
+The rule was set before anyone looked: a frame counts when head and trunk, legs and arms, as far as visible, lie on the right limb within about one limb width; a clip is followed at 10 of 12 evenly spaced frames. An independent agent judged all 120.
+
+| clip | frames on the ape, of 12 | bones vary, % of ape size | the video itself |
+|---|---|---|---|
+| hops | 12 | 7.8 | |
+| run on two legs | 12 | 7.6 | crouched, mostly on four limbs, not a two-legged run; near and far leg swap at 177-181 |
+| chest beat | 12 | 6.5 | |
+| knuckle walk | 12 | 6.2 | |
+| leap onto a crate | 12 | 8.5 | top of the head cut off from about 86 |
+| vertical jump | 11 | 11.3 | head and arms out of the picture, about 69-172 |
+| scramble over a log | 10 | 8.1 | far hand without a forearm, 104-128 |
+| forward roll | 9 | 18.0 | body melts, about 68-126 |
+| side tumble | 9, 1 unsure | 14.0 | extra limb 72-96; rolls onto the back and returns the same way |
+| get up from the back | 7 | 13.5 | the legs swap identity while rolling over |
+
+**7 of 10 followed, thinly.** In the vertical jump the reader invents the arms it cannot see; counted as wrong, that clip has 8 of 12 and the result is 6 of 10. Hands and toes are clearly worse than the main joints. Where the reader fails the video is
+often wrong too, so a better reader alone will not rescue the roll. The 3D shape was judged by eye only; nothing here measures true depth.
