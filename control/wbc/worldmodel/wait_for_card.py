@@ -19,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE), str(HERE.parent / 'compute')]
 CARDS = ('L4', 'T4', 'G4', 'L4', 'A100', 'T4', 'H100')
-FITS = {'read-video': {'T4', 'L4', 'A100', 'G4', 'H100'}}  # the others need 24 GB
+ANY = {'T4', 'L4', 'A100', 'G4', 'H100'}
+FITS = {'read-video': ANY, 'ape-wam': ANY}  # the others need 24 GB
 DEADLINE = ROOT / '.bookkeeping/worldmodel-wait-for-card.json'
 
 
@@ -29,15 +30,15 @@ def say(*x):
 
 def ask(client, card):
     """The machine, or None when there is none; leaves by SystemExit at a sign of a block."""
-    from colab_cli.client import Accelerator, Assignment, ColabRequestError, TooManyAssignmentsError, Variant
+    from colab_cli.client import Accelerator, Assignment, ColabRequestError, Shape, TooManyAssignmentsError, Variant
     import requests
-    nbh, acc = uuid.uuid4(), Accelerator(card)
-    got = client._get_assignment(nbh, Variant.GPU, acc, None)
+    nbh, acc, shape = uuid.uuid4(), Accelerator(card), Shape.HIGH_RAM if card == 'T4' else None  # Colab rejects the large shape for H100 and G4
+    got = client._get_assignment(nbh, Variant.GPU, acc, shape)
     if isinstance(got, Assignment):
         return got
     t = time.time()
     try:
-        return client._post_assignment(nbh, got.token, Variant.GPU, acc, None)
+        return client._post_assignment(nbh, got.token, Variant.GPU, acc, shape)
     except requests.exceptions.ReadTimeout:
         pass
     except (ColabRequestError, TooManyAssignmentsError) as e:
@@ -47,7 +48,7 @@ def ask(client, card):
     for wait in (5, 10, 15, 30, 30, 45, 45):  # the same request, only asking
         time.sleep(wait)
         try:
-            got = client._get_assignment(nbh, Variant.GPU, acc, None)
+            got = client._get_assignment(nbh, Variant.GPU, acc, shape)
         except (ColabRequestError, requests.exceptions.RequestException):
             continue
         if isinstance(got, Assignment):
