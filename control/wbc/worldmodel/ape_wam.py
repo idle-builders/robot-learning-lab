@@ -157,10 +157,11 @@ def train(a):
             p.requires_grad_(True)
             p.register_hook(lambda g: g * (torch.arange(len(g), device=g.device) == DOMAIN)[:, None])
             slot.append(p)
-    t.action_modality_embed.requires_grad_(True)
-    slot.append(t.action_modality_embed)
+    mark = torch.nn.Parameter(t.action_modality_embed.data.float().clone())  # learned here in full precision; the model's own half-precision copy adds nothing
+    t.action_modality_embed.data.zero_()
+    slot.append(mark)
     t.action_proj_in.register_forward_pre_hook(lambda m, i: (i[0].float(), i[1]))
-    t.action_proj_in.register_forward_hook(lambda m, i, o: o.to(torch.bfloat16))
+    t.action_proj_in.register_forward_hook(lambda m, i, o: (o + mark).to(torch.bfloat16))
     t.action_proj_out.register_forward_pre_hook(lambda m, i: (i[0].float(), i[1]))
     inner = t.forward
 
@@ -168,7 +169,7 @@ def train(a):
         with torch.autocast('cuda', torch.bfloat16):
             return inner(*x, **kw)
     t.forward = forward
-    params = {n: p for n, p in t.named_parameters() if p.requires_grad}
+    params = dict({n: p for n, p in t.named_parameters() if p.requires_grad}, mark=mark)
     for p in params.values():
         p.data = p.data.float()
     ids = {id(p) for p in slot}
@@ -195,16 +196,6 @@ def train(a):
             v, n = v[:, :, ::-1], mirrored(n, J)
         return v, torch.tensor((n[1:] - mean) / std, dtype=torch.float32), swap(str(z['words'][i])) if flip else str(z['words'][i])
 
-    bank = {}
-    for i in np.flatnonzero(use):
-        plain = z['kind'][i] == 'plain'  # plenty of these: three windows, one of the two sides; encoding is slow
-        for s in (starts[i][::3] if plain else starts[i] if tier == 256 else starts[i][::2]):
-            for flip in ([int(rnd.random() < .5)] if plain else (0, 1)):
-                v, n, words = window(i, s, flip)
-                bank[int(i), s, flip] = encode(v).half().cpu(), n, words
-    quiz = [(int(i), int(z['first'][i])) for i in np.flatnonzero(test & (z['kind'] == 'painted'))]
-    quiz = {k: (encode(window(*k, 0)[0]).half().cpu(), *window(*k, 0)[1:]) for k in quiz}
-    print(len(bank), 'windows,', len(quiz), 'held back, ready after', round(time.time() - began), 's', flush=True)
     packs = {}
 
     def pack(words, mode, x0):
@@ -263,10 +254,10 @@ def train(a):
         print('exam [video, joints]', row, flush=True)
         save()
 
-    def make(item, i, s, mode, seed=0):
+    def make(item, i, s, mode, seed=0, steps=30):
         kw = dict(video=[C3.Image.fromarray(f) for f in V[i][s:s + LEN]]) if mode == 'inverse_dynamics' else dict(image=C3.Image.fromarray(V[i][s]))
         with torch.no_grad():
-            o = pipe(prompt=item[2], action=C3.CosmosActionCondition(mode=mode, chunk_size=LEN - 1, domain_name='ape', resolution_tier=tier, view_point=None, **kw), fps=FPS, num_inference_steps=30, guidance_scale=1.,
+            o = pipe(prompt=item[2], action=C3.CosmosActionCondition(mode=mode, chunk_size=LEN - 1, domain_name='ape', resolution_tier=tier, view_point=None, **kw), fps=FPS, num_inference_steps=steps, guidance_scale=1.,
                      output_type='latent' if mode == 'inverse_dynamics' else 'np', enable_safety_check=False, generator=torch.Generator(DEV).manual_seed(seed))
         return o, o.action[0].float().cpu().numpy()[:, :DIM] * std + mean
 
@@ -276,7 +267,7 @@ def train(a):
         t.eval()
         errs = []
         keep = {}
-        for (i, s), item in quiz.items():
+        for (i, s), item in quiz.items() if step else ():  # nothing to read before the joints' slot has learned
             _, n = make(item, i, s, 'inverse_dynamics')
             y = item[1].numpy() * std + mean
             X, Y = n[:, :54].reshape(-1, 18, 3), y[:, :54].reshape(-1, 18, 3)
@@ -285,9 +276,10 @@ def train(a):
             e = [float(np.median(np.linalg.norm(q - Y, axis=-1)) / trunk * 100) for q in (X, avg)]
             errs.append(dict(clip=str(z['clip'][i]), move=str(z['move'][i]), error=round(e[0], 1), average_pose=round(e[1], 1), way=round(float(np.linalg.norm(n[-1, 54:] - y[-1, 54:]) / trunk * 100), 1)))
             keep[f'read_{i}'] = n
-        new = [r['error'] for r in errs if r['move'] in NEW_MOVES], [r['error'] for r in errs if r['move'] not in NEW_MOVES]
-        rep['read'].append(dict(step=step, clips=errs, new_moves=round(float(np.median(new[0])), 1), new_clips=round(float(np.median(new[1])), 1)))
-        print('joints read from video, % of trunk:', {k: rep['read'][-1][k] for k in ('step', 'new_moves', 'new_clips')}, 'average pose', round(float(np.median([r['average_pose'] for r in errs])), 1), flush=True)
+        if errs:
+            new = [r['error'] for r in errs if r['move'] in NEW_MOVES], [r['error'] for r in errs if r['move'] not in NEW_MOVES]
+            rep['read'].append(dict(step=step, clips=errs, new_moves=round(float(np.median(new[0])), 1), new_clips=round(float(np.median(new[1])), 1)))
+            print('joints read from video, % of trunk:', {k: rep['read'][-1][k] for k in ('step', 'new_moves', 'new_clips')}, 'average pose', round(float(np.median([r['average_pose'] for r in errs])), 1), flush=True)
         for (i, s), item in list(quiz.items())[:films]:
             o, n = make(item, i, s, 'policy')
             v = (np.asarray(o.video).reshape(-1, *np.asarray(o.video).shape[-3:]).clip(0, 1) * 255).round().astype(np.uint8)
@@ -296,6 +288,73 @@ def train(a):
         np.savez_compressed(a.out / f'numbers-{step:05d}.npz', **keep)
         t.train()
         save()
+
+    def rehearse():
+        """Every step once, before the slow encoding: an error or a full card shows in minutes."""
+        vae = pipe.vae
+        i = int(np.flatnonzero(use)[0])
+        k = int(z['first'][i])
+        v, n, words = window(i, k, 0)
+        t0 = time.time()
+        full = encode(v)
+        t1 = time.time()
+        vae.to(dtype=torch.float16)
+        half = encode(v)
+        t2 = time.time()
+        off = float((half - full).abs().mean() / full.abs().mean())
+        if not off < .01:  # also when it is not a number
+            vae.to(dtype=torch.float32)
+        rep['encoding'] = dict(full_s=round(t1 - t0, 1), half_s=round(t2 - t1, 1), half_differs_percent=round(off * 100, 2), used='half' if off < .01 else 'full')
+        item = full.half().cpu(), n, words
+        t.train()
+        for again in range(2):
+            try:
+                torch.cuda.reset_peak_memory_stats()
+                t3 = time.time()
+                for mode, _ in MODES:
+                    lv, la = loss(item, mode, .7)
+                    (lv + la).backward()
+                    assert np.isfinite([float(lv), float(la)]).all(), mode
+                rep['three_passes_s'] = round(time.time() - t3, 1)
+                break
+            except torch.cuda.OutOfMemoryError:
+                if again or t.is_gradient_checkpointing:
+                    raise
+                t.enable_gradient_checkpointing()
+            torch.cuda.empty_cache()
+        without = [n for n, p in params.items() if p.grad is None or not torch.isfinite(p.grad).all()]
+        assert not without, f'nothing learned by {without[:5]}'
+        for p in params.values():
+            p.grad = None
+        rep['gb'] = round(torch.cuda.max_memory_allocated() / 1e9, 1)
+        t.eval()
+        t4 = time.time()
+        for mode in ('policy', 'inverse_dynamics'):
+            _, x = make(item, i, k, mode, steps=2)
+            assert x.shape == (LEN - 1, DIM) and np.isfinite(x).all(), (mode, x.shape)
+        rep['two_short_makes_s'] = round(time.time() - t4, 1)
+        t.train()
+        print('rehearsed', {k: rep[k] for k in ('encoding', 'three_passes_s', 'gb', 'two_short_makes_s')}, 'checkpointing', t.is_gradient_checkpointing, flush=True)
+        save()
+
+    rehearse()
+    kept = f'encoded-{tier}-{a.use}.pt'
+    if (a.data / kept).exists():
+        c = torch.load(a.data / kept, map_location='cpu', weights_only=True)
+        bank, quiz = ({tuple(k): (x, n, w) for k, x, n, w in c[q]} for q in ('bank', 'quiz'))
+    else:
+        bank = {}
+        for i in np.flatnonzero(use):
+            plain = z['kind'][i] == 'plain'  # plenty of these: three windows, one of the two sides; encoding is slow
+            for s in (starts[i][::3] if plain else starts[i] if tier == 256 else starts[i][::2]):
+                for flip in ([int(rnd.random() < .5)] if plain else (0, 1)):
+                    v, n, words = window(i, s, flip)
+                    bank[int(i), s, flip] = encode(v).half().cpu(), n, words
+        quiz = [(int(i), int(z['first'][i])) for i in np.flatnonzero(test & (z['kind'] == 'painted'))]
+        quiz = {k: (encode(window(*k, 0)[0]).half().cpu(), *window(*k, 0)[1:]) for k in quiz}
+        torch.save({q: [[list(k), *x] for k, x in d.items()] for q, d in (('bank', bank), ('quiz', quiz))}, a.out / kept)  # the next job starts from it
+    pipe.vae.to(dtype=torch.float32)
+    print(len(bank), 'windows,', len(quiz), 'held back, ready after', round(time.time() - began), 's', flush=True)
 
     opt = torch.optim.AdamW([dict(params=lora, lr=a.lr), dict(params=slot, lr=5 * a.lr)], betas=(.9, .95), weight_decay=0)
     base, step = [g['lr'] for g in opt.param_groups], 0
