@@ -711,7 +711,7 @@ hand: a model trained on them alone can only give them back.
 | 5 | Do repaired movements survive painting? | 80 % keep contact times within a frame and joints within 8 % | otherwise fix the painting | .5-1.5 |
 
 Physics is measured before repair, every rejected clip is counted, and repaired clips stay out of training. Codex's objections that changed the plan: the gravity adapter does not gate step 3; the animated gallop is in the air for 1.5 frames only,
-useless for learning gravity; the reader drops the movement of the hips through space, which has to be recovered first. Not now: Super, joints generated beside the video, more reading of frozen Cosmos.
+useless for learning gravity; the reader drops the movement of the hips through space, which has to be recovered first. Not now: Super, joints generated beside the video (changed the same day, section 12), more reading of frozen Cosmos.
 
 Real 3D joints of walking gorillas without video: Ito 2026, zenodo 21784326 (3 animals, 16 trials, 60 Hz, CC BY 4.0).
 
@@ -719,3 +719,35 @@ Real 3D joints of walking gorillas without video: Ito 2026, zenodo 21784326 (3 a
 about 2-7 degrees apart (rough, focal length unknown), and after matching size, turn and shift the marks of the two views differ by 4.3 % of ape size, sideways barely more than up and down (4.1 against 3.5 %). A second camera beside the first can move joints sideways
 only, so about 2 % is depth and the rest marking error: right and wrong depth would score alike. Usable as a real 2D test on a gorilla (26 marked pictures), not for depth. No other open video of an ape from two cameras was found.
 Owner, 2026-12-28: depth test skipped for now; every movement read from video carries that doubt.
+
+## 12. Video and 3D joints from one model, version 0 (2026-12-28, `ape_wam.py`)
+
+Owner's goal: "a model that can generate physically realistic looking ape movement videos alongside with 3d joint poses"; the joints go onto the next APE0, later perhaps motor commands. This makes joint generation the lead experiment and
+replaces the "not now" of section 11 (Codex round 3 agrees). Moving first and painting afterwards stays the fallback; video first and reading it afterwards stays a way to discover movements.
+
+**Why it could work, and why not.** Cosmos 3 was built to give a robot's actions with every video frame; DreamZero (2602.15922) taught such a model a new robot with 55 recordings (30 minutes), although a similar one. We have 2.4 minutes and 19
+movements made by hand. No paper shows that this is enough. Known failures: good videos with wrong actions (EVO-WAM 2609.38057), and actions that replay familiar trajectories (2607.08127).
+
+**Design.** Cosmos 3 Edge (4B); adapters of rank 16 on the attention that makes the video; an own slot in the action stream with 57 numbers a frame: 18 joints from the hips' middle and the way of the hips, metres, right / up / towards the
+camera. 49 frames at 24 a second, 192 x 320 on a T4, 480 x 832 on an L4. Three tasks: picture and words to video and joints (60 %), video to joints (25 %), joints to video (15 %). Noise, weights and learning rates as NVIDIA trains it.
+Painted and plain clips drawn equally often. Held back, plain versions too: drink, swing along, swagger, climb down, and five clips of known movements.
+
+**Marks set before the first run (Codex):**
+
+| | passes when |
+|---|---|
+| joints read from held-back video | nearer than the DINOv2 reader: 12.7 % of trunk (new movements), 9.4 % (new clips) |
+| joints made with a video | at most 8 % of ape size from what the reader sees in that video, and a quarter nearer than to other videos |
+| not a copy | farther from the nearest training movement than two renders of one movement are from each other; two unseen movements succeed |
+| movement | planted feet slip under 2 % of leg length, bones vary under 3 %, falling within 20 % of gravity |
+| yield | half of all pairs usable; at 20 % or less, or no new movement, stop |
+
+Early sign of copying: the loss on training windows falls while that on held-back windows stands still (`exam`, same noise every time).
+
+**What Colab gives.** Its front gives up after 30 s with a 503 although the card may be granted moments later (googlecolab/google-colab-cli#398), and accounts have been blocked for fast retries (colabtools#6482). `wait_for_card.py` sends one
+request, then asks about that request for three minutes. T4 and L4 are granted this way, larger cards never were.
+
+**First job with it (T4, `read_video.py`).** The DINOv2 reader follows the ape in almost all of 27 generated clips (Google Flow, Cosmos Super), including hops, walking upright, climbing over a log and jumping from a crate. It fails on the back,
+when rolling and when the ape leaves the picture. Bones vary 6-14 %, and the 3D skeleton lies 3-7 % from the reader's own 2D. Nothing here measures true depth.
+
+**First run of version 0 (T4, 46 min): no training.** Two number formats met in the joints' slot, found only after 33 minutes of encoding. Now every step is rehearsed before the encoding, and the encoded clips are kept for the next job.
