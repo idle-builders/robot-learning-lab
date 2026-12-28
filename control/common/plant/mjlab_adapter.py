@@ -97,7 +97,7 @@ class R3Actuator(Actuator):
 
 def robot_spec(dynamics=None):
     """The selected R3 spec; with dynamics (dynamics.resolve()), r4 rotor inertia and Coulomb friction per servo model."""
-    source_contract()
+    record = source_contract()
     spec = mujoco.MjSpec.from_file(str(RIGID_XML))
     spec.delete(spec.geom("floor"))
     for actuator in list(spec.actuators):
@@ -109,7 +109,9 @@ def robot_spec(dynamics=None):
             own = per.get(axis["joint"]) or {}
             joint.armature = own.get("armature", dynamics["armature"][axis["model"]])
             joint.frictionloss = own.get("frictionloss", dynamics["frictionloss"][axis["model"]])
-        for name, (lo, hi) in dynamics.get("ranges_deg", {}).items():
+        # a model that declares its own ranges (robot/model/chimp/build.py) keeps them over the sidecar's hip estimates
+        own_ranges = bool((record or {}).get("ranges_from_model"))
+        for name, (lo, hi) in ({} if own_ranges else dynamics.get("ranges_deg", {})).items():
             joint = spec.joint(name)
             joint.limited = mujoco.mjtLimited.mjLIMITED_TRUE
             joint.range = [lo, hi] if spec.compiler.degree else [math.radians(lo), math.radians(hi)]

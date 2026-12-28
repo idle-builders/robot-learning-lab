@@ -5,6 +5,7 @@ The robot's control system. Training and heavy evaluation run on the GPU (Google
 | Folder | Contents |
 |---|---|
 | `wbc/` | The whole-body controller: tracking task, parcour, motion tapes, agility measures, compute jobs, `registry.json` |
+| `ape_movement/` | Videos of apes that move as real apes do, with their 3D joints: one folder per phase, shared tools, every experiment in its [README](ape_movement/README.md) |
 | `skills/` | Per-skill policies, kept until the whole-body controller supersedes them: one folder per training setup, `registry.json` (promoted policies by run id), `profiles.json` (how each policy is used) |
 | `perception/` | The perception system (identity, people, range, localization, sensor models, worlds) |
 | `behaviour/` | The learned option head and viewpoint routing on top of perception |

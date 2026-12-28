@@ -90,7 +90,7 @@ ACTUATORS = dict(c047=None, sts3250=dict(mass_kg=.0745, law=dict(stall_torque_Nm
     'st3025-pitch-roll-sts3250-geared-knee': dict(r4_only=True, mixed=True),
     'qdd-edulite-gim': dict(r4_only=True, mixed=True), 'qdd-damiao-gim': dict(r4_only=True, mixed=True),
     'tier3-st3025-sts3250-c047': dict(r4_only=True, mixed=True), 'tier3-rs05-legs-shoulder': dict(r4_only=True, mixed=True),
-    'ape0-rs05': dict(r4_only=True, mixed=True)})
+    'ape0-rs05': dict(r4_only=True, mixed=True), 'chimp-oversized': dict(r4_only=True, mixed=True)})
 # Plant dynamics: 'r3' is the R3 assumed PD law with no rotor inertia (all runs to 2026-11-04);
 # 'r4' layers the best-estimate actuator dynamics sidecar (Feetech firmware duty loop, rotor
 # inertia, Coulomb friction, backlash) on the same body. DYNAMICS_LEVELS names sensitivity

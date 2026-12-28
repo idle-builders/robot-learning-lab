@@ -126,18 +126,26 @@ Their wide solutions reach −38.1° in swing. The saved first errors just excee
 The chest beats and squats are authored in joint angles, so they need the range itself; a chest beat
 refitted to a 95 deg elbow would remove the elbow from the full set.
 
-Rough CAD cost estimates from the declared stops and earlier sweeps. Actuator travel and clearance at the proposed stops still need verification.
+Measured first contacts, per body (right side; `robot/body/checks/run.py --checks range_sweep` and exact manifold
+overlaps from `robot/body/checks/contact_views.py`, rechecked independently on 2026-12-21). "Structure" is a printed
+connector, a servo or gearbox; "cover" is a shell or hard cover. Overlaps in mm³ at the named angle.
 
-| Widening | Work | Size |
+| Joint, direction | Main | RS05 |
 |---|---|---|
-| Ankle pitch to −35 | coupler notch extended, boot refit; shin cover sweep extends to −40 (`foot_shell.py` `COVER_BOX`) | about a day |
-| Ankle pitch to −40 and beyond | shin back cover rework, possibly the coupler | larger |
-| Knee to 105 | shell recut and chamfer; shin meets the knee cheek from 105 (hip-shell F-04) | small |
-| Hip pitch to −105 / −115 | Stage 5–6 connector reshape, taller pelvis drum ceiling; F-05 measured 0.55 mm between stages at −90 on the roll-flip design | medium to large |
-| Elbow to 125 | recut forearm and upper-arm covers from the wider sweep (`arm_shell.py`), recheck connector clearance and FEM | medium |
-| Shoulder yaw ±75 | check stage 3 and yaw case clearance on both sides, recut where needed | small |
+| Ankle pitch, dorsiflexion | free to −40 (sweep end) | coupler × shin front cover from −30; 43 at −40 |
+| Ankle pitch, plantarflexion | coupler × shin back cover from +20; 21 at the declared +25 | screw × cover sleeve, 0.9 at +25 |
+| Ankle roll | free at ±20 | foot-roll servo case × shin from −5 (structure); 302 + 237 at the declared −20 |
+| Knee | shin back cover × thigh roll flip and thigh shell from 97.5; 88 + 325 at 105 (cover only) | from 97.5; shin × thigh from about 101 (structure), 56 at 105 |
+| Hip pitch, flexion | from −87.5; at −105 roll flip × yaw-to-pitch connector 54 and roll servo case 7 (structure), shells up to 513 | from −92.5; at −105 pitch-to-roll connector × pelvis core 16 (structure), shells up to 175 |
+| Elbow | covers from 100; forearm × elbow servo case 16 at 115, 124 at 118 (structure) | hand servo case × elbow gearbox from 100 (structure); 805 at 118 |
+| Shoulder yaw | free to ±90 | bevel × front cover from −85 and +77.5 |
+| Hip roll, positive | from +37.5 | thigh back shell × hip cheek shell from +15 |
 
-Open: the owner's choice between widening (and how far) and refitting the target moves to the body.
+Main's declared ankle +25 and RS05's declared ankle roll −20 already collide. Neck pitch is declared −30..18 on
+main and −30..35 on RS05; every other stop is the same on both bodies. The owner dropped the old target moves
+(2026-12-21), so these contacts no longer price a widening for them.
+
+Open: which of the two colliding declared stops is narrowed and which is recut (CAD task).
 
 ## 4. Mass and materials
 

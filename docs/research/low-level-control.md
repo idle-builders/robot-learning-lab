@@ -58,6 +58,38 @@ The score is agility across all motions. Results are distributions over every ev
 - The RS05 policy follows its fitted tape through all 53 evaluated segments. Knee bounces, side sways and walk-stop have 1.5–1.7 times the R3 leg error. Chest beats have lower leg error on RS05. Across the target motions with measurable knee lag, the RS05 knee leads by about 7 ms and R3 is close to zero.
 - Heat: RS05 hip pitch runs 1.07x rated current over the target tape (5.57 kg body); R3's hottest joint, hip roll, 0.51x (4.58 kg).
 
+## 1c. Speed ladder, main against RS05, and why neither jumps (2026-12-23, Idle `T-d2fb3f`)
+
+**Ladder.** Seven planted and stepping moves at four or five rising tempos (`control/wbc/agility/play.py --set ladder`, 29 moves built inside each body's stops), replayed open loop on each body's plant, then the t1-tier3-longarm teacher continued 300 PPO updates per body on its own ladder (2,048 worlds, L4, 33 min training each) and evaluated in 16 worlds per move. Pilots `ladder-replay-*-20261223` and `ladder-train-*-20261223`; walkthrough artifact "APE0 Speed Ladder". Hops are a stress test here: `playful-ape-t1` leaves them out.
+
+- Open loop, RS05 holds one rung longer on leg moves: 40 mm bounce to 3 Hz (main falls 15/16 there) and stamping at 0.3 s (2/16 against 11/16). Arm shake falls 16/16 on RS05 at every tempo; RS05's shoulder pitch and elbow motors are 191 g against 75 g.
+- Trained, main stands at every rung of every move it can do (stamping 1–2 falls of 16); its leg error grows 0.05 → 0.09 rad and leg motors sit at their line up to 11.5% of the time on the top rungs. RS05 tracks leg moves 20–25% closer, but falls 16/16 in the fast crouch and the arm shake; its training was less converged (mean episode length 242 against 316 steps at the end).
+- Neither trained policy leaves the ground in any hop (torso rise 1–4 mm where 6 cm asks 39 mm).
+
+**Why no jump: the motors.** A side-view model of the legs (`control/wbc/agility/design_space.py`; feet flat, the generated model's segments, masses, inertias, stops, sole outline and the simulator's motor law) reproduces full 3D inverse dynamics on main's ladder hops to 0.00–0.02 N m RMS (3D RMS 0.7–1.2 N m) with the arms held still. Along stance families (trunk lean leaning further into the crouch, COM sitting back per mm of crouch), it gives the highest flat-footed jump each motor set allows: the largest COM acceleration that keeps every joint inside its torque-speed line and the centre of pressure 10 mm inside the sole, pushed from the deepest crouch until the legs can no longer keep the feet loaded.
+
+| Body | Best flat-footed flight rise | Limit |
+|---|---|---|
+| main (ST3025 legs, 4.49 kg) | 0.5 cm | knee and hip motors over the whole push |
+| RS05 body (5.57 kg) | 6.5 cm | hip pitch motor, balance |
+| main structure with RS05 legs at 36 V (4.89 kg) | 9.4 cm | hip pitch motor, balance |
+
+The ST3025 knee has 8.2 rad/s no-load at the 11.1 V rail and the Feetech firmware slews its target at 8.66 rad/s; the ladder's hop references ask 15–18 rad/s at push-off. Doubling main's motor speed in the model lifts its jump only to 1.0 cm; shin length, ankle range or 20% less mass change it by millimetres. Main's foot-flat push stroke is 30–40 mm: the ±25° ankle stop binds first (main stands at −21°).
+
+**Leg motor search** (main's structure, one motor on all six leg pitch joints, its mass fed back to the segment carrying it, three shin lengths × two ankle stops; `design_space.py --search`). Best flat-footed jump per motor; the shin and ankle-stop variants move it 1–3 cm without a consistent trend (the stance grid's resolution):
+
+| Leg motor (rail) | Robot | Jump | Six motors |
+|---|---|---|---|
+| 12 V servos: ST3025, STS3250, SM-80BL | 4.2–4.6 kg | 0.2–0.6 cm | $444–1,116 |
+| AK45-10 / DM-J4310 / GIM4310 / EduLite05 (24 V, 19–24 rad/s) | 5.1–5.7 kg | 3.7–5.0 cm | $471–719 |
+| RS05 at 24 V / at 36 V | 4.9 kg | 6.6 / 9.4 cm | $660 |
+| CyberGear (24 V, 12 N m, 31 rad/s) | 5.6–5.8 kg | 7.9–10.2 cm | $1,074 |
+| AK40-10 (24 V, 4.1 N m, 46 rad/s) | 4.9 kg | 10–13 cm | $599 |
+
+Jump height follows motor speed more than torque: the 7 N m, 19 rad/s AK45-10 jumps less than the 4.1 N m, 46 rad/s AK40-10. On the target-like two-foot moves (knee bounce and ape crouch bounce at 2.5 Hz, quick crouch 0.27 s) every candidate including main's ST3025 stays at or below 0.6 of its line; widening the ankle stop to −35° makes all three reachable on main and drops its worst use 0.59 → 0.44. Not covered: one-foot moves, heat (rated torque), toe push and arm swing (both would raise every jump), contact compliance.
+
+**Why no jump: the training.** Our tracking terminates on 5 cm torso height error (`anchor_tolerance` 0.05) and 10 cm end-effector error. ASAP (arxiv.org/abs/2502.01143) reports jump policies staying on the ground to avoid landing penalties and tightens its tolerance from 1.5 to 0.3 m over training; AdaMimic (arxiv.org/abs/2510.14454) reports that strict terminations block the dynamic parts of a motion. The published fixes are loose or height-only termination early (BeyondMimic, arxiv.org/abs/2508.08241: 0.25 m), ballistic flight phases in the reference (KungfuAthleteBot), assistive-wrench or termination curricula (ZEST, arxiv.org/abs/2602.00401), and a takeoff-velocity reward (Mini Cheetah, arxiv.org/abs/2404.15096). Flips and jumps took about 7,000–30,000 PPO iterations per motion there (ZEST about 10 h on one L4); ours were 300-update continuations. These are research-agent summaries of the papers, not rechecked line by line.
+
 ## 2. What the WBC work taught (2026-11-01 to 11-12)
 
 Reward and reference (detail and checks in `reward-design.md`):

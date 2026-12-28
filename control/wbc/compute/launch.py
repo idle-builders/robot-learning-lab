@@ -726,6 +726,124 @@ if _restored_teacher('t1-tier3-longarm-20261108'):
         model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05', feet_scale=None, arm_scale=None, fist=None,
         question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
             f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
+# Fresh play moves (T-d2fb3f, 2026-12-21): the agility/play.py set built inside each body's declared stops (36 moves on
+# both), replayed open loop through each body's servo plant (evaluate --modes reference: the reference joint angles as
+# targets, no controller), 16 worlds, nominal. Shows per joint how far each body's motors follow the same moves, their
+# current and saturation, and which moves stand without a controller; stepping moves are expected to fall open loop.
+# Tapes: .cache/work/play/{main,rs05}/eval (play.py --save). Neither run trains; no checkpoint is loaded.
+# The -20261221 runs commanded twice the reference (stage.py sent reference-mode actions through this plan's residual
+# action, which adds the reference again): every move fell in about 0.8 s on both bodies. Fixed in stage.py; rerun -20261222.
+def _play_segments(body):
+    listing = ROOT / f'.cache/work/play/{body}/eval/motions.json'
+    return [g['name'] for g in json.loads(listing.read_text())['motions'][0]['segments']] if listing.exists() else []
+
+
+if 't1-tier3-longarm-20261108' in PILOTS:
+    _shared = sorted(set(_play_segments('main')) & set(_play_segments('rs05')), key=_play_segments('main').index) \
+        if _play_segments('main') else []
+    _PLAY = dict(PILOTS['t1-tier3-longarm-20261108'], init_from=None, evaluate_only=True, zero_shot=False, eval_modes=['reference'],
+        eval_conditions=['nominal'], eval_worlds=16, eval_segments=_shared, idle_task='T-d2fb3f', gpu='L4', iterations=None,
+        feet_scale=None, arm_scale=None, fist=None, timeouts_s=dict(bootstrap=1200, benchmark=900, evaluate=2400),
+        hard_deadline_s=4200, provider_policy=dict(executionTimeout=4_500_000, ttl=14_400_000),
+        decision='Whether RS05 follows the same moves with more motor headroom than main (and which joints saturate on each), '
+            'before training a tracking controller on both bodies on these moves.',
+        cheaper_check='Local, kinematics only: every move built inside both bodies\' stops at 0.5 mm IK with the COM inside the '
+            'feet (play.py report.json); no physics on the laptop.',
+        value=f'Under 1 GPU-h per body (L4): {len(_shared)} moves x 16 worlds replayed open loop, no training.')
+    PILOTS['play-openloop-main-20261222'] = dict(_PLAY, train_source='.cache/work/play/main/eval', eval_source='.cache/work/play/main/eval',
+        model_dir='artifacts/robot/model/ape0-main', actuator='tier3-st3025-sts3250-c047',
+        question='How closely do the main body\'s three-tier servos follow the fresh play moves open loop, at what current?')
+    PILOTS['play-openloop-rs05-20261222'] = dict(_PLAY, train_source='.cache/work/play/rs05/eval', eval_source='.cache/work/play/rs05/eval',
+        model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05',
+        question='How closely do the RS05 body\'s motors follow the same fresh play moves open loop, at what current?')
+# Speed ladder (owner 2026-12-23: is RS05's extra power an agility advantage, and where is the threshold?). agility/play.py
+# --set ladder: the loaded play moves past the play set's tempos (bounce 3-6 Hz, 40 mm bounce 1.5-4 Hz, crouch-and-rise
+# in 0.3-0.12 s, arm shake and chest beat 4-8 Hz, stamp 0.3-0.15 s, hops 1-6 cm from the same 40 mm crouch), built
+# inside each body's stops (29 moves on both). Two questions per body: where its motors stop following the reference
+# open loop (replay, no controller), and where a controller trained on the ladder stops tracking (training: the
+# three-tier t1 teacher continued for LADDER_UPDATES PPO updates on the body's own ladder tape, then scored per move).
+LADDER_UPDATES = 300
+
+
+def _ladder_segments(body):
+    listing = ROOT / f'.cache/work/ladder/{body}/eval/motions.json'
+    return [g['name'] for g in json.loads(listing.read_text())['motions'][0]['segments']] if listing.exists() else []
+
+
+if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm-20261108'):
+    _lad = [n for n in _ladder_segments('main') if n in set(_ladder_segments('rs05'))]
+    _LAD = dict(_PLAY, eval_segments=_lad, idle_task='T-d2fb3f',
+        decision='Whether RS05\'s stronger joints let APE0 move measurably faster than main (and where each body\'s limit is), '
+            'which decides if the heavier and costlier RS05 build is worth it.',
+        cheaper_check='Local, kinematics only: the ladder built inside both bodies\' stops at 0.5 mm IK with the COM inside the '
+            'feet (play.py --set ladder report.json); the play-set replay (play-openloop-*-20261222) left both bodies\' leg '
+            'motors with headroom, so it could not show a threshold.')
+    _BODY = dict(main=dict(model_dir='artifacts/robot/model/ape0-main', actuator='tier3-st3025-sts3250-c047'),
+                 rs05=dict(model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05'))
+    for _b in ('main', 'rs05'):
+        _src = f'.cache/work/ladder/{_b}/eval'
+        PILOTS[f'ladder-replay-{_b}-20261223'] = dict(_LAD, **_BODY[_b], train_source=_src, eval_source=_src,
+            value=f'Under 0.5 GPU-h (L4): {len(_lad)} ladder moves x 16 worlds replayed open loop, no training.',
+            question=f'Up to which tempo do the {_b} body\'s motors follow the ladder moves open loop, and which joint gives out first?')
+        PILOTS[f'ladder-train-{_b}-20261223'] = dict(_LAD, **_BODY[_b], train_source=_src, eval_source=_src,
+            evaluate_only=False, init_from=_restored_teacher('t1-tier3-longarm-20261108'), iterations=LADDER_UPDATES,
+            plateau=None, train_s=4500, eval_modes=['teacher'], hard_deadline_s=8400,
+            provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
+            value=f'At most 2.4 GPU-h (L4), as the 2026-12-19 RS05 training check: {LADDER_UPDATES} PPO updates from the same '
+                f'teacher on each body\'s own ladder tape, one evaluation over {len(_lad)} moves x 16 worlds.',
+            question=f'Up to which tempo does a controller trained on the ladder keep the {_b} body tracking it, at what current?')
+# Chimp moves (owner 2026-12-24: physics on the clean clips). Twelve generated chimp clips, tracked and fitted onto
+# APE0 inside the main body's stops and above the floor (agility/ape_retarget.py), exported by agility/ape_motions.py:
+# knuckle-walk with bounces (2), upright run, vertical jump, upright hops, jump down from a crate (2, no crate in the
+# world), get up from the belly (2), sit down and stand up, get up from the back (2). Same recipe as the ladder training: the three-tier t1
+# teacher continued for CHIMP_UPDATES PPO updates on the chimp tape, then scored per move. Tape:
+# artifacts/chimp/main/eval (ape_motions.py --out artifacts/chimp/main).
+CHIMP_UPDATES = 300
+
+
+def _chimp_segments(body):
+    listing = ROOT / f'artifacts/chimp/{body}/eval/motions.json'
+    return [g['name'] for g in json.loads(listing.read_text())['motions'][0]['segments']] if listing.exists() else []
+
+
+if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm-20261108') and _chimp_segments('main'):
+    PILOTS['chimp-train-main-20261224'] = dict(_PLAY, model_dir='artifacts/robot/model/ape0-main',
+        actuator='tier3-st3025-sts3250-c047', train_source='artifacts/chimp/main/eval',
+        eval_source='artifacts/chimp/main/eval', eval_segments=_chimp_segments('main'), evaluate_only=False,
+        init_from=_restored_teacher('t1-tier3-longarm-20261108'), iterations=CHIMP_UPDATES, plateau=None, train_s=4500,
+        eval_modes=['teacher'], hard_deadline_s=8400, provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
+        decision='Which chimp moves APE0 (main body) can follow in physics with a trained controller, and which joints '
+            'and motors limit the rest: the first requirements from the new research-based movement set.',
+        cheaper_check='Local, kinematics only: the clips tracked, fitted onto APE0 (segment directions inside the stops, '
+            'no part more than 3 mm below the floor) and reviewed side by side; peak joint speed 30 rad/s (capped).',
+        value=f'At most 2.4 GPU-h (L4), as the ladder training: {CHIMP_UPDATES} PPO updates from the same teacher on the '
+            'chimp tape, one evaluation over 12 moves x 16 worlds.',
+        question='Which of twelve chimp moves copied from generated video can the main body follow in physics after a short '
+            'tracking fit, and where does it fall, slip or saturate?')
+# The same twelve moves on the chimp-proportioned body (owner 2026-12-24: "3D chimp body in simulation"; model
+# robot/model/chimp/build.py -> artifacts/robot/model/ape0-chimp), at true time (ape_motions.py --true-time) and with the
+# oversized probe motor on every joint (chimp-oversized: 15.7 N m, 35.6 rad/s), so the run measures what the moves use
+# rather than where a motor gives out. Tape: artifacts/chimp/chimp/eval. First run (2026-12-24, 23 min L4): every world fell
+# within 0.1-0.8 s with the joints chattering, because the probe motor kept the ST3025 duty gain, so its 4x stall gave a
+# 4x stiffer loop that the 20 ms command delay could not hold (sidecar revision 7 now scales the gain to keep the ST3025's
+# stiffness). The rerun has CHIMP_BODY_UPDATES updates: 300 took 849 s, and a new body starts far from the teacher.
+CHIMP_BODY_UPDATES = 900
+if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm-20261108') and _chimp_segments('chimp'):
+    PILOTS['chimp-train-chimp-20261224'] = dict(PILOTS['chimp-train-main-20261224'] if 'chimp-train-main-20261224' in PILOTS
+        else _PLAY, model_dir='artifacts/robot/model/ape0-chimp', actuator='chimp-oversized',
+        train_source='artifacts/chimp/chimp/eval', eval_source='artifacts/chimp/chimp/eval',
+        eval_segments=_chimp_segments('chimp'), evaluate_only=False, init_from=_restored_teacher('t1-tier3-longarm-20261108'),
+        iterations=CHIMP_BODY_UPDATES, plateau=None, train_s=4500, eval_modes=['teacher'], hard_deadline_s=8400,
+        provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
+        decision='Which joint torques, speeds and powers a chimp-proportioned 50 cm APE0 uses to follow the twelve chimp '
+            'moves at true time, the basis for choosing its motors and proportions before any CAD.',
+        cheaper_check='Local inverse dynamics of the exact copy on a planar chimp body (ape_demand.py, '
+            'docs/research/movement-set.md): hip 5.5 N m and knee 12.6 rad/s at the 95th percentile, but 13-32% of frames '
+            'need a phantom force (24 fps tracking noise), so only physics can say what a controller really uses.',
+        value=f'At most 2.4 GPU-h (L4): {CHIMP_BODY_UPDATES} PPO updates from the t1 teacher on the chimp body\'s true-time '
+            'tape, one evaluation over 12 moves x 16 worlds with per-joint torque and speed.',
+        question='Which chimp moves can a chimp-proportioned APE0 with oversized motors follow at true time, and how much '
+            'torque, speed and power does each joint use?')
 # t1-tier3-armbin-20261108 (a reward change aimed at the fast arm beats) was cancelled after 984 s on the worker: the
 # owner scores agility across all motions, and single motions are irrelevant (infra/config/targets.json). Its receipt is in
 # data/cove50-wbc-t1-tier3-armbin-20261108; the plan and its code are removed.
@@ -817,6 +935,8 @@ def bundle(work):
 def _plan_stages(plan):
     stages = ['hardware', 'bootstrap', 'final']
     partials = []
+    if plan.get('commands'):
+        return stages + [c['name'] for c in plan['commands']], partials
     if not plan.get('evaluate_only'):
         stages.append('benchmark')
     if plan.get('eval_runs'):
@@ -847,8 +967,10 @@ def submit(work, gpu=None):
         raise ValueError('Bundle or plan changed since bundle.json')
     sys.path.insert(0, str(ROOT))
     from infra.storage import spend_guard  # writes down why this job is worth running, with notes; never refuses
-    with tarfile.open(archive, 'r:gz') as capsule:
-        tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
+    tape = dict(motions=[])
+    if not PLAN.get('commands'):
+        with tarfile.open(archive, 'r:gz') as capsule:
+            tape = json.load(capsule.extractfile('control/wbc/motions/motions.json'))
     # The reflection looks at the motions a job trains on. An evaluation-only job trains on none; the never-trained
     # motions it scores serve the owner's measure of agility across all motions (infra/config/targets.json).
     motions = [] if PLAN.get('evaluate_only') else [s['name'] for m in tape['motions'] for s in m.get('segments') or [m]]
@@ -892,7 +1014,7 @@ def submit(work, gpu=None):
     payload = dict(function_name='run_wbc_pilot', function_code=code, kwargs={'data': data},
         serialization_format='json', dependencies=[], system_dependencies=[], accelerate_downloads=False)
     accepted = base.call(endpoint, 'run', {'input': payload, 'policy': PLAN['provider_policy'],
-        'gpu': gpu or PLAN.get('gpu'), 'output_prefix': prefix})
+        'gpu': gpu or PLAN.get('gpu'), 'high_mem': PLAN.get('high_mem', False), 'output_prefix': prefix})
     record.update(state='accepted', job_id=accepted['id'], session=accepted.get('session'),
         accelerator=accepted.get('accelerator'), ccu_balance_before=accepted.get('ccu_balance_before'),
         ccu_rate_hourly=accepted.get('ccu_rate_hourly'), last_query_epoch=time.time(), queries=0)

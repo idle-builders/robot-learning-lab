@@ -345,6 +345,8 @@ def episode(env, mode, policy, push_step, kick, max_steps=None):
         if mode == 'teacher':
             with torch.inference_mode():
                 act = policy(obs)
+        elif action.cfg.residual:  # a residual action is an offset on the reference: zero commands the reference
+            act = torch.zeros_like(action.raw_action)
         else:
             act = (command.joint_pos[:, action._target_ids] - action._offset) / action._scale
         obs, _, _, _ = env.step(act)

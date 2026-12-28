@@ -790,6 +790,54 @@
     "source": "not published (assumption)"
    },
    "catalog_source": "As rs05 (RobStride figures, 36 V rail); the 1:1 bevel changes neither torque nor speed. Not modelled: the bevel mesh loss (a spiral bevel pair loses a few per cent of torque; frictionloss kept at the rs05 value) and its rotating inertia (gear 26.9 g at 15 mm radius, about 3e-6 kg m2, under 1 % of the RS05 reflected rotor estimate)."
+  },
+  "oversized": {
+   "model": "Oversized ideal joint motor (4x ST3025 stall and speed, rated = stall, ST3025 stiffness and back-EMF damping), a design-space probe, not a part",
+   "joints": "every joint of the chimp-proportioned model (robot/model/chimp/build.py), to measure what the chimp clips use",
+   "mass_kg": 0.124,
+   "stall_torque_Nm": 15.69,
+   "no_load_speed_rad_s": 35.6,
+   "rated_torque_Nm": 15.69,
+   "idle_current_A": 0.006,
+   "no_load_current_A": 0.38,
+   "stall_current_A": 17.6,
+   "rated_current_A": 17.6,
+   "law": "feetech_duty",
+   "duty_gain_per_rad": {
+    "nominal": 1.6075,
+    "low": 1.325,
+    "high": 1.75,
+    "source": "the ST3025 gain / 4, so stall x gain (the position stiffness, 25 N m/rad) stays the ST3025's: at the ST3025 gain the 4x stall made a 100 N m/rad loop that chattered with the 20 ms command and 10 ms feedback delays (chimp-train-chimp-20261224: big torque sign flips on 38% of joint steps vs 0.6% on the ladder run)"
+   },
+   "max_duty": {
+    "nominal": 1.0,
+    "source": "BAM ST3025 default (not measured)"
+   },
+   "target_rate_limit_rad_s": {
+    "nominal": 1000.0,
+    "low": 1000.0,
+    "high": 1000.0,
+    "source": "no firmware target-rate limit"
+   },
+   "armature_kg_m2": {
+    "nominal": 0.0046,
+    "low": 0.0035,
+    "high": 0.006,
+    "source": "BAM ST3025 identification 0.00436 (m1), 0.00478 (m6); github.com/Rhoban/bam/tree/main/bam/params/waveshare_st3025"
+   },
+   "frictionloss_Nm": {
+    "nominal": 0.05,
+    "low": 0.03,
+    "high": 0.1,
+    "source": "BAM ST3025 friction_base 0.0519 (m1), 0.0488 (m6)"
+   },
+   "backlash_rad": {
+    "nominal": 0.0044,
+    "low": 0.0,
+    "high": 0.0087,
+    "source": "not published; as C047 (assumption)"
+   },
+   "catalog_source": "none: 4x the ST3025 catalog stall torque and no-load speed, so the motor line rarely limits a chimp move"
   }
  },
  "unchanged_from_r3": [
@@ -856,7 +904,7 @@
    }
   }
  },
- "revision": 6,
+ "revision": 7,
  "revisions": [
   {
    "revision": 1,
@@ -897,6 +945,10 @@
   {
    "revision": 6,
    "note": "Adds rs05-bevel-elbow (the RS05 body's elbow: RS05 through a 1:1 bevel, backlash as a range) for the ape0-rs05 allocation; the rs05 entry records RobStride's own product table (rated 1.8 N m there, 1.6 kept)."
+  },
+  {
+   "revision": 7,
+   "note": "Adds oversized (4x ST3025 stall and speed, rated = stall), a design-space probe for the chimp-proportioned model (ape0-chimp), to measure the torque and speed the chimp clips use before choosing motors. Its duty gain is the ST3025's / 4, so its stiffness and damping are the ST3025's and only the torque and speed ceilings grow."
   }
  ]
 }

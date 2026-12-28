@@ -32,6 +32,23 @@ QRIO, G1, Disney characters and others) are in `hip-shell-covering.md`; Cove's o
 | SO-101 / LeKiwi / XLeRobot | arms / mobile arms | STS3215 followers | Manipulation and data-collection references |
 | Upkie, DIABLO | wheeled legs | qdd100 / direct drive | Wheeled-leg control references, far above hobby scale |
 
+**Leg power and jumping (2026-12-23, Idle `T-d2fb3f`).** Peak leg power per kg: τ_stall·ω_no-load/4 summed over hip pitch, knee and ankle pitch of both legs, over robot mass (datasheets or maker URDF limits; URDF limits are simulator limits, not certified curves). Research-agent summaries with their sources; APE0 rows at the simulator's 11.1 V law.
+
+| Robot | Mass | Leg power per kg | Documented jump or dynamic feat |
+|---|---|---|---|
+| ToddlerBot (2XC430 / XM430-W210) | 3.4 kg | 8.9 W/kg | none (push-ups, pull-ups); arxiv.org/html/2502.00893v4 |
+| Open Duck Mini v2 (STS3215 7.4 V) | 2.1 kg (MJCF) | 7.4 W/kg | none; github.com/apirrone/Open_Duck_Mini |
+| ROBOTIS OP3 (XM430-W350) | 3.5 kg | 7.3 W/kg | none found |
+| APE0 main (ST3025 legs) | 4.49 kg | 9.4 W/kg | none (section 1c of low-level-control.md) |
+| Fourier N1 | 39 kg | 44 W/kg | 3.5 m/s run |
+| APE0 RS05 (RS05 legs at 36 V) | 5.57 kg | 47 W/kg | 6.5 cm flat-footed in the side-view model |
+| Disney BDX (QDD) | 15.4 kg | 68 W/kg (peak torque, max speed) | jump, height not given; arxiv.org/html/2501.05204v1 |
+| Unitree G1 / H1 | 35 / 47 kg | 95 / 97 W/kg | kip-up / backflip, 4.5 m/s at the 2025 Games |
+| Q8bot (XL330, 220 g quadruped) | 0.22 kg | 99 W/kg | 7 cm, its own height; arxiv.org/html/2508.01149v1 |
+| Salto (spring, power modulation) | 0.10 kg | 137 W/kg | 1.0 m; Haldane et al. 2016 |
+
+The wheel-legged jumpers store energy in springs: Ascento (10.4 kg, 0.4 m, knee torsion springs; arxiv.org/abs/2005.11435) and Mondo Robotics' Beni (1.75 kg, 25.4 cm claimed, "spring-filled joints" per press reports; motors unpublished). No hobby-servo biped near 50 cm has a documented jump.
+
 How the cheap designs save money (reading of the sources): small scale and short links cut torque and fall energy;
 smart bus servos bundle motor, gearbox, encoder and controller but hide the current loop and give no calibrated torque;
 joints go only where the task needs them. ToddlerBot's durability reporting (minutes to overheat, falls per break,

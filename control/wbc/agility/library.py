@@ -135,7 +135,8 @@ class Body:
         """Update the stance fit and the standing pose it implies."""
         self.fit.update(changes)
         guess = np.zeros(self.m.nq)
-        guess[:3], guess[3:7] = (-self.fit['sit_back'] * (self.z0 - STAND_Z), 0, STAND_Z), quat()
+        z = min(STAND_Z, self.z0 - .006)  # a shorter body (ape0-chimp) stands as far below its own straight-leg height
+        guess[:3], guess[3:7] = (-self.fit['sit_back'] * (self.z0 - z), 0, z), quat()
         for f in FEET:
             guess[self.leg_q[f][[1, 3, 4]]] = -.25, .5, -.25  # bent-knee start away from the straight-knee singularity
         self.q_stand = self.legs(guess, {f: self.foot0[f] for f in FEET})
@@ -553,8 +554,9 @@ def gait(B, name, family, tempo, unit, steps, step_time, note, ds_frac=.25, swin
     hold(T_ds + .3, current, mid())
     hold(settle, mid(), mid())
     zmp = np.array(zmp)
-    q0 = B.stand(B.fit['gait_z'])
-    q0[3:7] = quat(0, B.fit['gait_lean'])
+    q0 = B.q_stand.copy()  # the lean is set before the first solve: a low stance only reaches leaning
+    q0[2], q0[3:7] = B.fit['gait_z'], quat(0, B.fit['gait_lean'])
+    B.set_arms(q0, ARM_REST, ARM_REST)
     q0 = B.legs(q0, {f: place(f, (0, 0)) for f in FEET})
     zc = B.com(q0)[2]
     com = preview(zmp, zc)

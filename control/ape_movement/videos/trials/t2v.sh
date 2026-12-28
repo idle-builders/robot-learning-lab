@@ -1,0 +1,3 @@
+#!/bin/bash
+# t2v.sh NAME SEED "PROMPT": LTX from text alone, for first pictures
+cd /root; lv/bin/python -m ltx_pipelines.distilled --transformer-path m/diffusion_models/ltx-2.5-22b-distilled-transformer-bf16.safetensors --text-encoder-path m/text_encoders/gemma4-12b-with-proj-ltx-2.5-bf16.safetensors --video-vae-path m/vae/ltx-2.5-video-vae-bf16.safetensors --audio-vae-path m/vae/ltx-2.5-audio-vae-bf16.safetensors --spatial-upsampler-path m/latent_upscale_models/ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors --height 1088 --width 1920 --num-frames 49 --frame-rate 24 --seed $2 --prompt "$3" --output-path out/$1.mp4 > $1.log 2>&1; echo "$1 $?"
