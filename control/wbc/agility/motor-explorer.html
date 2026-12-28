@@ -1,0 +1,196 @@
+<title>Which Motor Moves the Ape</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600&display=swap">
+<style>
+/* layout: findings, one filter row, then price chart, movement table with detail, own set; one column on a phone */
+:root {
+  --bg: #f3f6f7; --panel: #ffffff; --fg: #172126; --soft: #58676f; --line: #d5dde0; --servo: #257de0; --drive: #c9530f; --pick: #172126; --bad: #c2302f; --good: #007a14; --none: #e9eef0;
+  --r1: #e3effc; --r2: #b6d5f8; --r3: #84b9f3; --r4: #2f7fd8; --r5: #0f4a96; --on-dark: #ffffff; --on-light: #172126;
+  --head: "Barlow Condensed", "Arial Narrow", sans-serif; --text: Barlow, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11181b; --panel: #192226; --fg: #e8eef0; --soft: #9aabb2; --line: #2d3a40; --servo: #519ced; --drive: #f08a4b; --pick: #ffffff; --bad: #f07a78; --good: #3fc653; --none: #222d32;
+  --r1: #17324f; --r2: #1a4a80; --r3: #2166b8; --r4: #6aabf1; --r5: #cce3fd; --on-dark: #0d1a26; --on-light: #e8eef0; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11181b; --panel: #192226; --fg: #e8eef0; --soft: #9aabb2; --line: #2d3a40; --servo: #519ced; --drive: #f08a4b; --pick: #ffffff; --bad: #f07a78; --good: #3fc653; --none: #222d32;
+  --r1: #17324f; --r2: #1a4a80; --r3: #2166b8; --r4: #6aabf1; --r5: #cce3fd; --on-dark: #0d1a26; --on-light: #e8eef0; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.5 var(--text); font-variant-numeric: tabular-nums }
+.page { max-width: 1240px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px }
+.page > * { min-width: 0 }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.12; margin: 0; text-wrap: balance }
+h1 { font-size: 40px } h2 { font-size: 27px } h3 { font-size: 20px }
+p { margin: 0; max-width: 68ch } .soft { color: var(--soft) } small, .small { font-size: 14px }
+header, section { display: grid; gap: 14px } header > *, section > * { min-width: 0 }
+.finds { display: grid; gap: 10px 32px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); margin: 0; padding: 0; list-style: none }
+.finds li { border-top: 2px solid var(--fg); padding-top: 8px } .finds b { display: block }
+.bar { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5 }
+@media (max-width: 760px) { .bar { position: static } }
+.bar label, .field { display: grid; gap: 4px; font-size: 14px; color: var(--soft) } .bar output { color: var(--fg); font-weight: 600 }
+.bar .check { display: flex; gap: 7px; align-items: center; min-height: 34px; color: var(--fg) }
+input[type=range] { width: 150px; accent-color: var(--servo) }
+select, button { font: inherit; font-size: 15px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 6px 10px; min-height: 34px; max-width: 100% }
+button { cursor: pointer } button[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg) } .seg { display: flex } .seg button { border-radius: 0 } .seg button + button { border-left: 0 }
+:focus-visible { outline: 2px solid var(--servo); outline-offset: 2px }
+.wide { overflow-x: auto; background: var(--panel); border: 1px solid var(--line) }
+.two { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start } .two > * { min-width: 0 }
+svg { display: block; width: 100%; height: auto; font-family: var(--text) } svg text { fill: var(--soft); font-size: 13px } svg text.strong { fill: var(--fg); font-weight: 600 }
+.dot { cursor: pointer }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--soft) } .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px }
+table { border-collapse: separate; border-spacing: 2px; font-size: 14px } th { font-weight: 500; text-align: left; vertical-align: bottom; padding: 4px 6px } td { padding: 0 }
+thead th { min-width: 72px; font-size: 13px; line-height: 1.3 } thead th button { all: unset; cursor: pointer; font-weight: 600; color: var(--fg) } thead th button:focus-visible { outline: 2px solid var(--servo) }
+tbody th, thead th:first-child { position: sticky; left: 0; background: var(--panel); white-space: nowrap; z-index: 1 }
+td button { all: unset; box-sizing: border-box; display: block; width: 100%; min-width: 72px; height: 30px; line-height: 30px; text-align: center; cursor: pointer; background: var(--c); color: var(--t) } td button:hover { filter: brightness(.94) } td button:focus-visible, td button[aria-pressed=true] { outline: 2px solid var(--pick); outline-offset: -1px }
+tfoot td { text-align: center; font-weight: 600; height: 28px }
+.steps { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px } .steps button { padding: 5px 0; min-height: 44px; border-radius: 0; font-size: 12px; line-height: 1.25; border: 0; background: var(--none) } .steps button.yes { background: var(--good); color: var(--bg) } .steps button.no { background: var(--none); color: var(--soft) } .steps button[aria-pressed=true] { outline: 2px solid var(--pick); outline-offset: 1px }
+.joints { display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) } .joints select { width: 100% }
+.big { display: flex; flex-wrap: wrap; gap: 8px 30px; font-size: 15px; color: var(--soft) } .big b { display: block; font: 600 27px/1.1 var(--head); color: var(--fg) }
+.hbar { display: grid; grid-template-columns: 104px 1fr 44px; gap: 8px; align-items: center; font-size: 14px } .hbar div { height: 12px; background: var(--none) } .hbar i { display: block; height: 100%; background: var(--servo) }
+#tip { position: fixed; pointer-events: none; z-index: 20; background: var(--fg); color: var(--bg); font-size: 13px; line-height: 1.35; padding: 7px 10px; max-width: 270px; white-space: pre-line }
+@media (prefers-reduced-motion: no-preference) { .dot { transition: r .12s } }
+</style>
+<div class="page">
+<header>
+  <h1>Which motor moves the ape?</h1>
+  <p>19 ape movements we animated, put on the 50 cm robot, each at 13 speeds from 10 to 130%, against <span id="n">125</span> motors. 100% is the ape's movement scaled to the robot's size; the animation as it plays is about 55%. Calculated for a perfect controller, with no margin for pushes or errors.</p>
+  <ul class="finds">
+    <li><b>Four joint types can take a cheap servo.</b>Hip yaw, hip roll, ankle roll and shoulder yaw turn slowly. At half speed a servo for $20 to $50 manages them in nearly every movement.</li>
+    <li><b>The bending joints need power.</b>Hip pitch, knee, ankle pitch, shoulder pitch and elbow must be strong and fast at once. A $20 servo delivers 3 to 5 W, the $80 EduLite 05 about 68 W.</li>
+    <li><b>Going slower helps only so far.</b>Slow motion removes the need for speed, but the body weighs the same. Hanging asks 6 N m of the shoulder even at 10%.</li>
+    <li><b>Best under $100: EduLite 05.</b>At half speed it manages 17 of 19 movements in the legs and 16 in the arms. For lifting the arm sideways the $90 Makiina is stronger.</li>
+    <li><b>A mixed set does most of it.</b>20 motors for $1,635 manage 17 of 19 at half speed with the whole body. Today's set ($1,204) manages 4, RS00 everywhere ($2,500) 18.</li>
+    <li><b>Full speed stays hard.</b>At 100% no set checked manages more than 8 of 19 exactly as animated, or 11 if moments are skipped in which the body would tip.</li>
+  </ul>
+</header>
+<div class="bar" role="group" aria-label="Filters for everything below">
+  <div class="field">Body half<div class="seg"><button id="legs" aria-pressed="true">Legs</button><button id="arms" aria-pressed="false">Arms</button></div></div>
+  <label for="speed"><span>Speed <output id="o-speed"></output></span><input type="range" id="speed" min="10" max="130" step="10" value="50"></label>
+  <label for="usd"><span>Price up to <output id="o-usd"></output></span><input type="range" id="usd" min="20" max="200" step="10" value="200"></label>
+  <label for="g"><span>Weight up to <output id="o-g"></output></span><input type="range" id="g" min="50" max="410" step="10" value="410"></label>
+  <label class="check" for="heat"><input type="checkbox" id="heat"> Repeat without overheating</label>
+  <label class="check" for="spare"><input type="checkbox" id="spare"> 30% torque to spare</label>
+  <label class="check" for="heldonly"><input type="checkbox" id="heldonly"> Skip moments where the body would tip</label>
+</div>
+<section>
+  <h2 id="t1"></h2>
+  <div class="legend"><span><i style="background:var(--servo)"></i>Bus servo, high gear ratio</span><span><i style="background:var(--drive)"></i>Brushless gear motor, 24 to 48 V</span><span>Named: no other motor does as much for its weight and price. Tap a dot to pick the motor.</span></div>
+  <div class="wide"><svg id="plot" viewBox="0 0 1100 430" role="img" aria-label="Price of one motor against the number of movements it manages"></svg></div>
+</section>
+<section>
+  <h2 id="t2"></h2>
+  <p class="soft small">Number: fastest speed in % at which every joint of that half has the torque it needs. "no": at no step. The footer counts the selected speed exactly. Tap a cell to see why.</p>
+  <div><button id="more" aria-pressed="false">Show all motors in the filter</button></div>
+  <div class="wide"><table id="matrix"></table></div>
+</section>
+<section id="detail">
+  <h2 id="t3"></h2>
+  <div class="steps" id="steps"></div>
+  <p id="why"></p>
+  <div class="two">
+    <div><h3 id="t4"></h3><div class="wide" style="margin-top:10px"><svg id="curve" viewBox="0 0 560 380" role="img" aria-label="Torque against speed: what the joint asks for and what the motor has"></svg></div>
+      <p class="small soft" style="margin-top:8px">The shaded edge is what the joint asks for: only 1 frame in 100 needs more torque at that speed or faster. The line is the motor. This illustrates demand on the original body across all frames. The score also distinguishes braking from driving. The motor's own rotor and weight come on top and are in the numbers, not in the drawing.</p></div>
+    <div><h3>Every joint at this speed</h3><div id="jointbars" style="display:grid;gap:7px;margin-top:10px"></div><p class="small soft" style="margin-top:8px">Torque the motor has, divided by the torque the joint needs. 1.0 is just enough, or 1.3 with reserve.</p>
+      <p class="small soft" id="held" style="margin-top:14px"></p></div>
+  </div>
+</section>
+<section>
+  <h2>Build your own set</h2>
+  <p>Pick a motor for each joint (left and right get the same). Each joint is judged with its motor's weight on that whole half of the body, so a mix is approximate. The ready-made sets marked "checked" use their full weight with every filter. The whole-body count requires both halves at the selected speed.</p>
+  <label class="field" for="preset" style="max-width:420px">Start from<select id="preset"></select></label>
+  <div class="joints" id="joints"></div>
+  <div class="big" id="sum"></div>
+  <div class="two"><div><h3>Legs: fastest speed per movement</h3><div id="setlower" style="display:grid;gap:5px;margin-top:10px"></div></div><div><h3>Arms: fastest speed per movement</h3><div id="setupper" style="display:grid;gap:5px;margin-top:10px"></div></div></div>
+</section>
+</div>
+<div id="tip" hidden></div>
+<script>
+const LOWER = ['hip_yaw', 'hip_pitch', 'hip_roll', 'knee', 'ankle_pitch', 'ankle_roll'], UPPER = ['shoulder_pitch', 'shoulder_roll', 'shoulder_yaw', 'elbow'], ALL = [...LOWER, ...UPPER], HALF = {lower: LOWER, upper: UPPER};
+const $ = id => document.getElementById(id), nice = s => s.replace(/_/g, ' '), S = {half: 'lower', speed: 50, usd: 200, g: 410, heat: false, spare: false, held: false, all: false, motor: 'edulite-05-48v', move: 'knuckle_walk', step: 50, joint: null, set: {}};
+let M, V, A = {}, C = {}, P;
+const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== 'style' ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e };
+const sv = (tag, attrs, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e };
+const ok = (c, i, js) => js.every(j => c[S.held ? 5 : 2][i][j] >= (S.spare ? 130 : 100) && (!S.heat || c[4][i][j] <= 100));
+const cell = (m, mv) => C[m + '|' + mv], idx = gs => gs.map(g => ALL.indexOf(g));
+function fastest(m, mv, gs) { const c = cell(m, mv), js = idx(gs); for (let i = 12; i >= 0; i--) if (ok(c, i, js)) return 10 * (i + 1); return 0 }
+const count = (m, half, k) => V.filter(v => ok(cell(m, v.id), k / 10 - 1, idx(HALF[half]))).length;
+const shown = () => M.filter(m => (m.usd == null ? S.usd >= 200 : m.usd <= S.usd) && m.g <= S.g);
+const usd = m => m.usd == null ? 'price not found' : '$' + Math.round(m.usd);
+function front(ms) { const n = new Map(ms.map(m => [m, V.map(v => fastest(m.id, v.id, HALF[S.half]))])), c = new Map(ms.map(m => [m, Array.from({length: 13}, (_, i) => n.get(m).filter(x => x >= 10 * (i + 1)).length)]));
+  return ms.filter(m => m.usd != null && c.get(m)[0] > 0 && !ms.some(o => o !== m && o.usd != null && o.g <= 1.1 * m.g && o.usd <= 1.1 * m.usd && c.get(o).every((x, i) => x >= c.get(m)[i]) && (c.get(o).some((x, i) => x > c.get(m)[i]) || o.g * o.usd < m.g * m.usd || (o.g * o.usd === m.g * m.usd && o.id < m.id)))) }
+function tip(e, text) { const t = $('tip'); if (!text) { t.hidden = true; return } t.textContent = text; t.hidden = false; const b = e.target.getBoundingClientRect(), x = e.clientX ?? b.right, y = e.clientY ?? b.bottom; t.style.left = Math.min(x + 14, innerWidth - t.offsetWidth - 8) + 'px'; t.style.top = Math.min(y + 14, innerHeight - t.offsetHeight - 8) + 'px' }
+const hover = (e, text) => { for (const n of ['pointermove', 'focus']) e.addEventListener(n, v => tip(v, text())); for (const n of ['pointerleave', 'blur']) e.addEventListener(n, () => tip(null)) };
+const card = m => `${m.label}: ${m.g} g, ${usd(m)}\n${m.nm} N m at standstill, ${m.w0} rad/s without load, ${m.volts} V`;
+
+function plot(ms, best) {
+  const s = $('plot'), W = 1100, H = 430, L = 52, R = 24, T = 20, B = 48, x = v => L + 14 + (W - L - R - 30) * v / 200, y = v => H - B - (H - T - B) * v / V.length; s.replaceChildren();
+  for (let v = 0; v <= V.length; v += 5) s.append(sv('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)'}), sv('text', {x: L - 8, y: y(v) + 4, 'text-anchor': 'end'}, v));
+  for (let v = 0; v <= 200; v += 25) s.append(sv('text', {x: x(v), y: H - B + 20, 'text-anchor': 'middle'}, '$' + v));
+  s.append(sv('text', {x: W - R, y: H - 8, 'text-anchor': 'end'}, 'price of one motor'), sv('text', {x: L + 4, y: T - 6}, `movements managed, of ${V.length}`));
+  const spots = ms.filter(m => m.usd != null).map(m => ({m, X: x(m.usd), Y: y(count(m.id, S.half, S.speed))})), seen = {};
+  for (const p of spots) { const k = Math.round(p.X / 9) + ',' + Math.round(p.Y / 9); p.X += 9 * (seen[k] = (seen[k] ?? -1) + 1) }
+  const boxes = spots.map(p => [p.X - 6, p.Y - 6, p.X + 6, p.Y + 6]);
+  for (const p of spots) { const on = p.m.id === S.motor, c = sv('circle', {cx: p.X, cy: p.Y, r: on ? 8 : best.includes(p.m) ? 6.5 : 4.5, fill: p.m.drive ? 'var(--drive)' : 'var(--servo)', stroke: on ? 'var(--pick)' : 'var(--panel)', 'stroke-width': on ? 3 : 1.5, 'fill-opacity': best.includes(p.m) || on ? 1 : .45}), hit = sv('circle', {cx: p.X, cy: p.Y, r: 13, fill: 'transparent', class: 'dot', tabindex: 0, role: 'button', 'aria-label': p.m.label});
+    hover(hit, () => card(p.m) + `\n${count(p.m.id, S.half, S.speed)} of ${V.length} at ${S.speed}%`); const go = () => { S.motor = p.m.id; draw() }; hit.addEventListener('click', go); hit.addEventListener('keydown', e => { if (e.key === 'Enter') go() }); p.hit = hit; s.append(c) }
+  for (const p of [...spots].sort((a, b) => a.Y - b.Y || a.X - b.X)) if (best.includes(p.m) || p.m.id === S.motor) { const w = 7 * p.m.label.length + 4; for (const [dx, dy, a] of [[10, 4, 'start'], [-10, 4, 'end'], [0, -12, 'middle'], [0, 20, 'middle'], [8, -13, 'start'], [8, 20, 'start'], [0, -26, 'middle'], [0, 34, 'middle']]) { const X = p.X + dx, x0 = a === 'start' ? X : a === 'end' ? X - w : X - w / 2, b = [x0, p.Y + dy - 11, x0 + w, p.Y + dy + 3]; if (x0 < L || x0 + w > W - 4 || b[3] > H - B + 4 || b[1] < 14 || boxes.some(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) continue; boxes.push(b); s.append(sv('text', {x: X, y: p.Y + dy, 'text-anchor': a, class: 'strong'}, p.m.label)); break } }
+  s.append(...spots.map(p => p.hit));
+}
+function matrix(ms, best) {
+  const cols = (S.all ? [...ms] : ms.filter(m => best.includes(m) || m.id === S.motor)).sort((a, b) => (a.usd ?? 999) - (b.usd ?? 999)), t = $('matrix'), shade = f => f ? f < 40 ? ['--r1', '--on-light'] : f < 60 ? ['--r2', '--on-light'] : f < 90 ? ['--r3', '--on-light'] : f < 120 ? ['--r4', '--on-dark'] : ['--r5', '--on-dark'] : ['--none', '--soft'];
+  t.replaceChildren(el('thead', {}, el('tr', {}, el('th', {}, 'movement'), ...cols.map(m => { const b = el('button', {textContent: m.label}); b.onclick = () => { S.motor = m.id; draw() }; hover(b, () => card(m)); return el('th', {}, b, el('br'), usd(m), el('br'), m.g + ' g') }))),
+    el('tbody', {}, ...V.map(v => el('tr', {}, el('th', {}, v.name), ...cols.map(m => { const f = fastest(m.id, v.id, HALF[S.half]), [c, k] = shade(f), b = el('button', {textContent: f || 'no', style: `--c:var(${c});--t:var(${k})`, 'aria-pressed': m.id === S.motor && v.id === S.move, 'aria-label': `${v.name}, ${m.label}: ${f ? f + '%' : 'not managed'}`}); b.onclick = () => { S.motor = m.id; S.move = v.id; S.step = S.speed; S.joint = null; draw(); $('detail').scrollIntoView({behavior: 'smooth', block: 'start'}) }; return el('td', {}, b) })))),
+    el('tfoot', {}, el('tr', {}, el('th', {}, `at ${S.speed}%`), ...cols.map(m => el('td', {}, `${count(m.id, S.half, S.speed)} of ${V.length}`)))));
+}
+function detail() {
+  const m = M.find(x => x.id === S.motor), v = V.find(x => x.id === S.move), c = cell(m.id, v.id), gs = HALF[S.half], js = idx(gs), i = S.step / 10 - 1, q0 = S.held ? 5 : 2, worst = [...js].sort((a, b) => c[q0][i][a] - c[q0][i][b])[0];
+  $('t3').textContent = `${m.label} in the ${S.half === 'lower' ? 'legs' : 'arms'}: ${v.name}`;
+  $('steps').replaceChildren(...Array.from({length: 13}, (_, q) => { const y = ok(c, q, js), b = el('button', {className: y ? 'yes' : 'no', 'aria-pressed': q === i, 'aria-label': `${10 * (q + 1)}%: ${y ? 'managed' : 'not managed'}`}, `${10 * (q + 1)}%`, el('br'), y ? 'yes' : 'no'); b.onclick = () => { S.step = 10 * (q + 1); S.joint = null; draw() }; return b }));
+  const x = c[q0][i][worst] / 100, h = Math.max(...js.map(j => c[4][i][j])), hj = js.find(j => c[4][i][j] === h);
+  $('why').textContent = `At ${S.step}% the ${nice(ALL[worst])} is closest to the limit: ` + (x >= 1 ? `it has ${Math.min(x, 9.9).toFixed(1)} times the torque it needs.` : S.held ? `it has ${x.toFixed(2)} of the torque needed on supported frames.` : c[3][i][worst] === 's' ? `the motor is strong enough standing still but runs out of speed; it has ${x.toFixed(2)} of the torque needed at that speed.` : `the motor is too weak even standing still; it has ${x.toFixed(2)} of the torque needed.`) + ` Repeated without a pause, the ${nice(ALL[hj])} runs at ${h >= 999 ? 'at least 999' : h}% of what the motor can hold for long${h > 100 ? ', above its rated torque' : ''}.`;
+  $('jointbars').replaceChildren(...js.map(j => { const r = c[q0][i][j] / 100, b = el('i', {style: `width:${Math.min(100, 50 * r)}%;background:var(${r >= (S.spare ? 1.3 : 1) ? '--good' : '--bad'})`}), row = el('div', {className: 'hbar', style: 'cursor:pointer'}, nice(ALL[j]), el('div', {}, b), r >= 9.99 ? '≥9.99' : r.toFixed(2)); row.onclick = () => { S.joint = ALL[j]; draw() }; return row }));
+  $('held').textContent = v.held[i] < 90 ? `At ${S.step}% the ground or branch can hold the body in ${v.held[i]}% of the frames of this movement. In the others the robot would tip or slip unless it moves a little differently from the animation. The torque there is what the contacts can still pass on.` : '';
+  curve(m, S.joint && gs.includes(S.joint) ? S.joint : ALL[worst]);
+}
+function curve(m, g) {
+  const cs = A[S.move + S.step][g], s = $('curve'), W = 560, H = 380, L = 48, R = 16, T = 26, B = 46; $('t4').textContent = `${nice(g)[0].toUpperCase() + nice(g).slice(1)}: needed and available`;
+  const xm = Math.max(5, 1.15 * Math.max(...cs.flat().map(p => p[0]), Math.min(m.w0, 45))), ym = Math.max(.5, 1.15 * Math.max(...cs.flat().map(p => p[1]), Math.min(m.nm, 3 * Math.max(...cs.flat().map(p => p[1]))))), x = v => L + (W - L - R) * v / xm, y = v => H - B - (H - T - B) * v / ym, tick = q => [1, 2, 5, 10, 20].find(t => q / t <= 6) ?? 50; s.replaceChildren();
+  const ty = ym < 3 ? .5 : tick(ym); for (let v = 0; v <= ym; v += ty) s.append(sv('line', {x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)'}), sv('text', {x: L - 7, y: y(v) + 4, 'text-anchor': 'end'}, +v.toFixed(1)));
+  for (let v = 0; v <= xm; v += tick(xm)) s.append(sv('text', {x: x(v), y: H - B + 18, 'text-anchor': 'middle'}, v));
+  s.append(sv('text', {x: W - R, y: H - 8, 'text-anchor': 'end'}, 'joint speed, rad/s'), sv('text', {x: 6, y: 15}, 'torque, N m'));
+  for (const c of cs) s.append(sv('path', {d: `M${x(0)},${y(0)}` + c.map(p => `L${x(p[0])},${y(p[1])}`).join('') + `L${x(c[c.length - 1][0])},${y(0)}Z`, fill: 'var(--soft)', 'fill-opacity': .22, stroke: 'var(--soft)', 'stroke-width': 1.5}));
+  const e = Math.min(xm, m.w0), y0 = Math.min(m.nm, ym), x0 = m.w0 * (1 - y0 / m.nm); s.append(sv('line', {x1: x(x0), y1: y(y0), x2: x(e), y2: y(m.nm * (1 - e / m.w0)), stroke: m.drive ? 'var(--drive)' : 'var(--servo)', 'stroke-width': 3}));
+  const mid = (x0 + e) / 2; s.append(sv('text', {x: Math.min(x(mid) + 10, W - R - 8 * m.label.length), y: y(m.nm * (1 - mid / m.w0)) - 8, class: 'strong'}, m.label));
+}
+function own() {
+  const opts = [...M].sort((a, b) => (a.usd ?? 999) - (b.usd ?? 999) || a.label.localeCompare(b.label));
+  if (!$('joints').childElementCount) { for (const g of ALL) { const q = el('select', {id: 'j-' + g}, ...opts.map(m => el('option', {value: m.id}, `${m.label}, ${usd(m)}, ${m.g} g`))); q.onchange = () => { S.set[g] = q.value; $('preset').value = ''; draw() }; $('joints').append(el('label', {className: 'field', htmlFor: q.id}, nice(g), q)) }
+    $('preset').append(el('option', {value: ''}, 'my own mix'), ...P.map((p, i) => el('option', {value: i}, `${p.name} (checked): $${p.usd}, ${p.kg} kg`))); $('preset').onchange = e => { if (e.target.value !== '') S.set = {...P[e.target.value].motors}; draw() } }
+  for (const g of ALL) $('j-' + g).value = S.set[g];
+  const by = Object.fromEntries(M.map(m => [m.id, m])), pre = $('preset').value !== '' ? P[$('preset').value] : null, bars = {};
+  // All joints must work at the same step, even when a slower step needs more torque.
+  const manages = (q, i, gs) => pre ? ok(pre.margins[q], i, idx(gs)) :
+    gs.every(g => ok(cell(S.set[g], V[q].id), i, idx([g])));
+  for (const h of ['lower', 'upper']) bars[h] = V.map((_, q) => {
+    for (let i = 12; i >= 0; i--) if (manages(q, i, HALF[h])) return 10 * (i + 1);
+    return 0;
+  });
+  const cost = ALL.map(g => by[S.set[g]].usd), g = ALL.reduce((a, j) => a + 2 * by[S.set[j]].g, 0), both = V.filter((_, q) => manages(q, S.speed / 10 - 1, ALL)).length, volts = [...new Set(ALL.map(j => by[S.set[j]].volts))].sort((a, b) => a - b);
+  $('sum').replaceChildren(...[[cost.includes(null) ? 'unknown' : '$' + Math.round(2 * cost.reduce((a, b) => a + b, 0)).toLocaleString('en'), '20 motors'], [(g / 1000).toFixed(1) + ' kg', 'motors alone'], [pre ? pre.kg + ' kg' : '–', 'whole body, if checked'], [`${both} of ${V.length}`, `whole body at ${S.speed}%`], [volts.join(', ') + ' V', 'supplies']].map(([a, b]) => el('div', {}, el('b', {}, a), b)));
+  for (const h of ['lower', 'upper']) $('set' + h).replaceChildren(...V.map((v, q) => el('div', {className: 'hbar'}, v.name, el('div', {}, el('i', {style: `width:${bars[h][q] / 1.3}%`})), bars[h][q] ? bars[h][q] + '%' : 'no')));
+}
+function draw() {
+  const ms = shown(), best = front(ms), legs = S.half === 'lower'; if (!ms.some(m => m.id === S.motor)) S.motor = (best.slice(-1)[0] ?? ms[0]).id;
+  $('legs').setAttribute('aria-pressed', legs); $('arms').setAttribute('aria-pressed', !legs); $('o-speed').value = S.speed + '%'; $('o-usd').value = '$' + S.usd; $('o-g').value = S.g + ' g'; $('more').setAttribute('aria-pressed', S.all);
+  $('t1').textContent = `What ${legs ? 'a leg' : 'an arm'} motor costs, and how many movements it manages at ${S.speed}%`; $('t2').textContent = `Fastest speed per movement, ${legs ? 'legs' : 'arms'}`;
+  plot(ms, best); matrix(ms, best); detail(); own();
+}
+async function start() {
+  const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.json() });
+  const [m, v, c, a, p] = await Promise.all(['motors.json', 'moves.json', 'margins.json', 'asks.json', 'sets.json'].map(get));
+  M = m; V = v; P = p; for (const x of c) C[x[0] + '|' + x[1]] = x; for (const x of a) A[x[0] + Math.round(100 * x[1])] = x[2]; $('n').textContent = M.length;
+  S.set = {...P[P.length > 1 ? 1 : 0].motors};
+  $('legs').onclick = () => { S.half = 'lower'; S.joint = null; draw() }; $('arms').onclick = () => { S.half = 'upper'; S.joint = null; draw() }; $('more').onclick = () => { S.all = !S.all; draw() };
+  for (const k of ['speed', 'usd', 'g']) $(k).oninput = e => { S[k] = +e.target.value; if (k === 'speed') S.step = S.speed; draw() }; for (const [k, i] of [['heat', 'heat'], ['spare', 'spare'], ['held', 'heldonly']]) { S[k] = $(i).checked; $(i).onchange = e => { S[k] = e.target.checked; draw() } }
+  for (const k of ['speed', 'usd', 'g']) S[k] = +$(k).value; draw(); if (P.length > 1) { $('preset').value = 1; draw() }
+}
+start().catch(e => { $('t1').textContent = 'The data did not load (' + e.message + '). Reload the page.' });
+</script>

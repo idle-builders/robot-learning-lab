@@ -2,14 +2,18 @@
 
 Which motor on the market can move the 50 cm robot through the 19 ape movements we animated, legs and arms apart, at every speed from 10 to 130% (2026-12-28). Interactive version: https://claude.ai/artifact/6gfqNGsXck1xj27bv2wgHf (private). Calculation only: no physics rollout, no controller, nothing measured on a motor.
 
+The owner specified source animations on 2026-12-28 (see the scope recorded in movement-set.md at 870968c84). These results do not test the 27 video-derived tracks or their frame rates.
+
 ## The answer
 
-1. **Half the joints can take a cheap servo.** Hip yaw, hip roll, ankle roll and shoulder yaw turn slowly. At half speed a bus servo for $20-50 manages them in nearly every movement.
-2. **The other half cannot.** Hip pitch, knee, ankle pitch, shoulder pitch and elbow have to be strong and fast at once. No servo under $100 manages more than 10 of 19 movements in the legs or 8 in the arms at half speed.
-3. **Under $100 the EduLite 05 ($80) is the one to have:** 18 of 19 in the legs, 16 in the arms at half speed. The Makiina 38:1 ($90) is nearly four times as strong and nearly four times as slow: right for lifting the arm sideways, wrong for elbow and shoulder pitch.
+1. **Four joint types can take a cheap servo.** Hip yaw, hip roll, ankle roll and shoulder yaw turn slowly. At half speed a bus servo for $20-50 manages them in nearly every movement.
+2. **Five bending joints need more power.** Hip pitch, knee, ankle pitch, shoulder pitch and elbow have to be strong and fast at once. No servo under $100 manages more than 10 of 19 movements in the legs or 8 in the arms at half speed.
+3. **Under $100 the EduLite 05 ($80) is the one to have:** 17 of 19 in the legs, 16 in the arms at half speed. The Makiina 38:1 ($90) is nearly four times as strong and nearly four times as slow: right for lifting the arm sideways, wrong for elbow and shoulder pitch.
 4. **A mixed set of 20 motors for $1,635 manages 17 of 19 movements with the whole body at half speed**: RS00 at hip and shoulder pitch, EduLite 05 at knee, ankle pitch and elbow, Makiina at shoulder roll and yaw, HX8-U45H-M servos at the rest.
-   Today's set ($1,204) manages 4. RS00 on every joint ($2,500, 9.0 kg) manages all 19.
-5. **Full speed (100%) stays out of reach for the whole body**: at most 8 of 19 in any set checked, or 14 if the moments are left out in which the body would tip anyway.
+   Today's set ($1,204) manages 4. RS00 on every joint ($2,500, 9.0 kg) manages 18.
+5. **Full speed (100%) stays out of reach for the whole body**: at most 8 of 19 in any set checked, or 11 if the moments are left out in which the body would tip.
+
+The summary and explorer slider count the exact speed. The tables below count movements reaching **at least** each speed unless marked exact. For example, the carry walk misses 50% with EduLite legs but works at a faster step, bringing the cumulative count to 18. The same distinction gives RS00 everywhere 19 at 50% or faster.
 
 **What I would do:** plan for gear motors on the five bending joints and servos on the rest, and test one EduLite 05 and one Makiina on a bench before anything else, because the result rests on their makers' figures.
 
@@ -30,8 +34,8 @@ Which motor on the market can move the 50 cm robot through the 19 ape movements 
 | Makiina 38:1 | $90 | 22.0 N m | 12 rad/s | 67 W | 0.75 |
 | RS00 | $125 | 14.0 N m | 33 rad/s | 116 W | 0.92 |
 
-The ST3xxx servos hold as much torque per gram as most gear motors, the STS3250 more than RS00, so on paper they look strong enough. They buy that torque with a gear ratio around 345:1, and the ratio takes the speed away. The gear can trade speed for torque, it cannot add power.
-Per dollar the EduLite 05 delivers four to nine times what the ST3xxx servos do.
+The ST3xxx servos hold as much torque per gram as most gear motors, the STS3250 more than RS00 per gram, so on paper they look strong enough. They buy that torque with a gear ratio around 345:1, and the ratio takes the speed away. The gear can trade speed for torque, it cannot add power.
+Per dollar the EduLite 05 delivers roughly four to nine times what the ST3xxx servos do.
 
 **Slower helps against speed, not against weight.** Halving the speed halves the joint speed and quarters the forces from acceleration, but gravity stays. What the hardest joints ask for (N m / rad/s, 99 of 100 frames stay below each):
 
@@ -48,7 +52,7 @@ Per dollar the EduLite 05 delivers four to nine times what the ST3xxx servos do.
 So there are two ways to fail. *Too slow* is cured by slowing down: the Makiina arms go from 4 movements at 100% to 10 at 50% and 19 at 10%. *Too weak* is not: GIM4305-10, AK40-10 and DM-J3507 arms stay at 14 of 19 however slow, because hanging, swinging, both climbs and the gallop
 load the shoulder with 4-6 N m of body weight.
 
-**Joints fall into three kinds.** Movements managed at 50% by the cheapest motor that gets there:
+**Joints fall into three kinds.** Movements managed at 50% or faster by selected motors:
 
 | joint | asks for | cheapest that does nearly all |
 |---|---|---|
@@ -59,7 +63,7 @@ load the shoulder with 4-6 N m of body weight.
 | knee, ankle pitch | 3.6 N m, or 18 rad/s | HX8-U45H-M 12 at the knee, HTS-30HS ($46) 16 at the ankle, EduLite 05 19 at both |
 | shoulder pitch, elbow | 3-5 N m, or 25 rad/s | CF12-6 ($22) 11 and 8, EduLite 05 19 at both |
 
-**Where the ST3xxx servos fit.** Movements managed at 50% speed when the servo sits on that joint:
+**Where the ST3xxx servos fit.** Movements managed at 50% speed or faster when the servo sits on that joint:
 
 | servo | hip yaw | hip roll | ankle roll | shoulder yaw | shoulder roll |
 |---|---|---|---|---|---|
@@ -68,16 +72,16 @@ load the shoulder with 4-6 N m of body weight.
 | for comparison HX-30HM ($20) | 17 | 19 | 19 | 16 | 14 |
 | for comparison HX8-U45H-M ($49) | 19 | 19 | 19 | 18 | 16 |
 
-On the bending joints they fail: with ST3025 on all leg joints 8 of 19 movements work at half speed, 16 at 10%.
+On the bending joints they fail: with ST3025 on all leg joints 7 of 19 movements work at exactly half speed, 16 at 10%.
 
-**Weight comes back.** Each motor is judged with its own weight on the body. EduLite 05 on the legs alone manages 18 of 19 at half speed. With EduLite 05 on the arms as well, 1.3 kg more hangs on the legs and they fall to 11. Light servos on the twisting joints therefore help twice: they are cheap and they unload the hips.
+**Weight comes back.** The single-motor sweep groups similar weights. EduLite 05 on the legs alone manages 17 of 19 at exactly half speed. With EduLite 05 on the arms as well, 1.3 kg more hangs on the legs and they fall to 11. Light servos on the twisting joints therefore help twice: they are cheap and they unload the hips.
 
 **Where the ground cannot hold the body.** Some animations ask for moments no floor could support: at 100% the standing movements, the swing and the gallop would tip or slip in 20-60% of their frames. Those frames are kept in every number here, because leaving them out would hide the hardest moments.
-A real controller would shift the body a little and need less. Leaving them out gives the friendlier figure: EduLite 05 legs 16 instead of 11 at 100%, RS00 legs 18 instead of 16. The truth lies between the two. The page has a switch for it.
+Restricting torque to frames explained on the original body gives a sensitivity estimate: EduLite 05 legs 16 instead of 11 at 100%, RS00 legs 18 instead of 16. Neither figure bounds what a controller could achieve. The page has a switch for it.
 
 ## Legs
 
-Motors no other one beats at their weight and price. Number of movements, of 19, managed at that speed or faster; the motor sits on all 12 leg joints, today's motors on the arms.
+Shortlist comparison allows up to 10% extra weight and price for a motor matching or exceeding every cumulative count. Number of movements, of 19, managed at that speed or faster; the motor sits on all 12 leg joints, today's motors on the arms.
 
 | motor | weight | price | torque | speed | 10% | 20% | 30% | 40% | 50% | 60% | 70% | 80% | 90% | 100% | 110% | 120% | 130% |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -192,7 +196,7 @@ The motor sits on all 8 arm joints, today's motors on the legs.
 
 ## Whole sets
 
-Calculated with every motor's weight in its place. Movements managed at 30 / 50 / 80 / 100 / 130% speed; "legs and arms" needs both at once. The "cheapest" sets come from a search joint by joint over at most three kinds of motor per half; the search does not see the weight of the other joints' motors, so they are good sets, not proven cheapest ones.
+Calculated with every motor's weight in its place. Movements reaching at least 30 / 50 / 80 / 100 / 130% speed; "legs and arms" needs both at once. The "cheapest" sets come from a search joint by joint over at most three kinds of motor per half; the search does not see the weight of the other joints' motors, so they are good sets, not proven cheapest ones.
 
 | set | body | legs + arms | legs 30/50/80/100/130% | arms | legs and arms |
 |---|---|---|---|---|---|
@@ -221,8 +225,8 @@ Calculated with every motor's weight in its place. Movements managed at 30 / 50 
 - RS00 leg pitch joints and knee, EduLite 05 shoulder pitch and elbow, STS3250 on the rest: hip yaw STS3250, hip pitch RS00, hip roll STS3250, knee RS00, ankle pitch RS00, ankle roll STS3250, shoulder pitch EduLite 05, shoulder roll STS3250, shoulder yaw STS3250, elbow EduLite 05
 - Bus servos only: ST3215-HS and STS3250: hip yaw ST3215, hip pitch STS3250, hip roll ST3215, knee STS3250, ankle pitch STS3250, ankle roll ST3215, shoulder pitch ST3215-HS, shoulder roll ST3215, shoulder yaw ST3215, elbow ST3215-HS
 
-- **Heat.** Repeated without a pause at half speed, the $1,635 set manages 14 of 19 instead of 17, RS00 everywhere 17 instead of 19, EduLite 05 everywhere 7. This compares average load with the rated torque; real temperatures depend on cooling.
-- **Supplies.** The $1,635 set needs 48 V for RS00 and EduLite 05, 24 V for the Makiina and 12 V for the servos. Converters are not in price or weight.
+- **Heat.** At exactly half speed, the $1,635 set covers 13 of 19 within rating instead of 17, RS00 everywhere 16 instead of 18, EduLite 05 everywhere 7. This compares RMS torque with the rated torque; real temperatures depend on cooling.
+- **Supplies.** The $1,635 set needs 48 V for RS00 and EduLite 05, 24 V for the Makiina and nominally 11.1 V for the servos. Converters are not in price or weight.
 
 ## Which motors were looked at
 
@@ -234,11 +238,11 @@ The first version of this study looked at 15 motors. It had thrown out everythin
 What is left out of the 242 rows of the brick survey:
 
 - **Under 1.4 N m** (39): feetech-hl2909-c001 (0.87 N m), kondo-krs-3301-ics (0.59 N m), hiwonder-hx-06l (0.59 N m), hiwonder-hx-12h (1.2 N m), hiwonder-hx-10hm (0.98 N m), robotis-xl330-m077-t (0.21 N m), robotis-xl330-m288-t (0.52 N m), robotis-xl-320 (0.39 N m), feetech-hl3915-c001 (1.4 N m), feetech-st3032-c001 (0.44 N m), feetech-hd1910-c001 (0.88 N m), tiptap (1.2 N m), lynxmotion-lss-st1 (1.4 N m), robotis-xc330-m181-t (0.6 N m), robotis-xc330-m288-t (0.93 N m), robotis-xc330-t181-t (0.8 N m), robotis-xc330-t288-t (1 N m), robotis-xm335-t323 (1.1 N m), feetech-st3009-c001 (1.1 N m), feetech-st3032-c036 (0.44 N m), feetech-st3036 (0.44 N m), feetech-hl2915-c001 (1.4 N m), feetech-hl3606 (0.59 N m), feetech-hl3604-c001 (0.43 N m), feetech-sc1025-c001 (1 N m), feetech-sc0018-c001 (0.73 N m), feetech-sc0017-c001 (0.61 N m), feetech-sc2332-c001 (0.44 N m), kondo-krs-3304r2-ics (1.4 N m), lynxmotion-lss-hs1 (0.79 N m), herkulex-drs-0101 (1.2 N m), fashionstar-rp6-u12h-m (1.2 N m), fashionstar-rx6-u12h-m (1.2 N m), futaba-rs303mr (0.64 N m), futaba-rs304md (0.49 N m), kpower-rc08p (0.59 N m), kpower-rc05p (0.54 N m), hitec-hsr-8498hb (0.88 N m), ubtech-ubt-12hc (1.2 N m).
-- **The same motor, or the same figures, as one that was calculated** (37): hiwonder-hts-35h, feetech-st3215-c047, hiwonder-hts-20l, feetech-st3215-c001, waveshare-st3215-hs, waveshare-st3215-12v, feetech-st3215-c018, hiwonder-lx-224hv, hiwonder-hx-35h, waveshare-st3235, feetech-sts3250, waveshare-cf35-12, feetech-hl3930-c001, fashionstar-hp8-u45h-m, waveshare-st3025, robstride-05, robotis-xc430-t150bb-t, robotis-xc430-t240bb-t, robstride-00, robstride-01, cubemars-ak40-10-v3-kv170, robstride-02, waveshare-rsbl85-12, damiao-dm-j3507-2ec, fashionstar-hx8-u28h-m, damiao-dm-j4310-2ec, xiaomi-cybergear, fashionstar-hx8-u29h-m, damiao-dm-j4340-2ec, feetech-hl3620-c002, feetech-hl3640-c001, feetech-sc4000-c003, feetech-sc2150-c001, kondo-pmx-scr-5204hv, fashionstar-hx8-u51h-m, fashionstar-hx8-r50h-m, steadywin-gim4305-10.
+- **Represented by another variant or similar torque and speed** (mass, price and rotor inertia can differ) (37): hiwonder-hts-35h, feetech-st3215-c047, hiwonder-hts-20l, feetech-st3215-c001, waveshare-st3215-hs, waveshare-st3215-12v, feetech-st3215-c018, hiwonder-lx-224hv, hiwonder-hx-35h, waveshare-st3235, feetech-sts3250, waveshare-cf35-12, feetech-hl3930-c001, fashionstar-hp8-u45h-m, waveshare-st3025, robstride-05, robotis-xc430-t150bb-t, robotis-xc430-t240bb-t, robstride-00, robstride-01, cubemars-ak40-10-v3-kv170, robstride-02, waveshare-rsbl85-12, damiao-dm-j3507-2ec, fashionstar-hx8-u28h-m, damiao-dm-j4310-2ec, xiaomi-cybergear, fashionstar-hx8-u29h-m, damiao-dm-j4340-2ec, feetech-hl3620-c002, feetech-hl3640-c001, feetech-sc4000-c003, feetech-sc2150-c001, kondo-pmx-scr-5204hv, fashionstar-hx8-u51h-m, fashionstar-hx8-r50h-m, steadywin-gim4305-10.
 - **Figures missing or not one joint** (15): waveshare-st3215-7-4v (no weight published), ocservo-robs-301 (no speed published), hiwonder-lx-1501 (no torque or speed published), hiwonder-hts-30hm (no speed or weight published), feetech-st3215-c046 (no speed published), xiaorgeek-rm-xiao-014 (no speed or weight published), ocservo-robs-802 (no speed published), robotis-2xl430-w250-t (two joints in one case), feetech-sm-2924-c001 (no speed published), kondo-krs-6104fhv-ics (no speed published), ocservo-robs-601 (no speed published), ocservo-ocs-351bla (no weight published), yahboom-yb-sd15m (no speed or weight published), noname-aliexpress-1005012304082139 (no speed or weight published), dji-m2006-c610 (no speed published).
 - **A design to build, not a product** (17): sabet-bldc-servo, kraft-ironless, diy-gm4108-8to1-moteus-c1, odri-am-v1, bhl-5010-actuator, opentorque, diy-5010-8to1-moteus-c1, bhl-6512-actuator, umich-qdd75, umich-qdd15, openqdd-v1, mit-minicheetah, sprydrive, opencycloid, krc-actuator, jeong-cqdd, nomad.
 - **Over 410 g** (10): feetech-sm120bl (485 g), myactuator-rmd-x6-p8-8 (490 g), unitree-go-m8010-6 (530 g), cubemars-ak70-10-kv100 (621 g), cubemars-ak10-9-v3-kv60 (940 g), feetech-sm-260b-c001 (455 g), feetech-sm-1000-c001 (860 g), feetech-sm-1500-c001 (860 g), capstan-teststand (852 g), strainwave-compact (1241 g).
-- **Over $200** (22): cubemars-ak60-6-v3-kv80 ($230), fashionstar-rx18-u100h-m ($246), robotis-xm430-w210 ($251), robotis-2xc430-w250-t ($260), robotis-xm430-w350 ($270), robotis-mx-28-2 ($299), robotis-xh430-w210-t ($360), robotis-xh430-w350-t ($360), herkulex-drs-0601 ($363), herkulex-drs-0402 ($398), myactuator-rmd-x4-p36-36 ($400), robotis-xd430-t350-r ($413), robotis-xh430-v210 ($414), robotis-xh430-v350 ($414), robotis-mx-64-2 ($414), robotis-xm540-w150 ($420), robotis-xm540-w270 ($483), herkulex-drs-0602 ($486), robotis-mx-106-2 ($590), robotis-xh540-v150 ($632), robotis-xh540-v270 ($632), myactuator-rmd-x4-p12-10-e-l ($393 (category-round/catalogue.json)).
+- **Over $200** (23): feetech-st3200-c001 ($260), cubemars-ak60-6-v3-kv80 ($230), fashionstar-rx18-u100h-m ($246), robotis-xm430-w210 ($251), robotis-2xc430-w250-t ($260), robotis-xm430-w350 ($270), robotis-mx-28-2 ($299), robotis-xh430-w210-t ($360), robotis-xh430-w350-t ($360), herkulex-drs-0601 ($363), herkulex-drs-0402 ($398), myactuator-rmd-x4-p36-36 ($400), robotis-xd430-t350-r ($413), robotis-xh430-v210 ($414), robotis-xh430-v350 ($414), robotis-mx-64-2 ($414), robotis-xm540-w150 ($420), robotis-xm540-w270 ($483), herkulex-drs-0602 ($486), robotis-mx-106-2 ($590), robotis-xh540-v150 ($632), robotis-xh540-v270 ($632), myactuator-rmd-x4-p12-10-e-l ($393 (category-round/catalogue.json)).
 
 From the other two lists: no torque, speed or weight published for the ATAR, Vaxor, Realman, Plapivot and Makon joints (rated values only); harmonic joints, AK60-6, AKE60-8, RMD-X2 and X4, RS03, RS04, RS06, AK70 are over $200 or 410 g; GIM3505-8 holds 1.27 N m. Bare motors need a gearbox, driver and housing built around them.
 
@@ -246,12 +250,12 @@ From the other two lists: no torque, speed or weight published for the ATAR, Vax
 
 - **Movement.** The source animations (`moves.py`, `plain_ape.py`) of the 50 kept clips: 19 movements, 32 different motions of chimpanzee, bonobo and gorilla. Feet and knuckles are matched to millimetres on the 4.49 kg body `ape0-chimp`. The hips may follow a small smooth extra path (up to 6-10 cm) so that floor or branch can carry the body.
 - **Forces.** Inverse dynamics; of all ways the contacts can carry the body the one with the least joint torque. Every motor also carries its own weight at its joint and turns its own rotor and friction.
-- **Managed** means: on every joint of that half, in 99 of 100 frames, the torque lies under a straight line from standstill torque to top speed. The count takes the fastest speed managed, so single slower steps can fail; the page shows each step.
+- **Managed** means: on every joint of that half, at least 231 of 234 frames per side and ape meet the torque margin (98.7%, using the fourth-lowest margin rounded to three decimals). Driving torque falls linearly to zero at no-load speed. Braking allows standstill torque up to that speed. The count takes the fastest speed managed, so single slower steps can fail; the page shows each step.
 - *True speed at robot size* (main): lengths shrink to the robot's 17.3 cm leg, time by the square root of that (equal Froude number): 1.8x faster than the ape, gorilla 2.0x. It is the main one because gravity
   does not shrink: only then does a small body fall, swing and jump as the ape does.
 - *The ape's clock*, as the clips play: 55% (chimp), 56% (bonobo), 51% (gorilla) on the same scale. This is section 8's "never faster or slower". Flights and swings do not work there: a jump would hang in the air.
 - **Voltages.** 12 V servos at the 11.1 V of a three-cell battery, all others at the voltage their maker rates them at.
-- **Checks.** A still crouch by hand 0.927 N m at the knee, calculated 0.926; a swinging arm within 0.1%. The Makiina's own curve instead of the straight line changes it by at most two movements. Weights are rounded to 5 g.
+- **Checks.** A still crouch by hand 0.927 N m at the knee, calculated 0.926; a swinging arm within 0.1%. The Makiina's own curve instead of the straight line changes it by at most two movements. Each 5 g mass bin uses the first motor’s weight for inverse dynamics. Full sets use individual weights.
 
 ## How sure this is
 
@@ -259,14 +263,14 @@ From the other two lists: no torque, speed or weight published for the ATAR, Vax
 - **Rotor inertia** of nearly all motors is estimated: the servos from the two that were identified (STS3215, ST3025), the Makiina guessed.
 - **Prices** are the cheapest single offer found in October to December 2026, without shipping and tax; some come from one AliExpress listing. OCS-851, HL3955, ST3025BL, SM105B and STS3095 were read at [aifitlab](https://aifitlab.com/collections/feetech) on 2026-12-28; the Makiina at [makiina.com](https://makiina.com/actuator), which calls its figures preliminary.
   The STS3200 (18 N m, $260) is over the limit.
-- **A 30% reserve for pushes and errors** costs EduLite 05 legs 2 movements at half speed (18 to 16) and none of the RS00 legs' 19; at 100% RS00 legs drop from 16 to 12.
+- **A 30% reserve for pushes and errors** costs EduLite 05 legs one movement at exactly half speed (17 to 16) and none of the RS00 legs' 19; at 100% RS00 legs drop from 16 to 12.
 - **Bus servos follow positions, they do not take torque commands.** That matters for a springy, playful gait and is not in the counts.
 - **Timing** is measured for the knuckle walk, upright walk, climbing up, the squat jump and the chest beat's rate; the other 14 movements are our assumption. The gallop's trunk path is invented.
 - **Joint ranges**, whatever the motor: at true speed the hip folds past today's 85° stop in 31 of 32 motions, the knee past 95° in 24, the ankle past 25° in all.
 
 ## Every motor
 
-Sorted by movements managed over all speeds. "Stopped by": the joint and what it lacks, for the movements missed at 100%.
+Sorted by movements managed over all speeds. "Stopped by": the joint and what it lacks, for movements that never reach 100% or faster.
 
 **Legs**
 

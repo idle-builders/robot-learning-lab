@@ -11,8 +11,8 @@ Time. 100% ("true speed") = the ape's own time shortened by sqrt(robot leg / ape
 body falls, swings and jumps as the big one does. The ape's clock time, unscaled, is 51-56% on the same scale. A share k of true speed scales
 speeds by k and accelerations by k^2. Swept from 10% to 130%.
 
-Which motor: a movement is possible at share k when, on every joint of that half of the body, at least COVER of the explained frames lie inside
-the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over explained frames against the rated torque.
+Which motor: a movement is possible at share k when, on every joint of that half of the body, roughly COVER of all frames lie inside
+the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over all frames against the rated torque.
 Lower body = hip, knee, ankle; upper body = shoulder, elbow (the leg / arm split of demand.py and allocation.py). One half is swept at a time
 with today's motors on the other.
 
@@ -334,6 +334,7 @@ def judge(x, mot, idx, ok):
     t = x['tau'][ok][:, idx] + mot['inertia'] * x['acc'][ok][:, idx] + mot['friction'] * np.tanh(w / .05)
     line = np.where(np.abs(w) > mot['w0'], 0., np.where(t * w > 0, np.minimum(mot['peak'], mot.get('line', mot['peak']) * np.clip(1 - np.abs(w) / mot['w0'], 0, None)), mot['peak']))
     need = np.maximum(np.abs(t), 1e-3)
+    # Upper order statistic of the lower tail. At 234 frames this permits 3 misses (98.72% coverage).
     low = lambda y: float(np.quantile(y, 1 - COVER, axis=0, method='higher').min())  # noqa: E731
     return low(np.minimum(line / need, 99)), low(np.minimum(mot['peak'] / need, 99)), float((np.sqrt((t**2).mean(0)) / mot['rated']).max())
 

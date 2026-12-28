@@ -3,7 +3,7 @@
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR           Markdown tables to the terminal, cheapest sets to DIR/sets.json (then ape_moves_needs.py --sets)
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR --web OUT  data files of the page
 
-A motor manages a movement at a speed when on every joint of that half of the body it has the torque asked for, at the speed asked for, in 99 of 100 frames, for every ape that does the movement.
+A motor manages a movement at a speed when on every joint of that half of the body it has the torque asked for, at the speed asked for, in roughly 99% of frames (see judge), for every ape that does the movement.
 Every movement is judged at every speed from 10 to 130%. How many frames the ground or the branch cannot hold the body in is shown beside it, it takes nothing out.
 """
 import argparse
@@ -169,7 +169,7 @@ def show(R):
     print('\n## held')
     table(['movement', *pct], [[mv.replace('_', ' ')] + [f'{100 * v:.0f}' for v in R.held[mv]] for mv in R.moves])
     print('\n## left out')
-    for i, w in R.d['left_out'].items():
+    for i, w in N.survey()[1].items():
         print(f'- {i}: {w}')
 
 
@@ -191,7 +191,10 @@ def web(R, S, chosen, out):
                                                  volts=R.mot[m]['volts'], mm=N.RELEVANT[m], drive=m not in N.survey()[0] and m not in ('c047', 'st3215-hs', 'sts3250', 'st3025'), best=[h for h in HALVES if m in fast[h]]) for m in N.RELEVANT]))
     pack = lambda x, cap: [[int(min(cap, np.floor(100 * v + 1e-6))) for v in row] for row in x]  # noqa: E731
     up = lambda x, cap: [[int(min(cap, np.ceil(100 * v - 1e-6))) for v in row] for row in x]  # noqa: E731
-    (out / 'margins.json').write_text(lines([[m, mv, pack(a[..., 0], 999), [''.join('s' if s >= 1 else 't' for s in row) for row in a[..., 1]], up(a[..., 2], 999), pack(a[..., 3], 999)] for m in N.RELEVANT for mv, a in ((mv, R.need[m][mv]) for mv in R.moves)]))
+    def margins(m, mv, a):
+        return [m, mv, pack(a[..., 0], 999), [''.join('s' if s >= 1 else 't' for s in row) for row in a[..., 1]], up(a[..., 2], 999), pack(a[..., 3], 999)]
+
+    (out / 'margins.json').write_text(lines([margins(m, mv, R.need[m][mv]) for m in N.RELEVANT for mv in R.moves]))
     asks = []
     for mv in R.moves:
         for k in KS:
@@ -200,7 +203,7 @@ def web(R, S, chosen, out):
     (out / 'asks.json').write_text(lines(asks))
     (out / 'moves.json').write_text(lines([dict(id=mv, name=mv.replace('_', ' '), apes=sorted({r['ape'] for r in R.d['asks'] if r['move'] == mv}), held=[round(100 * v) for v in R.held[mv]]) for mv in R.moves]))
     if S:
-        (out / 'sets.json').write_text(lines([dict(name=n, motors=s, usd=cost(R, s), kg=round(next(r['kg'] for r in S.d['sweep'] if r['half'] == n), 1), fastest={h: [S.fastest(n, mv, HALVES[h]) for mv in R.moves] for h in HALVES}) for n, s in chosen.items()]))
+        (out / 'sets.json').write_text(lines([dict(name=n, motors=s, usd=cost(R, s), kg=round(next(r['kg'] for r in S.d['sweep'] if r['half'] == n), 1), margins=[margins(n, mv, S.need[n][mv]) for mv in R.moves]) for n, s in chosen.items()]))
 
 
 def show_sets(R, S, chosen):
