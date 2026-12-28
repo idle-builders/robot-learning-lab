@@ -56,7 +56,11 @@ GRIP = np.concatenate([np.eye(3), -np.eye(3)])
 # Rotor inertia is not published for RS00-RS06: RS05's estimate (200 g cm2 at the rotor) x (mass ratio)^(5/3) x gear^2
 GEAR = {'RobStride RS00': 10, 'RobStride RS01': 7.75, 'RobStride RS02': 7.75, 'RobStride RS03': 9, 'RobStride RS04': 9, 'RobStride RS05 (48 V)': 7.75, 'RobStride RS06': 9}
 # USD, one motor: parts.csv first; these from robot/model/motor-map, robot/actuators/category-round/catalogue.json and shop pages (2026-11 / 2026-12)
-PRICE = {'c047': 20.63, 'sts3250': 64.18, 'ak45-10': 155.9, 'rsbl85-12': 145.99, 'gim3505-8': 56., 'gim4305-10': 70., 'dm-j3507': 153.99, 'dm-j4310': 166.99}
+PRICE = {'c047': 20.63, 'sts3250': 64.18, 'ak45-10': 119.9, 'rsbl85-12': 145.99, 'gim3505-8': 123., 'gim4305-10': 127.8, 'dm-j3507': 89., 'dm-j4310': 116.}  # SteadyWin: the dearest option of the shop, the low end has no driver
+# Picked from the whole research list (robot/actuators/parts.csv, category-round/catalogue.json: 269 entries) by what the knuckle walk asks at true speed, whatever the maker: at least 16 rad/s without load (knee), at least
+# 1.4 N m (arms), driver included, at most 160 USD and 410 g. id -> diameter in mm
+RELEVANT = {'gim4305-10-24v': 53, 'dm-j3507': 46, 'ak40-10': 53, 'rs05': 46, 'gim4310-10': 53, 'edulite-05-48v': 46, 'gim3510-8': 46, 'ak45-10': 53, 'dm-j4310': 57, 'RobStride RS00': 57, 'dm-j4310p': 57, 'gim4315-8': 57,
+            'RobStride RS01': 78.5, 'gim6010-8': 80, 'RobStride RS02': 78.5}
 
 
 def motors():
@@ -68,12 +72,18 @@ def motors():
         m['friction'] = s['frictionloss_Nm']['nominal'] if s else .05
         m['price_usd'] = m['price_usd'] or PRICE.get(m['id'])
         out[m['id']] = m
-    # cubemars.com product page, read 2026-12-28: 4.1 / 1.3 N m, 435 rpm at 24 V, 190 g, rotor 97.35 g cm2, 10:1, USD 135.90
-    out['ak40-10'] = dict(id='ak40-10', name='CubeMars AK40-10 V3', peak=4.1, w0=45.55, rated=1.3, mass_kg=.19, volts=24, price_usd=135.9, inertia=97.35e-7 * 100, friction=.05)
+    # cubemars.com product page, read 2026-12-28: 4.1 / 1.3 N m, 435 rpm at 24 V, rotor 97.35 g cm2, 10:1; the first version, 185 g, USD 99.90 (V3 with a second encoder 190 g, USD 135.90)
+    out['ak40-10'] = dict(id='ak40-10', name='CubeMars AK40-10', peak=4.1, w0=45.55, rated=1.3, mass_kg=.185, volts=24, price_usd=99.9, inertia=97.35e-7 * 100, friction=.05)
     # the sidecar's figures are speed-scaled to 36 V; the maker's own are 402 rpm at 24 V (steadywin.cn, actuator-dynamics.json catalog_source)
     out['gim4305-10-24v'] = dict(out['gim4305-10'], id='gim4305-10-24v', w0=42.1, volts=24)
     # the sidecar has it at 24 V; the maker rates it at 48 V, 430 rpm without load (robstride.com/products/eduLite05), as RS00 and RS02 are taken here
     out['edulite-05-48v'] = dict(out['edulite-05'], id='edulite-05-48v', w0=45.03, volts=48)
+    # steadywin.cn/en h-pd-10, 162, 177, 116, read 2026-12-28, 24 V, weight with driver; rotors not published: estimated from the stator's size (43 x 10, 35 x 10, 43 x 15, 60 x 10 mm: 80, 50, 120, 450 g cm2).
+    # Prices: parts.csv, dearest option; GIM6010-8 openelab. DM-J4310P at 48 V: shop figures (aifitlab, openelab by search, 2026-12-28), rotor as DM-J4310
+    for i, name, peak, rated, rpm, kg, usd, volts, J in (('gim4310-10', 'SteadyWin GIM4310-10', 7.98, 1.63, 212, .227, 146.8, 24, 80e-7 * 100), ('gim3510-8', 'SteadyWin GIM3510-8', 6.28, 1., 588, .26, 145.8, 24, 50e-7 * 64),
+                                                         ('gim4315-8', 'SteadyWin GIM4315-8', 14.25, 1.6, 405, .372, 135.8, 24, 120e-7 * 64), ('gim6010-8', 'SteadyWin GIM6010-8', 11., 5., 420, .388, 105., 24, 450e-7 * 64),
+                                                         ('dm-j4310p', 'Damiao DM-J4310P', 12.5, 3.5, 450, .325, 155., 48, out['dm-j4310']['inertia'])):
+        out[i] = dict(id=i, name=name, peak=peak, w0=rpm * np.pi / 30, rated=rated, mass_kg=kg, volts=volts, price_usd=usd, inertia=J, friction=.05)
     return out
 
 
@@ -363,7 +373,7 @@ def main():
             sets = dict(today=TODAY, **json.loads(a.sets.read_text()))
             jobs = [([mos[(*u, float(k))] for k in STEPS], n, s) for u in uniq for n, s in sets.items()]
         else:
-            jobs = [([mos[(*u, float(k))] for k in STEPS], h, m) for u in uniq for h in HALVES for m in _S['mot']]
+            jobs = [([mos[(*u, float(k))] for k in STEPS], h, m) for u in uniq for h in HALVES for m in [*RELEVANT, *dict.fromkeys(TODAY.values())]]
         if not a.needs_only:
             for i, (mv, ape, half, mid, rows) in enumerate(pool.imap_unordered(_sweep, jobs, chunksize=2)):
                 rep['sweep'].append(dict(move=mv, ape=ape, half=half, motor=mid, rows=rows))
