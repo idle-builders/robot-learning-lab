@@ -51,6 +51,11 @@ JOBS = {
     # large cards only (A100, H100, G4): 16B needs about 38 GB (owner, 2026-12-25: wait for them)
     'cosmos-chimp-baseline': dict(_BASELINE, gpu='A100', commands=[
         _baseline('edge', *WEIGHTS, 12., 2400), _baseline('nano', *NANO, 10., 4200)]),
+    # Edge alone fits an L4; the first two clips are Super's own (same words and first pictures), so the two sizes can be compared
+    'small-cosmos-videos': dict(_BASELINE, gpu='L4', stall_s=2400, commands=[(lambda c: dict(c, argv=c['argv'] + ['--only', 'knuckle-walk:image', 'biped-hops:image', 'vertical-jump:image',
+        'knuckle-walk:text', 'leap-onto-crate:image', 'chest-beat:image', 'biped-hops:text', 'forward-roll:image']))(_baseline('edge', *WEIGHTS, 12., 6600))],
+        question='Does untrained Cosmos 3 Edge (4B) make a chimpanzee move believably, beside what Super made from the same words and first pictures?',
+        decision='Whether a model we can train on one Colab card is a possible start for a primate movement model (owner, 2026-12-28).'),
     # MoCapAnything V2's decoder on DINOv2 and on frozen Cosmos 3 Edge, same samples (reader.py); the video encoder wants more than a T4
     'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='L4', hard_deadline_s=8700, stall_s=2400, commands=[dict(name='reader', timeout_s=8100, argv=[
         'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '7500', '--see-until', '3000'])], provider_policy=dict(executionTimeout=9_000_000, ttl=14_400_000),

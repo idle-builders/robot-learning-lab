@@ -683,3 +683,34 @@ Cosmos 3 Edge (4B), frozen, instead of DINOv2 in front of the same decoder: 17 f
 - Painted clips, now with equal numbers of real apes: 2D in the forest 10 % worse (6.7 against 6.1), 3D less than half the error. They are needed for depth only.
 
 Look: `reader_look.py DATA answers.npz OUT dino_both_0 cosmos_both_0`.
+
+## 11. Plan since 2026-12-28: physically right ape movement on video, with fitting joints
+
+Owner: "we need a model that creates physically realistic movement of primates. And movement is not an image but a video. And we want 3d joints that fit on that video." Worked out by two researchers separately (Claude, Codex gpt-6.3-astra),
+then checked against each other. No rented GPUs for now, one Colab card (T4 or L4; larger cards were never granted).
+
+**The bottleneck is the movement, not the reading of joints.** What rests on papers:
+
+- Video models let things fall at 1.5-2.3 m/s2, small and large alike (2512.02016). A small adapter trained on 100 rendered clips brought Wan 5B from 1.8 to 6.4, balls only, still spread 1.2-16.6.
+- Cosmos 3 Edge scores 33 on VideoPhy-2, Nano 60, Super 61 (2609.40358); on rigid bodies Edge 27, Wan2.2-5B 48 (2612.11319). No animal results for any.
+- Video and joints made together gives the best motion (RoCoCo 2612.02450, two people; CoMoVi 2601.10632: motion error .35 against .82 when read from finished video), but with 11,000-80,000 clips and many GPUs. Nobody did it with
+  tens of clips, on one GPU, or for apes.
+- Generated clips read into motion, filtered and followed by a simulated robot dog: Uni-Mo 2606.28237 kept 68 % of clips. Known robot, 56 GPUs.
+- Painting over a known movement (what we do) gives exact joints of the source; painting can still move limbs (15 of 25 kept in the third round).
+
+**Our own numbers behind it.** The reader's 3D skeleton laid on real apes is 8.1 % of ape size off (its separate 2D output 6.9 %); depth on real apes is unmeasured. Steady bone lengths, left/right equality and smoothness do not tell good 3D from
+bad on our painted clips (rank correlations -.8 to .4, sign changes with the training mix), so only a second camera can. The animated squat jump falls at 10.3 m/s2 (whole body, 9.3-12.6 momentarily). Our 19 movements are made by
+hand: a model trained on them alone can only give them back.
+
+| step | question | go on if | stop if | L4 hours (estimate) |
+|---|---|---|---|---|
+| 1 | Does a small untrained video model make usable ape movement? Edge, 8 clips, two with Super's words and first pictures (job `small-cosmos-videos`); then Wan2.2-5B on the same | 5 of 8 do what was asked, anatomy and camera steady enough to measure | 4 or fewer | .5-1.5 each |
+| 2 | Is the reader's depth right on a real ape? MBW-Zoo: one knuckle-walking ape, two phones, 204 frames each (zenodo 7058567; download needs the owner's OK). Pose from camera 1 against the hand marks of camera 2 | a fifth less error than flat, mirrored-depth and average poses | no gain, or the two views too alike | .2 |
+| 3 | Does generated movement give anything new after repair? 5 grounded movements we did not animate: read, fit fixed bones, planted feet and a path of the hips, reject what no floor force explains | 2 or more plausible, unexplained force under 10 % of weight in 90 % of frames | fewer than 2 | .5-1.5 |
+| 4 | Can a small adapter correct falling? Wan2.2-5B, rank 32, 448 x 256, 49 frames, 32 renders of thrown apes; squat jumps held back; beside the untrained model and simple retiming; walking must keep its rhythm | a quarter less gravity error than both | otherwise | 1.5-4 |
+| 5 | Do repaired movements survive painting? | 80 % keep contact times within a frame and joints within 8 % | otherwise fix the painting | .5-1.5 |
+
+Physics is measured before repair, every rejected clip is counted, and repaired clips stay out of training. Codex's objections that changed the plan: the gravity adapter does not gate step 3; the animated gallop is in the air for 1.5 frames only,
+useless for learning gravity; the reader drops the movement of the hips through space, which has to be recovered first. Not now: Super, joints generated beside the video, more reading of frozen Cosmos.
+
+Real 3D joints of walking gorillas without video: Ito 2026, zenodo 21784326 (3 animals, 16 trials, 60 Hz, CC BY 4.0).
