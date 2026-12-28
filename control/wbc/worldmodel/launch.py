@@ -62,6 +62,11 @@ JOBS = {
         question='Does untrained Wan2.2-5B make a chimpanzee move more believably than Cosmos 3 Edge from the same first pictures?',
         decision='Which small video model gets our ape clips as training (plan of 2026-12-28, step 1).',
         cheaper_check='Published physics scores favour Wan (48 against 27, 2612.11319), but nobody shows animals.'),
+    'read-video': dict(_BASELINE, stage_script='control/wbc/worldmodel/read_video.py', gpu='T4', hard_deadline_s=4800, stall_s=1500, commands=[dict(name='read', timeout_s=3600, argv=[
+        'control/wbc/worldmodel/read_video.py', 'read', '--data', 'data', '--out', 'evidence/read'])], provider_policy=dict(executionTimeout=5_100_000, ttl=10_800_000),
+        question='Which movements in the generated ape clips we already have can be read as 3D joints and repaired into physically possible ones?',
+        decision='Whether generated video gives movements we did not animate ourselves (plan of 2026-12-28, step 3).',
+        cheaper_check='None: the clips exist, only reading them needs a card.', value='Tests the plan without generating anything new.'),
     # MoCapAnything V2's decoder on DINOv2 and on frozen Cosmos 3 Edge, same samples (reader.py); the video encoder wants more than a T4
     'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='L4', hard_deadline_s=8700, stall_s=2400, commands=[dict(name='reader', timeout_s=8100, argv=[
         'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '7500', '--see-until', '3000'])], provider_policy=dict(executionTimeout=9_000_000, ttl=14_400_000),
@@ -133,7 +138,7 @@ def main():
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
-        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'reader.py', 'wan_video.py', 'bootstrap.sh')}
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'reader.py', 'wan_video.py', 'read_video.py', 'bootstrap.sh')}
         files.update({f'data/{p.name}': p for p in sorted(p for p in (a.work / 'data').iterdir() if p.is_file())})
         L.members = lambda motions: files
         L.PLAN = dict(L.PLAN, motion=next(iter(files)))  # the shared bundler checks that its plan's input exists
