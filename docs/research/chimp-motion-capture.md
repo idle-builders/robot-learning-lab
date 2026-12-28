@@ -808,3 +808,58 @@ picture are not counted against a frame unless they displace visible ones, as in
 | forward roll | 8 / 2 / 2 | skeleton collapses, where the ape melts |
 | side tumble | 8 / 3 / 1 | legs collapse |
 | get up from the back | 7 / 3 / 2 | knees on the belly, legs tangled |
+
+## State at the end of 2026-12-28, for the movement design
+
+Start here for the next round. Order set by the owner: "Current focus start image, then movement generation / tuning , then video generation, then training and validation data split, the phases after are still open".
+
+**The owner's decisions and rules in force**
+
+- Of 50 painted clips the owner judged 42: 20 approved, 22 rejected, 18 of them for the movement. Joints follow the video well; many movements are not physically right or not right for the species, and the first pictures visibly come from an image program.
+- Movements are designed anew from real videos, "one agent per movement which goes out to study real primate videos to get an understanding where it applies and which variations are necessary for which primate type".
+- First pictures are real photographs or frames of real videos: "at least 50 start images probably more like 100-200 to be able to work off of 10 or so movements and get the correct orientation for from that move for that start image". Pose and direction of the picture have to fit the movement.
+- The owner reviews the 3D animation together with its start picture, objects included, each movement once, and only when every check passes. Nothing is painted before that approval; afterwards every clip is approved too.
+- Videos made by Cosmos are never training data. Typical values and the movements a species really does come from published research.
+
+**What exists and works** (tools in `control/wbc/worldmodel/`, data in the main folder's `artifacts/ape-clips/`, never in Git)
+
+| what | where and how | state |
+|---|---|---|
+| physics check | `.venv-control/bin/python -B control/wbc/worldmodel/moves_physics.py --prove`; `--move chimp:gallop` for one movement | 58 of 58 proofs right; of the 50 old clips 22 pass |
+| page and its gate | `.venv-pose/bin/python control/wbc/worldmodel/moves_page/export.py [ENTRIES OUT PHYSICS_DIR]`, entry format in its header; `from_moves.py` writes entries for the old movements | shows 0 of the 32 old movements, as it should: none has a real start picture |
+| typical values | `primate_values.json`, 248 entries: speed, stride, jumps, joint angles, body sizes | sources in every entry; some second-hand or read off graphs, said there |
+| who does what | `primate_repertoire.json`, 249 entries: how often a species does a movement, where, who | shares have different bases: read `share_of` |
+| closed-off look at downloads | `SCRIPT=video_look.py control/wbc/worldmodel/reader_data.sh sheets DIR` | used on three videos |
+| old clips and decisions | `repaint/`, `page/clips.json`, `page/decisions/`, physics reports in `moves_physics/` | 50 clips with joints |
+| real videos | `real-videos/`, makers and licences in `SOURCES.md` | two usable stretches: mountain gorilla climbing a trunk, pictures 432-575 at 25/s; lowland gorilla standing on three limbs and bringing a fig to its mouth, 224-314 at 30/s. No walk. The orangutan's fur hides its limbs |
+
+**Unfinished**
+
+- **Start images: the search is still running**, started again in the evening. Pictures in `artifacts/ape-clips/start-images/SPECIES/NNN/start.png`, lists beside them (`chimpanzee-bonobo.json`, `gorilla.json`, `orangutan-gibbon.json`, `monkeys.json`: movements each can start, direction, support, source and licence). Final counts follow; the owner has accepted none yet.
+- **Hands that grip, a back that bends, bodies for orangutan, gibbon, siamang and baboon**: `plain_ape.py` on the local branch `ape-movements-unfinished` (5cd0914d7), unreviewed. The physics check and the page do not know them: `--prove` stops at the orangutan, which has no weight there. Many sizes of the new bodies are assumed; the comments say which.
+- **3D joints from marks in one real video**: `video_fit.py` on the same branch. Its own proof fails. Limits set beforehand: middle joint error 8 % of trunk, elbow and knee 10 degrees. Four measured gorilla walks, three made-up cameras each, no animal's own lengths used:
+
+  | walk to the line of sight | joints, % of trunk | elbow, degrees | knee, degrees | inside the limits |
+  |---|---|---|---|---|
+  | 90, from the side | 6.9-8.7 | 13.4-19.0 | 3.0-6.1 | 0 of 3 |
+  | 60 | 6.4-7.3 | 6.5-6.8 | 3.1-4.7 | 3 of 3 |
+  | 120 | 7.7-8.6 | 3.1-5.9 | 2.8-3.5 | 2 of 3 |
+  | 45 | 10.4-13.2 | 5.3-10.2 | 5.9-7.2 | 0 of 3 |
+
+  The first versions had 0 of 12; corrections to size, sideways posture and how fast swinging hands and feet may speed up brought 5. The last of these was taken from all 16 measured walks, the four tested ones too, so 5 of 12 is on the kind side. No real video has been fitted and no movement made from one.
+
+**Known errors of the old movements** (one reading of the papers; check against the source before use)
+
+- Climbing: hand and foot land in reversed order, elbows never straighten (85-88 degrees; wild chimps 126 going up, 160 down), climbing down is climbing up played backwards, the gorilla's cycle is short (2.0 against 2.7 s).
+- Bonobo jump: starts too upright, leaves too straight, hips dip at the push; also a trained laboratory test, not typical behaviour. Bonobo knuckle walk: trunk 15 instead of about 30 degrees.
+- Chimp: upright walk uses the numbers of five-year-olds on an adult; knuckle walk 1.07 s a stride, adults 1.35; gallop stride 1.47 m, fast chimps about 2.0-2.5.
+- Upright walk and gallop fall in all three species; moving the trunk about 4 cm sideways and 2 cm back lets the chimp's upright walk pass. In arm hangs the branch runs through the hand. Seated hands rest on air.
+- Chest beat lasts 1.5 s, typical .65 s; the trunk does not answer the arms.
+
+**Known limits**
+
+- The physics check found 16 of 18 movements the owner rejected and also flags 7 of 20 approved ones. One rule was written after those decisions were known, so new movements are its first real test. Grip strength and friction are assumed. It does not see whether a movement looks like the species.
+- The page's limits for the fit to the start picture (5 % of trunk on average, worst joint 10 %, at least 10 marked joints) are not approved by the owner. Touch gestures on a real iPad are untested.
+- Depth from one camera is unproven on real apes, and one camera cannot tell size.
+- YouTube's terms forbid downloading, also for CC BY clips: only Wikimedia Commons and similar sources so far.
+- No published numbers were found for ape gallop timing, arm-swing speed of the great apes, or how long sitting down, reaching and drinking take.
