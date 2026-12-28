@@ -2,8 +2,8 @@
 
 A component is built on its own from the skeleton and its own code into the part store, never into a fixed path:
 <main checkout>/.cache/work/parts/<component>/<version>/ (one GLB per part in metres, STEPs at final, build.json), shared
-by every checkout. A version is immutable; its id is a hash of the component, the level and every file the build read
-(Python files by their code, comments and docstrings not counted). Building again when nothing it read changed reuses
+by every checkout; a version nobody used for 3 days is deleted (infra/storage/cleanup.py). A version is immutable; its id
+is a hash of the component, the level and every file the build read (Python files by their code, comments and docstrings not counted). Building again when nothing it read changed reuses
 the version in a fraction of a second. The body is a pin file (robot/body/pins.yaml: component -> version or latest);
 `resolve` lists the pinned versions' parts.
 
@@ -123,18 +123,29 @@ def why_stale(v: dict) -> str | None:
     for r, h in v["dirs"].items():
         if GC.dir_state(ROOT, r) != h:
             return f"changed: {r}"
+    for f in outputs(v):
+        if not f.is_file():
+            return f"missing output: {f.name}"
+    return None
+
+
+def outputs(v: dict) -> list[Path]:
+    """The part files of a version."""
     suffixes = (".glb", ".step") if v["level"] == "final" else (".glb",)
     folder = store() / v["component"] / v["version"]
-    for part, row in v["parts"].items():
-        for f in row.get("files") or [part + s for s in suffixes]:     # versions record their files; older ones by level
-            if not (folder / f).is_file():
-                return f"missing output: {f}"
-    return None
+    return [folder / f for part, row in v["parts"].items()
+            for f in row.get("files") or [part + s for s in suffixes]]     # versions record their files; older ones by level
+
+
+def used(v: dict) -> bool:
+    """Keep the whole version folder for another 3 days; False when a file of it is gone."""
+    folder = store() / v["component"] / v["version"]
+    return GC.cachefs.used(*outputs(v), folder / "version.json", *folder.glob("*"))
 
 
 def current(comp: str, level: str, versions=None):
     for v in index(comp) if versions is None else versions:
-        if v["level"] == level and why_stale(v) is None:
+        if v["level"] == level and why_stale(v) is None and used(v):
             return v
     return None
 
@@ -202,6 +213,8 @@ def _finish(comp: str, level: str, note: str, rc: int, tmp: Path, started_ns: in
     (tmp / "version.json").write_text(json.dumps(v, indent=1))
     dst = store() / comp / digest
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_dir() and not (dst / "version.json").is_file():      # partly deleted: not a version any more
+        shutil.rmtree(dst, ignore_errors=True)
     try:
         os.replace(tmp, dst)
     except OSError:
@@ -359,7 +372,7 @@ def resolve(pins: dict | None = None) -> dict:
         if want == "latest":
             v = current(comp, "final", vs) or current(comp, "draft", vs)
         else:
-            v = next((x for x in vs if x["version"] == want), None)
+            v = next((x for x in vs if x["version"] == want and used(x)), None)
         newest = vs[0] if vs else None
         files = {p: str((store() / comp / v["version"] / f"{p}.glb").relative_to(store())) for p in v["parts"]} if v else {}
         out[comp] = dict(pinned=want, version={k: x for k, x in (v or {}).items() if k not in {"reads", "dirs"}} or None,
