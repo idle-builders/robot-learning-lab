@@ -714,3 +714,7 @@ Physics is measured before repair, every rejected clip is counted, and repaired 
 useless for learning gravity; the reader drops the movement of the hips through space, which has to be recovered first. Not now: Super, joints generated beside the video, more reading of frozen Cosmos.
 
 Real 3D joints of walking gorillas without video: Ito 2026, zenodo 21784326 (3 animals, 16 trials, 60 Hz, CC BY 4.0).
+
+**Step 2, stopped before any GPU time (2026-12-28, `mbw.py`, `mbw.sh`).** The ape of MBW-Zoo is a young gorilla; 13 frames are marked by hand in both views, all 16 joints. The two phones stood almost side by side: the background puts them
+about 2-7 degrees apart (rough, focal length unknown), and after matching size, turn and shift the marks of the two views differ by 4.3 % of ape size, sideways barely more than up and down (4.1 against 3.5 %). A second camera beside the first can move joints sideways
+only, so about 2 % is depth and the rest marking error: right and wrong depth would score alike. Usable as a real 2D test on a gorilla (26 marked pictures), not for depth. No other open video of an ape from two cameras was found.
