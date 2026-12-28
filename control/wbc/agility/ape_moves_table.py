@@ -9,11 +9,12 @@ that can be judged gets a '+' where that is below the fastest one swept (130%). 
 import argparse
 import itertools
 import json
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
 
-from ape_moves_needs import COVER, HALVES, LOWER, RELEVANT, TODAY, UPPER
+from ape_moves_needs import COVER, HALVES, LOWER, RELEVANT, STEPS, TODAY, UPPER
 
 JUDGED = 2 / 3
 MEASURED = ('knuckle_walk', 'upright_walk', 'climb', 'squat_jump', 'chest_beat')  # moves.MOVES 'timing': timing from published numbers
@@ -28,6 +29,19 @@ WIDEST, MOST, SLACK = 60, 2 / 3, 1.1
 
 def label(mid):
     return SHORT.get(mid, mid.replace('RobStride ', '').upper())
+
+
+def common_rows(series):
+    """Combine apes at the same speed before finding a maximum. Coverage can have gaps."""
+    by_speed = {}
+    for rows in series:
+        for r in rows:
+            by_speed.setdefault(r['k'], []).append(r)
+    for k, rows in by_speed.items():
+        if len(rows) == len(series):
+            yield dict(k=k, explained=min(r['explained'] for r in rows),
+                       cover={g: min(r['cover'][g] for r in rows) for g in rows[0]['cover']},
+                       heat={g: max(r['heat'][g] for r in rows) for g in rows[0]['heat']})
 
 
 def reach(rows, groups, heat=False):
@@ -50,16 +64,18 @@ class Report:
             self.by.setdefault((r['move'], r['half'], r['motor']), []).append(r['rows'])
         self.moves = sorted({r['move'] for r in self.d['sweep']}, key=lambda m: (m != 'knuckle_walk', -self.top(m), m))
 
+    @lru_cache(None)
     def cell(self, move, half, motor, groups=None, heat=False):
         """Worst ape of the movement."""
-        return min((reach(rows, groups or HALVES[half], heat) for rows in self.by[move, half, motor]), key=lambda x: (x[0], x[1]))
+        return reach(common_rows(self.by[move, half, motor]), groups or HALVES[half], heat)
 
     def count(self, half, motor, k, heat=False):
         """(movements the motor manages at share k or faster, movements that can be judged there). Or faster: one frame more or less decides at single steps of the sweep."""
         return tally([self.cell(mv, half, motor, heat=heat) for mv in self.moves], [self.top(mv) for mv in self.moves], k)
 
+    @lru_cache(None)
     def top(self, move):
-        return min(reach(rows, LOWER)[1] for rows in self.by[move, 'lower', 'st3025'])
+        return self.cell(move, 'lower', 'st3025')[1]
 
 
 def full(cell, want=100):
@@ -75,7 +91,8 @@ AIMS = {'floor, calm': (HOLDS + HARD, 100), 'floor, all': (HOLDS, 90), 'everythi
 def pick(R):
     """Per aim and half the cheapest set of at most two kinds of 24-48 V motor that manages its movements, peaks only."""
     out = {}
-    mots = [m for m in RELEVANT if any(m not in beaten(R, h) for h in HALVES)]
+    lost = [beaten(R, h) for h in HALVES]
+    mots = [m for m in RELEVANT if any(m not in excluded for excluded in lost)]
     for name, (skip, want) in AIMS.items():
         s = {}
         for half, groups in HALVES.items():
@@ -112,14 +129,15 @@ def columns(R):
 
 def beaten(R, half):
     """motor -> why it does not fit that half; what is not in here fits. Counted when movements are repeated without a pause."""
-    n = {m: [R.count(half, m, k, True)[0] for k in SPEEDS] for m in RELEVANT}
+    n = {m: [R.count(half, m, k, True)[0] for k in STEPS] for m in RELEVANT}
+    at80 = list(STEPS).index(.8)
     size = lambda m: R.mot[m]['mass_kg'] * R.mot[m]['price_usd']  # noqa: E731
     out = {}
     for m in columns(R):
         if RELEVANT[m] > WIDEST:
             out[m] = f'{RELEVANT[m]:g} mm wide'
-        elif n[m][1] < MOST * R.count(half, m, .8)[1]:
-            out[m] = f'{n[m][1]} at 80%'
+        elif n[m][at80] < MOST * R.count(half, m, .8)[1]:
+            out[m] = f'{n[m][at80]} at 80%'
     for m in columns(R):
         by = [o for o in columns(R) if o not in out and o != m and all(R.mot[o][q] <= SLACK * R.mot[m][q] for q in ('mass_kg', 'price_usd'))
               and all(x >= y for x, y in zip(n[o], n[m])) and (n[o] != n[m] or size(o) < size(m))]
@@ -180,7 +198,7 @@ def draw(R, png):
             y = rows + .5 + i
             for x, m in enumerate(cols):
                 ax.text(x + .5, y + .5, str(R.count(half, m, k)[0]), ha='center', va='center', color=ink, fontsize=17, fontweight='bold')
-            ax.text(-.12, y + .5, f'manages at {100 * k:.0f}%, of {R.count(half, cols[0], k)[1]}', ha='right', va='center', color=ink, fontsize=13, fontweight='bold')
+            ax.text(-.12, y + .5, f'manages {100 * k:.0f}% or more, of {R.count(half, cols[0], k)[1]}', ha='right', va='center', color=ink, fontsize=13, fontweight='bold')
         ax.plot([-n * .36, n], [rows + .25] * 2, color=soft, lw=.8, clip_on=False)
         ax.set_xlim(0, n)
         ax.set_ylim(rows + .6 + len(SPEEDS), 0)
@@ -188,7 +206,7 @@ def draw(R, png):
             q = R.mot[m]
             ax.text(x + .5, -1.45, f"{q['mass_kg'] * 1e3:.0f} g\n${q['price_usd']:.0f}", ha='center', va='bottom', fontsize=15, color=ink, fontweight='bold')
             ax.text(x + .5, -.15, f"{q['peak']:.1f} N m\n{q['w0']:.0f} rad/s", ha='center', va='bottom', fontsize=12, color=ink)
-            ax.text(x + .5, -2.75, label(m), ha='center', va='bottom', fontsize=10.5, color=soft)
+            ax.text(x + .5, -2.75, label(m), ha='center', va='bottom', fontsize=9, color=soft)
         ax.set_xticks([])
         ax.set_yticks(np.arange(rows) + .5, [f"{mv.replace('_', ' ')}{'' if R.top(mv) >= 130 else f' (to {R.top(mv)}%)'}" for mv in R.moves], fontsize=14, color=ink)
         ax.tick_params(length=0)
@@ -196,11 +214,11 @@ def draw(R, png):
             sp.set_visible(False)
         ax.text(-.36, 1.0 + 3.9 / (rows + .6 + len(SPEEDS)), 'LEGS: this motor on all 12 hip, knee and ankle joints' if half == 'lower' else 'ARMS: this motor on all 8 shoulder and elbow joints', fontsize=19, color=ink, fontweight='bold', transform=ax.transAxes)
     fig.text(.02, .988, 'How fast can each motor do our ape movements?', fontsize=25, color=ink, fontweight='bold', va='top')
-    lines = ('Every motor of our research list that fits by strength, speed, weight, price and size.',
+    lines = ('Motors of our research list that fit legs or arms by strength, speed, weight, price and size.',
              'Number = fastest speed it manages in %, tried from 10 to 130. 100 = the ape\'s movement scaled',
              'to the 50 cm robot; the animation as it plays is about 55. "no" = not even at 10.',
-             '"+" = manages the fastest speed that can be judged; faster, the movement itself is impossible.',
-             'Orange corner = overheats at that speed when repeated without a pause.',
+             '"+" = manages the fastest speed that can be judged; faster is not possible to judge.',
+             'Orange corner = above its continuous rating at that speed: overheats if repeated without a pause.',
              'Calculated for a perfect controller: no margin for pushes or errors.')
     fig.text(.02, .970, '\n'.join(lines), fontsize=13.5, color=soft, va='top', linespacing=1.3)
     fig.subplots_adjust(left=.28, right=.985, top=.822, bottom=.012, hspace=.235)
@@ -209,7 +227,7 @@ def draw(R, png):
 
 def sets_cell(sets, name, move, half, heat=False):
     rows = [r['rows'] for r in sets['sweep'] if r['move'] == move and r['half'] == name]
-    return min((reach(x, HALVES[half], heat) for x in rows), key=lambda x: (x[0], x[1]))
+    return reach(common_rows(rows), HALVES[half], heat)
 
 
 def show_sets(R, sets, chosen):
@@ -241,12 +259,12 @@ def rules(R, others):
     for half in HALVES:
         print(f'\n**{half} body**, movements managed at ' + ' / '.join(f'{100 * k:.0f}%' for k in SPEEDS) + '\n\n| motor | ' + ' | '.join(ways) + ' |\n|---|' + '---|' * len(ways))
         for m in columns(R):
-            print(f'| {label(m)} | ' + ' | '.join(' / '.join(str(sum(min(f(rows, half, c) for rows in Q.by[mv, half, m]) >= round(100 * k) for mv in Q.moves)) for k in SPEEDS) for Q, f, c in ways.values()) + ' |')
+            print(f'| {label(m)} | ' + ' | '.join(' / '.join(str(sum(f(common_rows(Q.by[mv, half, m]), half, c) >= round(100 * k) for mv in Q.moves)) for k in SPEEDS) for Q, f, c in ways.values()) + ' |')
 
 
 def against(R, O):
     """How much another smoothing (ape_moves_needs.py --smooth) changes the reachable shares and the needs."""
-    d = np.array([R.cell(mv, h, m)[0] - O.cell(mv, h, m)[0] for mv in O.moves for h in HALVES for m in O.mot if m in R.mot])
+    d = np.array([R.cell(mv, h, m)[0] - O.cell(mv, h, m)[0] for mv in O.moves for h in HALVES for m in O.mot if (mv, h, m) in O.by and (mv, h, m) in R.by])
     print(f'{len(d)} cells: {np.mean(d == 0):.0%} the same, {np.mean(np.abs(d) <= 10):.0%} within one step of 10%, mean change {d.mean():+.1f}, largest {d[np.abs(d).argmax()]:+d}')
     for q, i in (('torque_Nm', 1), ('speed_rad_s', 1)):
         x = np.array([[M['motions'][k]['groups'][g][q][i] for M in (R.d, O.d)] for k in O.d['motions'] for g in ('hip_pitch', 'knee', 'ankle_pitch', 'shoulder_pitch', 'elbow')])

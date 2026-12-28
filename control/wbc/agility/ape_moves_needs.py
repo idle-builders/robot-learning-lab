@@ -12,7 +12,7 @@ body falls, swings and jumps as the big one does. The ape's clock time, unscaled
 speeds by k and accelerations by k^2. Swept from 10% to 130%.
 
 Which motor: a movement is possible at share k when, on every joint of that half of the body, at least COVER of the explained frames lie inside
-the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over the clip against the rated torque.
+the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over explained frames against the rated torque.
 Lower body = hip, knee, ankle; upper body = shoulder, elbow (the leg / arm split of demand.py and allocation.py). One half is swept at a time
 with today's motors on the other.
 
@@ -355,7 +355,7 @@ def main():
     rep = dict(mass_kg=dyn(None).mg / G, motions={}, sweep=[], motors=_S['mot'])
     with Pool(a.jobs, _start, (xml, None, a.smooth, a.margin)) as pool:
         steps = (1., .1) if a.needs_only else STEPS
-        store = a.out / 'motions.pkl'  # a few hundred MB of scratch: the balanced movements, about 15 min to make
+        store = a.out / ('motions.pkl' if a.smooth == B.SMOOTH_S else f'motions-{a.smooth}.pkl')  # a few hundred MB of scratch: the balanced movements, about 15 min to make
         mos = pickle.loads(store.read_bytes()) if store.exists() else {}
         new = [(*u, float(k)) for u in uniq for k in steps if (*u, float(k)) not in mos]
         if new:
