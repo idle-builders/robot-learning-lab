@@ -769,26 +769,28 @@ No training of the video model. Nano (16B) first, Super (64B) after it if Nano i
 
 ### The fast Super on ten movements (2026-12-28, `super_fast.py`, rented H200, $4.69)
 
-`Cosmos3-Super-Image2Video-4Step`, untrained: about 40 s for a clip of 189 frames at 480p. The same words were asked for at 12, 24, 30 and 60 frames a second. The pull in the hops (`clock.py`, ape size assumed, good to about 20 %) says at which rate a
-clip would have to be played for gravity to be right: asked 12 gives 28-43, asked 24 gives 44-55, asked 30 gives 39-67, asked 60 gives 48-85. So the falling is plausible and only the clock is off; asking for 60 comes nearest to real time. Measured
+`Cosmos3-Super-Image2Video-4Step`, without further training: about 40 s for a clip of 189 frames at 480p. The hops prompt was tested at 12, 24, 30 and 60 frames a second. The pull in the hops (`clock.py`, ape size assumed, good to about 20 %) says at which rate a
+clip would have to be played for gravity to be right: asked 12 gives 28-43, asked 24 gives 44-55, asked 30 gives 39-67, asked 60 gives 48-85. Asking for 60 comes nearest to real time in this sample. The fitted arcs alone cannot establish that timing is the only error. Measured
 on hops and jumps only; walking, running and chest beating are not measured yet.
 
 ### Joints on those ten (2026-12-28, `read_video.py`, Colab T4, 11 min; `joints_look.py`)
 
-The rule was set before anyone looked: a frame counts when head and trunk, legs and arms, as far as visible, lie on the right limb within about one limb width; a clip is followed at 10 of 12 evenly spaced frames. An independent agent judged all 120.
+An independent viewer scored the reader’s **2D predictions** on 12 evenly spaced frames per clip (120 total). Under the rule set before viewing, the visible head, trunk, hips, knees, ankles, shoulders, elbows and wrists must lie within about one limb width of the correct part. Hidden joints, fingers and toes do not count. A clip needs at least 10 of 12.
 
-| clip | frames on the ape, of 12 | bones vary, % of ape size | the video itself |
-|---|---|---|---|
-| hops | 12 | 7.8 | |
-| run on two legs | 12 | 7.6 | crouched, mostly on four limbs, not a two-legged run; near and far leg swap at 177-181 |
-| chest beat | 12 | 6.5 | |
-| knuckle walk | 12 | 6.2 | |
-| leap onto a crate | 12 | 8.5 | top of the head cut off from about 86 |
-| vertical jump | 11 | 11.3 | head and arms out of the picture, about 69-172 |
-| scramble over a log | 10 | 8.1 | far hand without a forearm, 104-128 |
-| forward roll | 9 | 18.0 | body melts, about 68-126 |
-| side tumble | 9, 1 unsure | 14.0 | extra limb 72-96; rolls onto the back and returns the same way |
-| get up from the back | 7 | 13.5 | the legs swap identity while rolling over |
+The revised video plays all 189 frames per clip at the requested 60 frames/s, overriding the files’ 24 frames/s metadata. It overlays the **3D projection**. The sheets retain the scored 2D predictions. For each frame we fit scale and translation to those predictions using the camera-facing coordinates of the 3D joints. The gap is the median joint distance as a percentage of the larger 2D joint span (width or height), then the median over all 189 frames. Bone variation is the median across 18 bones of each length’s standard deviation over time divided by its own mean.
 
-**7 of 10 followed, thinly.** In the vertical jump the reader invents the arms it cannot see; counted as wrong, that clip has 8 of 12 and the result is 6 of 10. Hands and toes are clearly worse than the main joints. Where the reader fails the video is
-often wrong too, so a better reader alone will not rescue the roll. The 3D shape was judged by eye only; nothing here measures true depth.
+| clip | frames on the ape, of 12 | bone variation (%) | 3D to own 2D gap (%) | the video itself |
+|---|---|---|---|---|
+| hops | 12 | 7.8 | 3.5 | |
+| run on two legs | 12 | 7.6 | 3.2 | crouched, mostly on four limbs, not a two-legged run; near and far leg swap at 177-181 |
+| chest beat | 12 | 6.5 | 5.1 | |
+| knuckle walk | 12 | 6.2 | 3.4 | |
+| leap onto a crate | 12 | 8.5 | 5.3 | top of the head cut off from about 86 |
+| vertical jump | 11 | 11.3 | 4.2 | head and arms out of the picture, about 69-172 |
+| scramble over a log | 10 | 8.1 | 5.2 | far hand without a forearm, 104-128 |
+| forward roll | 9 | 18.0 | 6.9 | body melts, about 68-126 |
+| side tumble | 9, 1 unsure | 14.0 | 6.5 | extra limb 72-96; rolls onto the back and returns the same way |
+| get up from the back | 7 | 13.5 | 5.3 | the legs swap identity while rolling over |
+
+**7 of 10 followed in 2D.** In the vertical jump the reader invents the arms it cannot see; counted as wrong, that clip has 8 of 12 and the result is 6 of 10. Hands and toes are clearly worse than the main joints. Where the reader fails the video is
+often wrong too, so a better reader alone will not rescue the roll. Agreement between the two predictions cannot establish true depth.

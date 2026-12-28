@@ -2,8 +2,8 @@
 
     .venv-pose/bin/python control/wbc/worldmodel/joints_look.py JOINTS.npz CLIP_DIR OUT_DIR --fps 60 [--only NAME ...]
 
-NAME.mp4: left the video with the read 2D joints, right the 3D skeleton from the camera's side and turned 90 degrees, every frame, one scale per clip, nothing smoothed. all.mp4: the clips one after another, below 30 MB.
-NAME.jpg: 12 evenly spaced frames cut around the ape. report.json and the printed table: the numbers. The joints are measured from the hips, so the 3D side does not know the height above the ground: the lowest joint is set on it.
+NAME.mp4: left the video with the 3D joints fitted to the 2D predictions each frame, right the 3D skeleton from the camera's side and turned 90 degrees, both side panels at one scale per clip, nothing smoothed. all.mp4: the clips one after another, below 30 MB.
+NAME.jpg: 12 evenly spaced frames cut around the ape with the reader's own 2D predictions. report.json and the printed table: the numbers. The joints are measured from the hips, so the 3D side does not know the height above the ground: the lowest joint is set on it.
 """
 import argparse
 import json
@@ -51,12 +51,19 @@ def skeleton(X, h):
     return [(s, np.stack([SIDE / 2 + (a - (a.max() + a.min()) / 2) * z, up], -1)) for s, a in zip(("3D, camera's side", '3D, turned 90 degrees'), flat)], ground
 
 
+def project(uv, X):
+    """Orthographic camera with one scale and a translation fitted to the reader's 2D joints per frame."""
+    A = X[..., :2] * [1, -1]
+    A -= A.mean(1, keepdims=True)
+    centre = uv.mean(1, keepdims=True)
+    s = (A * (uv - centre)).sum((1, 2)) / (A * A).sum((1, 2))
+    return A * s[:, None, None] + centre
+
+
 def numbers(uv, X, w, h):
     bones = np.stack([np.linalg.norm(X[:, a] - X[:, b], axis=-1) for a, b in BONES], -1)
-    A = np.stack([X[..., 0], -X[..., 1]], -1)
-    A, q, size = A - A.mean(1, keepdims=True), uv - uv.mean(1, keepdims=True), np.ptp(uv, axis=1).max(-1)
-    s = (A * q).sum((1, 2)) / (A * A).sum((1, 2))
-    off = np.median(np.linalg.norm(A * s[:, None, None] - q, axis=-1) / size[:, None], 1) * 100
+    size = np.ptp(uv, axis=1).max(-1)
+    off = np.median(np.linalg.norm(project(uv, X) - uv, axis=-1) / size[:, None], 1) * 100
     wander = bones.std(0) / bones.mean(0) * 100
     out = dict(frames=len(uv), off_2d=np.median(off), bones=np.median(wander), worst_bone=wander.max(), worst_bone_is=R.NAMES[BONES[wander.argmax()][0]])
     for k, a, ape in (('2d', uv, np.median(size)), ('3d', X, np.median(np.ptp(X, axis=1).max(-1)))):
@@ -82,6 +89,7 @@ def clip(name, video, uv, X, out, fps):
     dx, dy = (W - w * z) / 2, (H - h * z) / 2
     M = np.array([[z, 0, dx], [0, z, dy]])
     title, (views, ground), n = plain(name), skeleton(X, H // 2), 0
+    projected = project(uv, X)
     show = np.linspace(0, len(uv) - 1, 12).round().astype(int).tolist()
     a, b = 744, 558  # a tile of the sheet; one cut size for all, moved into the picture where it can be
     g = a / min(max(np.ptp(uv[..., 0], 1).max(), np.ptp(uv[..., 1], 1).max() * a / b) * 1.25, w)
@@ -91,12 +99,12 @@ def clip(name, video, uv, X, out, fps):
             if t < len(uv):
                 page = np.zeros((TOP + H, W + SIDE, 3), np.uint8)
                 page[:TOP] = INK
-                x = text(page, title, 20, 44, 1.2)
+                x = text(page, title + " (3D projection)", 20, 44, 1.2)
                 for s, c in SHOWN:
                     cv2.circle(page, (x + 50, 34), 11, c, -1, cv2.LINE_AA)
                     x = text(page, s, x + 70, 43)
                 text(page, f'{t + 1}/{len(uv)}', W + SIDE - 150, 43)
-                page[TOP:, :W] = body(cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_AREA if z < 1 else cv2.INTER_LINEAR), uv[t] * z + (dx, dy))
+                page[TOP:, :W] = body(cv2.warpAffine(im, M, (W, H), flags=cv2.INTER_AREA if z < 1 else cv2.INTER_LINEAR), projected[t] * z + (dx, dy))
                 for k, (s, q) in enumerate(views):
                     tile = np.full((H // 2, SIDE, 3), PAPER, np.uint8)
                     tile[ground:] = EARTH
@@ -116,7 +124,7 @@ def clip(name, video, uv, X, out, fps):
             n = t + 1
     tiles += [np.zeros((b, a, 3), np.uint8)] * (12 - len(tiles))
     head = np.full((TOP, 3 * a, 3), INK, np.uint8)
-    x = text(head, title, 20, 44, 1.2)
+    x = text(head, title + " (2D)", 20, 44, 1.2)
     for s, c in SHOWN:
         cv2.circle(head, (x + 50, 34), 11, c, -1, cv2.LINE_AA)
         x = text(head, s, x + 70, 43)
@@ -146,7 +154,8 @@ def main():
     z = np.load(a.joints)
     assert list(z['names']) == R.NAMES, 'other joints or another order than reader.py'
     names, report = a.only or [k[:-3] for k in z.files if k.endswith('_uv')], {}
-    print('in % of ape size'.ljust(26), 'frames  3D-own 2D  bones vary  worst bone         jump in picture          jump in 3D               outside')
+    print('Bone variation = SD / mean length (%), outside = % of joints, offsets and jumps = % of joint span')
+    print('clip'.ljust(26), 'frames  3D-own 2D  bones vary  worst bone         jump in picture          jump in 3D               outside')
     for n in names:
         r = report[n] = clip(n, a.clips / f'{n}.mp4', z[f'{n}_uv'], z[f'{n}_xyz'], a.out, a.fps)
         print(n.ljust(26), f"{r['frames']:6}{r['off_2d']:11}{r['bones']:12}  {r['worst_bone']:5} {r['worst_bone_is']:12} {r['jump_2d']:5} {r['jump_2d_is']:23} {r['jump_3d']:5} {r['jump_3d_is']:23} {r['outside']:5}",
