@@ -14,12 +14,12 @@ How a picture of a real ape and our own 3D animation become a video whose joints
 | output | 1920 x 1088, 97 pictures, 24 a second |
 | hold on the first picture | 0.3. At 1.0 the animal keeps its own body, 0.7 changes little, without a picture the plain 3D ape is copied as it is |
 | add-on in the second pass | on (`--stage-2-ic-lora`); off gives slightly crisper fur, holds the shape less |
-| seeds | clip i of a plan gets seed i + 1; both or several seeds before were alike |
+| seeds | clip i of a plan gets seed i + 1; two seeds of one picture differed by at most 5 points at any joint |
 | left out at the start | the first 8 pictures of a knuckle walk, the first 24 of every other movement: the painter needs that long to turn the first picture's ape into ours |
 | kept when | no joint shifted by 12 % or more of the shoulder-to-hip distance against the plain ape, elbows and knees within 15 %, fewer than 15 % more joints lost, body in the picture in 75 % of the pictures, and nothing wrong by eye |
 
 ```sh
-# 1. rent (the owner approves every rental and its cap), set up, about 10 minutes for the weights
+# 1. rent (the owner approves every rental and its cap), set up (70 GB of weights)
 python3 -I control/ape_movement/shared/pod.py create --gpu "NVIDIA RTX PRO 6000 Blackwell Server Edition" --hours 2 --max-usd 5.38 --hf-secret huggingface_read
 python3 control/ape_movement/shared/pod_files.py put control/ape_movement/videos/ltx.sh /root/ && python3 control/ape_movement/shared/pod_files.py 'cd /root; bash ltx.sh setup'
 # 2. plan a set, then either free first pictures (looks, refs, pick, choose) or pictures painted over our ape (first_picture.py inputs, paint, check, choose)
