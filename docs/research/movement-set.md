@@ -269,7 +269,7 @@ side view cannot show (depth, which foot carries the weight).
 Separate generations from other angles would not repeat the same motion, so each clip asks Google Flow for a split
 screen: side view left, front view right, "two synchronized static cameras filming the same moment". Three moves (biped
 hops, chest beat, knuckle-walk bounce), one 4 s 720p clip each, halves cut to 640x720 and tracked with `ape_track.py`
-(mean scores 0.74-0.96). Inputs: `.cache/work/ape-video/multiview/<move>-split.mp4`.
+(mean scores 0.74-0.96). Inputs: `artifacts/ape-video/multiview/<move>-split.mp4`.
 
 Same motion in both halves, up to a time offset (best-lag correlation of the vertical joint tracks, side vs front):
 

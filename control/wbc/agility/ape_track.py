@@ -1,6 +1,6 @@
 """Track a single ape's 2D joints through a video clip: detector -> SAM 2.1 mask track -> two pose models per frame.
 
-Step 2 of the movement set (owner 2026-12-24): joints from generated ape footage (.cache/work/ape-video/flow). Per clip:
+Step 2 of the movement set (owner 2026-12-24): joints from generated ape footage (artifacts/ape-video/flow). Per clip:
 1. YOLOX-m (COCO, multiclass) finds the animal in the first frames (largest person/animal box);
 2. SAM 2.1 base+ propagates that box as a mask through every frame, giving a tight box through rolls and spins;
 3. on each box, RTMPose-x body7-halpe26 (human, 26 joints incl. both hips, heels and toes) and ViTPose-b APT-36K

@@ -25,7 +25,7 @@ its hip and knee stops are 85 and 95 deg (the chimp folds 145 and 118), and the 
 Kinematic and quasi-physical: no simulation, no contact dynamics, no motor model; it states what an exact copy needs.
 
     APE0_MODEL_DIR=artifacts/robot/model/ape0-main .venv-control/bin/python -B control/wbc/agility/ape_demand.py \
-        --track .cache/work/ape-video/track --out DIR [--clips NAME ...] [--render]
+        --track artifacts/ape-video/track --out DIR [--clips NAME ...] [--render]
 """
 import argparse
 import json

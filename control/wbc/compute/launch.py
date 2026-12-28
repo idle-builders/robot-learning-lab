@@ -797,19 +797,19 @@ if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm
 # knuckle-walk with bounces (2), upright run, vertical jump, upright hops, jump down from a crate (2, no crate in the
 # world), get up from the belly (2), sit down and stand up, get up from the back (2). Same recipe as the ladder training: the three-tier t1
 # teacher continued for CHIMP_UPDATES PPO updates on the chimp tape, then scored per move. Tape:
-# .cache/work/chimp/main/eval (ape_motions.py --out .cache/work/chimp/main).
+# artifacts/chimp/main/eval (ape_motions.py --out artifacts/chimp/main).
 CHIMP_UPDATES = 300
 
 
 def _chimp_segments(body):
-    listing = ROOT / f'.cache/work/chimp/{body}/eval/motions.json'
+    listing = ROOT / f'artifacts/chimp/{body}/eval/motions.json'
     return [g['name'] for g in json.loads(listing.read_text())['motions'][0]['segments']] if listing.exists() else []
 
 
 if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm-20261108') and _chimp_segments('main'):
     PILOTS['chimp-train-main-20261224'] = dict(_PLAY, model_dir='artifacts/robot/model/ape0-main',
-        actuator='tier3-st3025-sts3250-c047', train_source='.cache/work/chimp/main/eval',
-        eval_source='.cache/work/chimp/main/eval', eval_segments=_chimp_segments('main'), evaluate_only=False,
+        actuator='tier3-st3025-sts3250-c047', train_source='artifacts/chimp/main/eval',
+        eval_source='artifacts/chimp/main/eval', eval_segments=_chimp_segments('main'), evaluate_only=False,
         init_from=_restored_teacher('t1-tier3-longarm-20261108'), iterations=CHIMP_UPDATES, plateau=None, train_s=4500,
         eval_modes=['teacher'], hard_deadline_s=8400, provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
         decision='Which chimp moves APE0 (main body) can follow in physics with a trained controller, and which joints '
@@ -823,7 +823,7 @@ if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm
 # The same twelve moves on the chimp-proportioned body (owner 2026-12-24: "3D chimp body in simulation"; model
 # robot/model/chimp/build.py -> artifacts/robot/model/ape0-chimp), at true time (ape_motions.py --true-time) and with the
 # oversized probe motor on every joint (chimp-oversized: 15.7 N m, 35.6 rad/s), so the run measures what the moves use
-# rather than where a motor gives out. Tape: .cache/work/chimp/chimp/eval. First run (2026-12-24, 23 min L4): every world fell
+# rather than where a motor gives out. Tape: artifacts/chimp/chimp/eval. First run (2026-12-24, 23 min L4): every world fell
 # within 0.1-0.8 s with the joints chattering, because the probe motor kept the ST3025 duty gain, so its 4x stall gave a
 # 4x stiffer loop that the 20 ms command delay could not hold (sidecar revision 7 now scales the gain to keep the ST3025's
 # stiffness). The rerun has CHIMP_BODY_UPDATES updates: 300 took 849 s, and a new body starts far from the teacher.
@@ -831,7 +831,7 @@ CHIMP_BODY_UPDATES = 900
 if 't1-tier3-longarm-20261108' in PILOTS and _restored_teacher('t1-tier3-longarm-20261108') and _chimp_segments('chimp'):
     PILOTS['chimp-train-chimp-20261224'] = dict(PILOTS['chimp-train-main-20261224'] if 'chimp-train-main-20261224' in PILOTS
         else _PLAY, model_dir='artifacts/robot/model/ape0-chimp', actuator='chimp-oversized',
-        train_source='.cache/work/chimp/chimp/eval', eval_source='.cache/work/chimp/chimp/eval',
+        train_source='artifacts/chimp/chimp/eval', eval_source='artifacts/chimp/chimp/eval',
         eval_segments=_chimp_segments('chimp'), evaluate_only=False, init_from=_restored_teacher('t1-tier3-longarm-20261108'),
         iterations=CHIMP_BODY_UPDATES, plateau=None, train_s=4500, eval_modes=['teacher'], hard_deadline_s=8400,
         provider_policy=dict(executionTimeout=8_600_000, ttl=14_400_000),
