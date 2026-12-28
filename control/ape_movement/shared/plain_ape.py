@@ -5,7 +5,7 @@
 The body is a smooth union of rounded cones around the skeleton, so it has no skin, seams or lumps for the painter to copy.
 The walk is solved, not copied: feet and knuckles stay where they land, the trunk moves on at constant speed, and the free
 numbers (hip height, trunk pitch, stride, reach, heel rise, hand tilt, shoulder travel) are fitted to published joint angles. Sources and what is
-assumed: docs/research/chimp-motion-capture.md. Writes DIR/SPECIES/{depth.npy,truth.npz,scene.json,photo.npy} and the
+assumed: docs/research/ape-movement-physics.md. Writes DIR/SPECIES/{depth.npy,truth.npz,scene.json,photo.npy} and the
 same walk as a film layout for painters that take pictures, not depth: clay.npy (grey), key.npy (green screen, one colour per body
 part) and natural.npy (rough true colours). Marks on the ground and a hedge stand still in the world, so the forward movement shows.
 """

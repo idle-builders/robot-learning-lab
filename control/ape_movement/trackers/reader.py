@@ -6,7 +6,7 @@ DIR holds real, zoo and painted as .npz and .mp4 from reader_data.py. A sample i
 the same five moments: DINOv2-large frames 0, 4, 8, 12, 16 one by one; Cosmos the whole second, read after five of its layers at a little noise, with an empty text, each layer shrunk to 256 numbers.
 The decoder gets our ape as its skeleton (19 joints, names, one reference pose and picture from a training clip of the same species) and answers with 3D places around the hips, seen from the camera, in shares of the species'
 largest reach. Added here: the place in the picture, as the mean of the patch centres weighted by where a joint looks (as in Joints, Camera, Action!, 2610.28632), and two numbers per joint and real source for the marking
-habits of its people. docs/research/chimp-motion-capture.md, 10. The run on single pictures with the untouched decoder beside it: commit 1ca363482.
+habits of its people. docs/research/ape-pose-trackers.md. The run on single pictures with the untouched decoder beside it: commit 1ca363482.
 """
 import argparse
 import json

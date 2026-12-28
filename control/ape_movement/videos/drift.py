@@ -1,6 +1,6 @@
 """How far a repainted ape moved away from the exact 3D joints it was painted over.
 
-    .venv-pose/bin/python control/wbc/worldmodel/drift.py --scenes DIR --clips chimp-render.mp4 chimp-full.mp4 ... --out DIR
+    .venv-pose/bin/python control/ape_movement/videos/drift.py --scenes DIR --clips chimp-render.mp4 chimp-full.mp4 ... --out DIR
 
 DIR/BODY/truth.npz comes from ape_scene.py; a clip is called BODY-something. Two views of the same question:
 outline: SAM 2.1's mask of the ape against the exact one (overlap, and how far the outline moved);
@@ -18,7 +18,7 @@ import cv2  # noqa: E402
 import imageio.v2 as imageio
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agility'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'wbc/agility'))
 import ape_track as tr  # noqa: E402
 
 SAME = {  # exact joint -> (animal model's name, human model's name)

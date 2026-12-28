@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[3]
+ROOT, SETS = HERE.parents[3], HERE.parents[1] / 'videos/sets'
 OLDER = '1b6837737', '2b9ca43fa', '2e0a27af8'  # every commit that changed moves.py, newest first, from when it lay in control/wbc/worldmodel/
 FPS = 24
 SPECIES = dict(chimp='chimpanzee', bonobo='bonobo', gorilla='gorilla')
@@ -111,7 +111,7 @@ def spells(on):
 def entry(c, versions, repaint, tmp, out):
     d, n = c['id'].split('-', 1)
     n = n.replace('-', '_')
-    line = next(x for x in (repaint / d / 'render.sh').read_text().splitlines() if f'--out l_{n} ' in x)
+    line = next(x for x in (SETS / d / 'render.sh').read_text().splitlines() if f'--out l_{n} ' in x)
     arg = lambda k, z: float(m[1]) if (m := re.search(rf'--{k}[= ](\S+)', line)) else z
     name, move = re.search('chimp|bonobo|gorilla', n)[0], c['move']
     z = np.load(repaint / d / f'painted/{n}.npz')
@@ -169,7 +169,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     versions, seen = {}, set()
     with tempfile.TemporaryDirectory() as tmp:
-        for c in json.loads((repaint / 'clips.json').read_text()):
+        for c in json.loads((SETS / 'clips.json').read_text()):
             if c['source'] == 'painted' and (c['move'], c['ape']) not in seen:
                 seen.add((c['move'], c['ape']))
                 entry(c, versions, repaint, tmp, out)

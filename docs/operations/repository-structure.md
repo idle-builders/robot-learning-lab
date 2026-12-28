@@ -12,6 +12,7 @@ robot/          the current robot, as code
 control/        the control system
   common/       MJLab tasks, motions and tapes, simulation models
   wbc/          whole-body controller: training setup, evaluation, compute jobs, registry.json
+  ape_movement/ videos of real-looking apes with 3D joints: start images, movements, painting, trackers, Cosmos
   skills/       per-skill policies, until the WBC supersedes them: training setups, registry.json
   perception/   perception system: identity, people, range, localization, sensor models, worlds
   behaviour/    learned option head and viewpoint routing

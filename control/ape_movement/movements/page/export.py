@@ -40,7 +40,7 @@ COAT = .015  # m; plain_ape.py's radii hold about 1.5 cm of coat, so contact is 
 AROUND = .02  # m of air between a palm and the pole that still counts as lying on it, as in moves_physics.py
 LEAN = .01, .3  # m and s: the balance point of an ape that stands still may be this far outside for this long; a body that starts to tip is falling after 0.3 s
 FIT = .05, .10, 10  # joints at time zero against the marked ones, in trunk lengths: on average, the worst one; and the fewest marks
-# share of body weight, chimpanzee: Schoonaert 2007 Table 2 as quoted in docs/research/chimp-motion-capture.md section 1; used for all three apes. Not ape_demand.MASS: those are the robot's motors.
+# share of body weight, chimpanzee: Schoonaert 2007 Table 2 as quoted in docs/research/ape-pose-trackers.md; used for all three apes. Not ape_demand.MASS: those are the robot's motors.
 MASS = dict(trunk=.558, head=.066, thigh=.063, arm=.035, shank=.029, fore=.027, foot=.018, hand=.016)
 LIMBS = {'left hand': 'lhand', 'right hand': 'rhand', 'left foot': 'lfoot', 'right foot': 'rfoot'}
 TABLE = dict(chimpanzee='chimp', bonobo='bonobo', gorilla='gorilla')

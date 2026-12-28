@@ -35,7 +35,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / 'shared')]
 import moves as M  # noqa: E402
 import plain_ape as A  # noqa: E402
 
-DATA = ROOT / 'artifacts/ape-movement'
+DATA, SETS = ROOT / 'artifacts/ape-movement', HERE.parent / 'videos/sets'
 OUT, VALUES = DATA / 'physics', HERE / 'primate_values.json'
 RATE, G = 200, 9.81
 OLD = ('2e0a27af8', '2b9ca43fa')  # earlier versions of the movements that painted clips were made with, from when the files lay in control/wbc/worldmodel/
@@ -61,7 +61,7 @@ AROUND = .02        # m of air between palm or sole and the pole that still coun
 STILL = .20         # m/s: slower than this a hand or foot counts as planted (stride times, ground shares, brushing)
 SLIDE = .50         # m/s: a part that touches and moves faster over the surface does not carry; below that it may, and the slide counts as slip
 SMOOTH_S = .06      # s, as in ape_needs.py
-LIMIT = dict(rest=.10, rest_time=.10,             # share of weight; share of time (docs/research/chimp-motion-capture.md: under 10 % of weight in 90 % of the pictures)
+LIMIT = dict(rest=.10, rest_time=.10,             # share of weight; share of time (docs/research/ape-movement-physics.md: under 10 % of weight in 90 % of the pictures)
              sink_limb=.03, sink_body=.05, sink_s=.10,  # m a hand or foot, another part may cut in, and for how long
              drift=.03,                           # m: a missing force of share r for T seconds carries the body r g T^2 / 2 off the course that its weight and supports give; as large as the
                                                   # error allowed for cutting in. 100 % for .08 s, 30 % for .14 s, 10 % for .25 s; a missing turn moves a point at leg's length, as the
@@ -509,10 +509,10 @@ def series(r, count, fps=24):
 def clip(id_):
     """A clip of the page: species, movement, the functions that made it, its used times and how well they give the stored joints."""
     st, *rest = id_.split('-')
-    c, d = '_'.join(rest), DATA / 'painted-clips' / st
+    c, d = '_'.join(rest), SETS / st
     p = next(e for e in json.loads((d / 'plan.json').read_text()) if e['clip'] == c)
     first = next(e for e in json.loads((d / 'check.json').read_text()) if e['clip'] == c).get('first_frame', 8)
-    z = np.load(d / 'painted' / f'{c}.npz')
+    z = np.load(DATA / 'painted-clips' / st / 'painted' / f'{c}.npz')
     X, names, fps = z['xyz'], [str(j) for j in z['joints']], float(z['fps'])
     m = re.search(rf'--out l_{c} .*?--start ([\d.]+)', (d / 'render.sh').read_text())
     start = float(m[1]) if m else 0.
@@ -693,7 +693,7 @@ def main():
         q = A.fit(s)[0]
         jobs = [(a.move.replace(':', '-'), (name, move, s, lambda t: M.skeleton(name, move, s, q, t), 0., int(24 * float(sec[0] if sec else 4)) + 1, M.pole(name, move, s), A.body, dict(version='now')))]
     else:
-        ids = a.ids or [c['id'] for c in json.loads((DATA / 'painted-clips/clips.json').read_text()) if c['source'] == 'painted']
+        ids = a.ids or [c['id'] for c in json.loads((SETS / 'clips.json').read_text()) if c['source'] == 'painted']
         jobs = ((i, clip(i)) for i in ids)
     rows, seen = [], []
     for id_, (name, move, s, f, t0, count, pole, body, source) in jobs:

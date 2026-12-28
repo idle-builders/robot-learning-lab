@@ -1,11 +1,11 @@
 """Version 0 of the goal: one model that makes an ape video and its 3D joints together. Cosmos 3 Edge (4B), whose per-frame "action" stream carries our joints, trained with small adapters on one card.
 
-    .venv-pose/bin/python control/wbc/worldmodel/ape_wam.py data OUT_DIR REPAINT_DIR      laptop: painted and plain clips with their joints, cut to the model's shape
+    .venv-pose/bin/python control/ape_movement/cosmos/ape_wam.py data OUT_DIR PAINTED_CLIPS_DIR      laptop: painted and plain clips with their joints, cut to the model's shape
     python ape_wam.py train --data DIR --out DIR [--tier 256|480] [--use painted|both]      GPU (launch.py's job ape-wam); goes on from DIR/checkpoint.pt when it is there
 
 A frame's 57 numbers: 18 joints from the hips' middle and the way of the hips since the window's first frame, metres, axes right / up / towards the camera (the camera turns with the ape's side, never around it).
 Modes, as the model was made for: picture and words -> video + joints (what we want), video -> joints, joints -> video. Noise as NVIDIA trains it (waver, shift 3 at 256p, 5 at 480p), video and action weighted alike.
-Held back everywhere, plain versions too: drink, swing_along, swagger, climb_down and five clips of known movements (reader.py). Corrections to trial.py after a review by Codex: docs/research/chimp-motion-capture.md, 12.
+Held back everywhere, plain versions too: drink, swing_along, swagger, climb_down and five clips of known movements (reader.py). Corrections to trial.py after a review by Codex: docs/research/ape-cosmos.md.
 """
 import argparse
 import json
@@ -32,14 +32,16 @@ MODES = (('policy', .6), ('inverse_dynamics', .25), ('forward_dynamics', .15))
 def data(out, repaint):
     import imageio.v2 as imageio
     import imageio.v3 as iio
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'training_data'))
     from reader_data import camera
+    SETS = Path(__file__).resolve().parents[1] / 'videos/sets'
     out.mkdir(parents=True, exist_ok=True)
     rows = {k: [] for k in ('kind', 'clip', 'move', 'ape', 'words', 'first', 'xyz', 'cam')}
     w = imageio.get_writer(out / 'clips.mp4', fps=24, codec='libx264', quality=None, macro_block_size=8, output_params=['-crf', '14', '-preset', 'fast', '-g', '97'])
     H, W = SHAPE[480]
     for d in ('set', 'set2', 'set3', 'set4', 'set5'):
-        plan = {r['clip']: r for r in json.loads((repaint / d / 'plan.json').read_text())}
-        good = {r['clip']: r for r in json.loads((repaint / d / 'check.json').read_text()) if r['keep']}
+        plan = {r['clip']: r for r in json.loads((SETS / d / 'plan.json').read_text())}
+        good = {r['clip']: r for r in json.loads((SETS / d / 'check.json').read_text()) if r['keep']}
         for c, p in plan.items():
             f = repaint / d / 'painted' / f'{c}.npz'
             if not f.exists():

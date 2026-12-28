@@ -2,7 +2,7 @@
 
     locked.sh videos/page/data_clips.py deepwild DIR      out/page/: the whole clip; it stands still for a second at every picture people marked
     locked.sh videos/page/data_clips.py chimpact DIR      the same for the zoo sample, a quarter of a second at every marked picture
-    .venv-pose/bin/python control/ape_movement/videos/page/data_clips.py painted OUT REPAINT_DIR      NAME.mp4 clean and NAME-joints.mp4, only the pictures we use
+    .venv-pose/bin/python control/ape_movement/videos/page/data_clips.py painted OUT PAINTED_CLIPS_DIR      NAME.mp4 clean and NAME-joints.mp4, only the pictures we use
 """
 import csv
 import json
@@ -161,7 +161,7 @@ def main():
     what, where, *more = sys.argv[1:]
     if what == 'painted':
         out, repaint = Path(where), Path(more[0])
-        run, jobs = painted, [(d, r, repaint, out) for d in ('set', 'set2', 'set3', 'set4', 'set5') for r in json.loads((repaint / d / 'check.json').read_text()) if r['keep']]
+        run, jobs = painted, [(d, r, repaint, out) for d in ('set', 'set2', 'set3', 'set4', 'set5') for r in json.loads((Path(__file__).resolve().parents[1] / f'sets/{d}/check.json').read_text()) if r['keep']]
     else:
         os.chdir(where)
         out = Path('out/page')

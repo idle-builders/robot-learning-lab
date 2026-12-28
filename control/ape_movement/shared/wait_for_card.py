@@ -20,7 +20,7 @@ ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT), str(HERE), str(ROOT / 'control/wbc/compute')]
 CARDS = ('L4', 'T4', 'G4', 'L4', 'A100', 'T4', 'H100')
 ANY = {'T4', 'L4', 'A100', 'G4', 'H100'}
-FITS = {'read-video': ANY}  # the others need 24 GB
+FITS = {'read-video': ANY, 'ape-wam': ANY}  # the others need 24 GB
 DEADLINE = ROOT / '.bookkeeping/worldmodel-wait-for-card.json'
 
 

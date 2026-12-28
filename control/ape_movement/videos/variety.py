@@ -135,7 +135,7 @@ def find(names, pose, here):
     names = [n for n in names if not (pose / f'out/{n}.npz').exists() or (pose / f'out/{n}.npz').stat().st_mtime < (pose / f'in/{n}.mp4').stat().st_mtime]
     if not names:
         return
-    subprocess.run(['bash', here / 'ape_pose.sh', pose, *names], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(['bash', here.parent / 'trackers/ape_pose.sh', pose, *names], check=True, stdout=subprocess.DEVNULL)
 
 
 def older(a, b):
@@ -219,6 +219,7 @@ def check(P, d, pose, here, words=()):
     eye.update(w.split('=', 1) for w in words)
     (d / 'eye.json').write_text(json.dumps(eye, indent=1))
     import numpy as np
+    sys.path.insert(0, str(here.parent / 'trackers'))
     from ape_pose_check import compare
     missing = [p['clip'] for p in P if not (d / f'painted/{p["clip"]}.mp4').exists()]
     P = [p for p in P if p['clip'] not in missing]

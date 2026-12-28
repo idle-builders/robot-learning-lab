@@ -2,7 +2,7 @@
 
     locked.sh training_data/reader_data.py deepwild DIR [T SIDE]     DIR/out/windows.npz from DeepWild's hand marks (DIR as in deepwild.py); locked in, no network
     locked.sh training_data/reader_data.py chimpact DIR [T SIDE]     the same from the ChimpACT sample
-    .venv-pose/bin/python control/ape_movement/training_data/reader_data.py painted OUT.npz REPAINT_DIR [SIDE]     every kept painted clip whole, cut out once, exact 3D in the camera's view
+    .venv-pose/bin/python control/ape_movement/training_data/reader_data.py painted OUT.npz PAINTED_CLIPS_DIR [SIDE]     every kept painted clip whole, cut out once, exact 3D in the camera's view
 
 Real: T frames at about 24 a second with the marked frame in the middle; px in shares of the cut, NaN where nobody marked; size = the ape's larger side in the same shares.
 Painted: xyz = right, up, towards the camera, metres, from the hips' middle; the camera is recovered from the stored 3D and picture points (exact to 1e-12 px).
@@ -159,7 +159,7 @@ def painted(path, repaint, side):
     import imageio.v3 as iio
     out = Out(path.with_suffix('.mp4'))
     for d in ('set', 'set2', 'set3', 'set4', 'set5'):
-        for r in json.loads((repaint / d / 'check.json').read_text()):
+        for r in json.loads((Path(__file__).resolve().parents[1] / f'videos/sets/{d}/check.json').read_text()):
             if not r['keep']:
                 continue
             z, F = np.load(repaint / d / f'painted/{r["clip"]}.npz'), iio.imread(repaint / d / f'painted/{r["clip"]}.mp4')

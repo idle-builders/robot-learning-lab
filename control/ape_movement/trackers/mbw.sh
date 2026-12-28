@@ -12,7 +12,7 @@ cat > "$dir/jail.sb" <<S
 (allow file-write* (subpath "$dir/out") (subpath "$dir/tmp") (literal "/dev/null") (literal "/dev/tty") (subpath "/dev/fd"))
 (deny file-read* (subpath "$HOME"))
 (allow file-read-metadata (subpath "$HOME"))
-(allow file-read* (subpath "$dir") (subpath "$root/.venv-pose") (literal "$root/control/wbc/worldmodel/mbw.py") (subpath "$HOME/.local/share/uv/python"))
+(allow file-read* (subpath "$dir") (subpath "$root/.venv-pose") (literal "$root/control/ape_movement/trackers/mbw.py") (subpath "$HOME/.local/share/uv/python"))
 S
 cd "$dir"
-env -i PATH=/usr/bin:/bin TMPDIR="$dir/tmp" HOME="$dir/tmp" sandbox-exec -f jail.sb "$root/.venv-pose/bin/python" -I "$root/control/wbc/worldmodel/mbw.py"
+env -i PATH=/usr/bin:/bin TMPDIR="$dir/tmp" HOME="$dir/tmp" sandbox-exec -f jail.sb "$root/.venv-pose/bin/python" -I "$root/control/ape_movement/trackers/mbw.py"

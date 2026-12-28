@@ -5,7 +5,7 @@ Centre of mass: tracked joints weighed with Schoonaert et al. 2007's immature ch
 Table 2). Take-off and landing frames are read off the video by eye. The one assumption is the animal's size, so every
 size from a 1-year-old to an adult is run (leg = thigh + shank from the paper's stature lines).
 
-    .venv-control/bin/python -B control/wbc/worldmodel/airtime.py TRACK.npz --flights 39:57 84:102 [--video IN OUT]
+    .venv-control/bin/python -B control/ape_movement/cosmos/airtime.py TRACK.npz --flights 39:57 84:102 [--video IN OUT]
 """
 import argparse
 import sys
@@ -15,7 +15,7 @@ import mujoco
 import numpy as np
 from scipy.signal import savgol_filter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agility'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'wbc/agility'))
 import ape_retarget as R  # noqa: E402
 
 MASS = dict(trunk=55.76, head=6.63, upper=3.51, fore=2.66, hand=1.59, thigh=6.29, shank=2.92, foot=1.84)  # % of body

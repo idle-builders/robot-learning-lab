@@ -1,4 +1,4 @@
-"""Known motion in, error out: what chimp_mocap.py's solver itself costs (docs/research/chimp-motion-capture.md, stage 2).
+"""Known motion in, error out: what chimp_mocap.py's solver itself costs (docs/research/ape-pose-trackers.md, stage 2).
 
 A scripted chimp motion (hops with raised arms, a knuckle-walk, a chest beat) on a skeleton that differs from the
 solver's start is projected into a side and a front camera, given tracker-like faults, and solved from the same rough

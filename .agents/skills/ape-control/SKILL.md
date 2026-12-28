@@ -19,6 +19,7 @@ The physics model (`robot/model/current-model.json`, the R3 body) and the polici
 - **Older per-skill policies**: `control/skills/registry.json`, `profiles.json` (R3, 2026-10-26 to 10-30).
 - **Native evaluators and audits**: `control/common/mjlab_ape/` (`evaluate*.py`, `audit_self_contacts.py`).
 - **Targets and limits**: `infra/config/targets.json` (approved targets, scoring, held-out motions), `infra/config/spend-limits.json`; `infra/storage/spend_guard.py` records a lightweight reflection before each Colab GPU job.
+- **Ape movement videos with 3D joints** (Idle root `T-ngbvs4`): `control/ape_movement/` ([README](../../../control/ape_movement/README.md): phases, how to run each, every experiment).
 - **Findings so far**: [low-level control research](../../../docs/research/low-level-control.md).
 
 ## Reward design is a design loop

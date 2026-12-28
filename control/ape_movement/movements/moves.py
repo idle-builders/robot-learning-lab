@@ -2,7 +2,7 @@
 
 Each movement is a function of species table, fitted knuckle walk and time that returns plain_ape.body()'s input. Hands and feet stay where they are planted; knees and
 elbows follow. MOVES says who does what, and how much of it is measured: `timing` = from published numbers, `posture` = only the order and shape are described,
-timing assumed. Sources: docs/research/chimp-motion-capture.md.
+timing assumed. Sources: docs/research/ape-movement-physics.md.
 """
 import math
 import sys

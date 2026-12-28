@@ -1,6 +1,6 @@
 """Guide videos for repaint.py from an ape_scene.py folder: the ape alone, and the ape with only the ground close to it.
 
-    .venv/bin/python control/wbc/worldmodel/guides.py --scene DIR --name chimp --out DATA
+    .venv/bin/python control/ape_movement/videos/guides.py --scene DIR --name chimp --out DATA
 
 Grey (127) tells the painter to invent that part. The ground fades to grey away from the ape, so its hands and feet stand on
 something while the forest stays free.
