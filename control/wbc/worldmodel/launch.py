@@ -56,6 +56,12 @@ JOBS = {
         'knuckle-walk:text', 'leap-onto-crate:image', 'chest-beat:image', 'biped-hops:text', 'forward-roll:image']))(_baseline('edge', *WEIGHTS, 12., 6600))],
         question='Does untrained Cosmos 3 Edge (4B) make a chimpanzee move believably, beside what Super made from the same words and first pictures?',
         decision='Whether a model we can train on one Colab card is a possible start for a primate movement model (owner, 2026-12-28).'),
+    'small-wan-videos': dict(_BASELINE, stage_script='control/wbc/worldmodel/wan_video.py', gpu='L4', stall_s=2700, commands=[dict(name='wan', timeout_s=6900, argv=[
+        'control/wbc/worldmodel/wan_video.py', '--data', 'data', '--out', 'evidence/wan', '--budget-s', '6600', '--only', 'biped-hops:image', 'knuckle-walk:image', 'vertical-jump:image',
+        'leap-onto-crate:image', 'knuckle-walk:text', 'chest-beat:image', 'biped-hops:text', 'forward-roll:image', 'biped-hops:image:704x1280'])],
+        question='Does untrained Wan2.2-5B make a chimpanzee move more believably than Cosmos 3 Edge from the same first pictures?',
+        decision='Which small video model gets our ape clips as training (plan of 2026-12-28, step 1).',
+        cheaper_check='Published physics scores favour Wan (48 against 27, 2612.11319), but nobody shows animals.'),
     # MoCapAnything V2's decoder on DINOv2 and on frozen Cosmos 3 Edge, same samples (reader.py); the video encoder wants more than a T4
     'joint-reader': dict(_BASELINE, stage_script='control/wbc/worldmodel/reader.py', gpu='L4', hard_deadline_s=8700, stall_s=2400, commands=[dict(name='reader', timeout_s=8100, argv=[
         'control/wbc/worldmodel/reader.py', '--data', 'data', '--out', 'evidence/reader', '--budget-s', '7500', '--see-until', '3000'])], provider_policy=dict(executionTimeout=9_000_000, ttl=14_400_000),
@@ -127,7 +133,7 @@ def main():
     import launch as L
     L.PILOT, L.PLAN, L.RECORD = a.job, JOBS[a.job], ROOT / f'.bookkeeping/worldmodel-{a.job}'
     if a.action == 'bundle':
-        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'reader.py', 'bootstrap.sh')}
+        files = {f'control/wbc/worldmodel/{n}': HERE / n for n in ('trial.py', 'baseline.py', 'first_picture.py', 'reader.py', 'wan_video.py', 'bootstrap.sh')}
         files.update({f'data/{p.name}': p for p in sorted(p for p in (a.work / 'data').iterdir() if p.is_file())})
         L.members = lambda motions: files
         L.PLAN = dict(L.PLAN, motion=next(iter(files)))  # the shared bundler checks that its plan's input exists
