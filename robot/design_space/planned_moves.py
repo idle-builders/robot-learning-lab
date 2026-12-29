@@ -6,7 +6,7 @@ Inspired by apes, not copied: what is planned is where the feet and hands stand 
 follows from balance: for the point of support to stay under the standing feet and hands it has to sway in exactly one periodic way (linear inverted pendulum).
 A least-squares fit turns that into joint angles. Times are robot seconds at 100% = equal Froude number; the jump is scaled by its height instead.
 
-    .venv-control/bin/python -B control/wbc/agility/robot_moves.py --model DIR/ape0-chimp --out DIR [--speed .5]     clips as mp4 and the balance check
+    .venv-control/bin/python -B robot/design_space/planned_moves.py --model DIR/ape0-chimp --out DIR [--speed .5]     clips as mp4 and the balance check
 """
 import argparse
 import math
@@ -18,8 +18,8 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import nnls
 from scipy.signal import savgol_filter
 
-import ape_moves_body as B
-import ape_moves_needs as N
+import onto_robot as B
+import torques as N
 
 G = 9.81
 FPS = 240
@@ -458,7 +458,7 @@ def settle(R, move, passes=20, smooth=.05):
 
 
 def balanced(xml, q, move, smooth=.05):
-    """Share of the frames in which floor and friction can carry the body, and the torques and speeds of the joints (ape_moves_needs.Dyn, today's weights)."""
+    """Share of the frames in which floor and friction can carry the body, and the torques and speeds of the joints (torques.Dyn, today's weights)."""
     D = N.Dyn(xml)
     v, a = rates(D.m, q, move.dt, smooth)
     keep = range(12, len(q) - 12, 2)

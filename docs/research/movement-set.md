@@ -301,7 +301,7 @@ agreement after scaling 13-30 px rms). All methods use the balanced copy; only h
   the rest is motion the 24 fps tracks cannot make consistent (a 200 ms smoothing in place of 60 ms takes the
   skeleton to 38% / 14% / 16%).
 
-## 12. Which motor manages which of our animated ape movements, 10-130% speed (`ape_moves_*.py`, 2026-12-28)
+## 12. Which motor manages which of our animated ape movements, 10-130% speed (`robot/design_space/`, 2026-12-28)
 
 Parked: the owner rejected these movements on 2026-12-29, nothing below decides a motor or a body until proper ones exist.
 

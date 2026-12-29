@@ -913,11 +913,11 @@ From the other two lists: no torque, speed or weight published for the ATAR, Vax
 
 ## Run it again
 
-    M=/Users/tg/Development/robot-learning-lab; O=.cache/work/ape-motors   # about 15 min on 9 cores for the motors once the movements are cached, 15 more without; NAMES.npz: painted.npz of the painted clips (clip, move, ape, xyz, names), no longer at its old place in .cache; with the movements cached only clip, move and ape are read
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_needs.py --model $M/artifacts/robot/model/ape0-chimp --clips NAMES.npz --out $O
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O                    # picks the options -> $O/sets.json
+    M=/Users/tg/Development/robot-learning-lab; O=$M/artifacts/design-space/motor-study; NAMES=$M/artifacts/design-space/rejected-movements/clips.npz   # about 15 min on 9 cores once $O/motions.pkl is there (copy it from rejected-movements), 15 more without
+    .venv-control/bin/python -B robot/design_space/torques.py --model $M/artifacts/robot/model/ape0-chimp --clips $NAMES --out $O
+    .venv-control/bin/python -B robot/design_space/motor_tables.py $O                    # picks the options -> $O/sets.json
     (first command again with --sets $O/sets.json)
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O > tables.md
+    .venv-control/bin/python -B robot/design_space/motor_tables.py $O > tables.md
 
 ## Options
 

@@ -1,6 +1,6 @@
 """The kept ape movement clips on the 50 cm body: joint angles over time and what the body touches.
 
-OUTDATED movements (owner, 2026-12-29): not to be used for choosing motors or a body; kept because ape_moves_needs.py and ape_space.py are built on the helpers here.
+OUTDATED movements (owner, 2026-12-29): not to be used for choosing motors or a body; kept because torques.py and robot_map.py are built on the helpers here.
 
 Input is the source animation behind the clips (control/ape_movement/movements/moves.py, shared/plain_ape.py), not the painted video: the exact joints of
 the painted clips (painted.npz, 24 fps) are that animation sampled, which check_clips() confirms clip by clip. The body is ape0-chimp
@@ -20,8 +20,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.signal import savgol_filter
 
-ROOT = Path(__file__).resolve().parents[3]
-sys.path[:0] = [str(ROOT / 'control/ape_movement/movements'), str(ROOT / 'control/ape_movement/shared')]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path += [str(ROOT / p) for p in ('control/ape_movement/movements', 'control/ape_movement/shared', 'control/wbc/agility')]  # the last for ape_motor_fit
 import moves as M  # noqa: E402
 import plain_ape as A  # noqa: E402
 

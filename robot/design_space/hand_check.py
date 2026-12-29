@@ -1,11 +1,11 @@
-"""Checks of ape_moves_needs.py's torques on two cases workable by hand.
+"""Checks of torques.py's torques on two cases workable by hand.
 
 1. A symmetric crouch held still on both feet. The floor pushes half the weight up under the centre of mass on each foot, so each knee holds
    (half the weight) x (horizontal distance knee to centre of mass) minus (weight of shin and foot) x (distance knee to their centre).
 2. A straight arm swinging like a pendulum from a fixed shoulder: torque = m g l sin(angle) + I x angular acceleration.
 Then a heavier motor: 1 kg more at each knee axis must make the body 2 kg heavier and leave the shoulder torque alone.
 
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_check.py --model DIR/ape0-chimp
+    .venv-control/bin/python -B robot/design_space/hand_check.py --model DIR/ape0-chimp
 """
 import argparse
 import math
@@ -14,8 +14,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-import ape_moves_body as B
-import ape_moves_needs as N
+import onto_robot as B
+import torques as N
 
 G = 9.81
 

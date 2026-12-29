@@ -1,6 +1,6 @@
 """What the ape movements ask of the joints, and which motor does which movement at what share of true speed, for each of four joint groups.
 
-Inverse dynamics on the 50 cm body (ape_moves_body.py), as ape_needs.py, with these differences:
+Inverse dynamics on the 50 cm body (onto_robot.py), as ape_needs.py, with these differences:
 - What carries the body is known from the animation, not guessed from closeness: planted feet and knuckles, the seat, hands that grip a
   pole or branch (they can also pull) and soles pressed against a pole. Floor and pole forces stay inside a friction pyramid (MU).
 - Of all force splits that carry the body, the one with the least joint torque is taken (as body.py), with the light force penalty REG.
@@ -12,11 +12,11 @@ body falls, swings and jumps as the big one does. The ape's clock time, unscaled
 speeds by k and accelerations by k^2. Swept from 10% to 130%.
 
 Which motor: a movement is possible at share k when, on every joint of the group, roughly COVER of all frames lie inside
-the motor's straight torque-speed line (steps of 10%, ape_moves_table.py). Heat is kept apart: RMS torque over all frames against the rated torque.
+the motor's straight torque-speed line (steps of 10%, motor_tables.py). Heat is kept apart: RMS torque over all frames against the rated torque.
 The groups (TASKS) go by what the joints do, not by leg and arm: benders and turners, each split by load. One group is swept at a time;
 the other three carry the motors of REST, so that every motor is judged in a body of realistic weight.
 
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_needs.py --model DIR/ape0-chimp --clips painted.npz --out DIR [--only MOVE]
+    .venv-control/bin/python -B robot/design_space/torques.py --model DIR/ape0-chimp --clips painted.npz --out DIR [--only MOVE]
 """
 import argparse
 import csv
@@ -31,7 +31,7 @@ import numpy as np
 from scipy.interpolate import BSpline
 from scipy.optimize import nnls
 
-import ape_moves_body as B
+import onto_robot as B
 from ape_motor_fit import motors as motor_list
 
 G = 9.81

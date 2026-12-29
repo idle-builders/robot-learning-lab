@@ -1,7 +1,7 @@
-"""What ape_moves_needs.py found over all motors, as tables for docs/research/motor-selection.md. Superseded with that document; ape_space.py uses label() and name().
+"""What torques.py found over all motors, as tables for docs/research/motor-selection.md. Superseded with that document; robot_map.py uses label() and name().
 
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR           Markdown tables to the terminal; the first time the options to DIR/sets.json (then ape_moves_needs.py --sets)
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR --web OUT  data.json of the page
+    .venv-control/bin/python -B robot/design_space/motor_tables.py DIR           Markdown tables to the terminal; the first time the options to DIR/sets.json (then torques.py --sets)
+    .venv-control/bin/python -B robot/design_space/motor_tables.py DIR --web OUT  data.json of the page
 
 A motor manages a movement at a speed when on every joint of its group (N.TASKS) it has the torque asked for, at the speed asked for, in roughly 99% of frames (see judge), for every ape that does the movement.
 Every motor is judged at every movement and every speed from 10 to 130%, none is left out or put first. The options at the end follow fixed rules (options).
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
-import ape_moves_needs as N
-from ape_moves_needs import LOWER, TASKS, TODAY, UPPER
+import torques as N
+from torques import LOWER, TASKS, TODAY, UPPER
 
 KS = [round(k / 10, 1) for k in range(1, 14)]
 GROUPS = LOWER + UPPER

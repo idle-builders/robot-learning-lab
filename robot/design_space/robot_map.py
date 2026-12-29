@@ -12,21 +12,27 @@ movement. motions.pkl is a pickled dict (movement, performer, speed) -> movement
     rt        time scale: at speed k the robot plays the movement k / rt times as fast
     off       frames x 3, how far the body was moved for balance (zeros if not at all)
 
-    .venv-control/bin/python -B control/wbc/agility/ape_space.py loads --model DIR/ape0-chimp --work DIR [--moves NAME ...]     DIR/motions.pkl -> DIR/loads.pkl
-    .venv-control/bin/python -B control/wbc/agility/ape_space.py apes --work DIR --tries 60000               -> DIR/apes.pkl
-    .venv-control/bin/python -B control/wbc/agility/ape_space.py check --model DIR/ape0-chimp --work DIR      random apes calculated in full against the sum over places
-    .venv-control/bin/python -B control/wbc/agility/ape_space.py web --work DIR --out DIR/page                -> data.json for ape-space.html
+DIR is artifacts/design-space/map unless --work says otherwise (not in Git); the body is artifacts/robot/model/ape0-chimp unless --model does.
+
+    .venv-control/bin/python -B robot/design_space/robot_map.py loads [--moves NAME ...]     DIR/motions.pkl -> DIR/loads.pkl
+    .venv-control/bin/python -B robot/design_space/robot_map.py apes [--tries N] [--resume]  -> DIR/apes.pkl
+    .venv-control/bin/python -B robot/design_space/robot_map.py check                        random apes calculated in full against the sum over places -> DIR/check.json
+    .venv-control/bin/python -B robot/design_space/robot_map.py web                          -> DIR/page/{index.html, data.json}, all that is published
 """
 import argparse
 import json
 import pickle
+import shutil
 from multiprocessing import Pool
 from pathlib import Path
 
 import mujoco
 import numpy as np
 
-import ape_moves_needs as N
+import torques as N
+
+DATA = N.B.ROOT / 'artifacts/design-space/map'
+MODEL = N.B.ROOT / 'artifacts/robot/model/ape0-chimp'
 
 OUTDATED = True  # the movements; the page says so on top. False once proper ones are in motions.pkl
 KS = (.3, .5, .7, 1., 1.3)
@@ -409,7 +415,7 @@ def thin(rows):
 
 def web(a):
     """data.json: one list per column over all apes kept, plus today's ape, the motors and how good the rough sum is."""
-    import ape_moves_table as T
+    import motor_tables as T
     S = Space(a.work)
     d = pickle.loads((a.work / 'apes.pkl').read_bytes())
     rows = [row(S, *k, *v) for k, v in d['apes'].items()]
@@ -426,7 +432,9 @@ def web(a):
                classes=[dict(label=n, n=len(ms), usd=v['price_usd'], g=round(1e3 * v['mass_kg']), nm=round(v['peak'], 1), w0=round(v['w0'], 1), mm=round(v['width']), w=round(v['peak'] * v['w0'] / 4),
                              span=[[round(min(S.mot[m][k] for m in ms), 3), round(max(S.mot[m][k] for m in ms), 3)] for k in ('peak', 'w0', 'mass_kg', 'price_usd')], members=[T.label(m) for m in sorted(ms, key=lambda m: S.mot[m]['price_usd'])]) for n, (v, ms) in S.classes.items()],
                count=dict(tries=d['tries'], wishes=d['wishes'], fail=d['fail'], different=len(d['apes']), shown=len(rows), motors=len(motors()), classes=len(S.classes)), check=json.loads((a.work / 'check.json').read_text()))
+    a.out = a.out or a.work / 'page'
     a.out.mkdir(parents=True, exist_ok=True)
+    shutil.copy(Path(__file__).parent / 'page/index.html', a.out)
     (a.out / 'data.json').write_text(json.dumps(out, separators=(',', ':'), default=int) + '\n')
     print(out['count'], (a.out / 'data.json').stat().st_size)
 
@@ -434,9 +442,9 @@ def web(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('what', choices=('loads', 'apes', 'check', 'web'))
-    ap.add_argument('--model', type=Path)
-    ap.add_argument('--work', type=Path, required=True)
-    ap.add_argument('--out', type=Path)
+    ap.add_argument('--model', type=Path, default=MODEL)
+    ap.add_argument('--work', type=Path, default=DATA, help='where motions.pkl lies and everything is written')
+    ap.add_argument('--out', type=Path, help='web: folder of the finished page, else WORK/page')
     ap.add_argument('--moves', nargs='+', help='loads: only these movements of motions.pkl, in this order; all if left out')
     ap.add_argument('--tries', type=int, default=60000)
     ap.add_argument('--jobs', type=int, default=5)
