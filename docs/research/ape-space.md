@@ -4,7 +4,7 @@
 >
 > - **Outdated:** the nine animated ape movements (`ape_moves_body.py`), the five planned ones made after them (`robot_moves.py`, never used in the map), the table and findings in the next section, the "same speed in 98%" check, the published page.
 > - **Still good:** the way of calculating, the list of motors and the 14 classes, the frame formula with the doubts named below.
-> - **To go on:** see "How to continue" at the end (Idle task T-kkyj3q).
+> - **To go on:** see "How to continue" at the end (Idle task T-zwyeyv).
 
 Intention (owner, 2026-12-29): a small, light ape that moves playfully like a real one, for hobby money. Nothing else is a requirement yet: not the size, not the movements, not the motors. This map shows what each decision costs and what it opens up, so that requirements can be fixed one by one. Interactive: https://claude.ai/artifact/6gfqNGsXck1xj27bv2wgHf (private). Replaces [motor-selection.md](motor-selection.md), which judged motors inside one assumed heavy body.
 
@@ -70,7 +70,7 @@ Lightest weight / cheapest motors for some wishes, each at half speed or faster.
 
 ## How to continue once proper movements exist
 
-**Start when** the owner has approved movements on the review page (Idle T-szfhjs). One approved movement is enough to build and try steps 1 to 3; the map itself (step 5) waits until the set is agreed.
+**Start when** movement generation (Idle T-szfhjs) is done: the owner has approved the movements on the review page. This work follows it as T-zwyeyv.
 
 **What to have in mind.** The owner wants a small, light robot that moves playfully, for hobby money; inspired by apes, not a copy of one. Size, weight, arm and leg length, motors, price and number of joints are all open. The map is for exploring: take one decision, see where it leads and what it costs. It does not name a winner.
 
