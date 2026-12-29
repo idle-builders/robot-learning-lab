@@ -350,7 +350,7 @@ def run_wbc_pilot(data):
         py, st = str(root / '.venv-worker/bin/python'), plan['stage_script']
         stage('hardware', ['nvidia-smi', '--query-gpu=name,driver_version,memory.total', '--format=csv,noheader'], 60)
         stage('bootstrap', ['bash', plan['bootstrap'], *plan.get('bootstrap_args', [])], plan['timeouts_s']['bootstrap'])
-        for c in plan.get('commands', []):  # a plan that brings its own steps (control/wbc/worldmodel) runs only those
+        for c in plan.get('commands', []):  # a plan that brings its own steps (control/ape_movement) runs only those
             stage(c['name'], [py, *c['argv']], c['timeout_s'])
         if plan.get('commands'):
             plan = dict(plan, evaluate_only=True, eval_runs=[], arms=[], motion='', seed=0, eval_worlds=0, push_step=0)

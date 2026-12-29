@@ -1,4 +1,4 @@
-"""What ape_moves_needs.py found over all motors, as tables for docs/research/motor-selection.md and as data for the page (motor-explorer.html).
+"""What ape_moves_needs.py found over all motors, as tables for docs/research/motor-selection.md. Superseded with that document; ape_space.py uses label() and name().
 
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR           Markdown tables to the terminal; the first time the options to DIR/sets.json (then ape_moves_needs.py --sets)
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py DIR --web OUT  data.json of the page

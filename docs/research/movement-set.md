@@ -303,4 +303,6 @@ agreement after scaling 13-30 px rms). All methods use the balanced copy; only h
 
 ## 12. Which motor manages which of our animated ape movements, 10-130% speed (`ape_moves_*.py`, 2026-12-28)
 
+Parked: the owner rejected these movements on 2026-12-29, nothing below decides a motor or a body until proper ones exist.
+
 Per motor: [motor-selection.md](motor-selection.md), superseded because it judged every motor in a 7.4 kg body. Whole apes of every size with 14 classes of motors: [ape-space.md](ape-space.md).

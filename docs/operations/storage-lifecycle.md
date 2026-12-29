@@ -72,15 +72,22 @@ offload. Keep original failure observations in evidence, where they remain retai
 infra/lab storage status    # running, interrupted, queued and cold runs
 infra/lab storage sync      # retry closed runs only
 infra/lab storage clean     # delete declared completed scratch only
-infra/lab storage install   # macOS: install hourly retry at login
 ```
 
-The installed LaunchAgent is `ch.robot-learning-lab.storage`; it also runs at
-login. Its log is `.cache/storage-sync.log`. It processes only the explicit
-closed-run queue, with locks protecting active managed invocations. It does not
-upload arbitrary cache contents or evict active experiment directories. To stop
-the local retry worker, unload and remove its plist in `~/Library/LaunchAgents/`.
-The script is still usable manually on other platforms.
+A run uploads its own evidence when it ends; `sync` retries by hand one that failed. (The hourly retry worker was removed
+2026-12-28: it had not started since 2026-11-12 and no run was left waiting.)
+
+## Daily cleanup of .cache/
+
+Everything in `.cache/` can be rebuilt by definition (owner, 2026-12-28). Once a day `infra/storage/cleanup.py` deletes what
+nobody used for 3 days there, in the main checkout and every worktree; there is no keep list. Something that must stay does not
+belong in `.cache/`: a design is a script in Git, training weights go from Colab to the private archive.
+
+```sh
+python3 infra/storage/cleanup.py            # what would go
+python3 infra/storage/cleanup.py --apply
+python3 infra/storage/cleanup.py --install  # macOS: daily at 12:47 or the next wake; log .cache/cleanup.log
+```
 
 Recover an exact native file or subtree with `infra.storage.blob_store restore`, or use
 the dashboard, which creates transient request-scoped copies. To inspect a cheap
@@ -113,7 +120,7 @@ published results or offloaded evidence. It updates the Git-ignored `data/catalo
 and the pointer copy in the bucket, which `restore` fetches when the local file is missing.
 Without it, a new computer cannot reach anything offloaded after the previous backup.
 
-## Delete proposal for old study folders (measured 2026-11-23, nothing deleted yet)
+## Delete proposal for old study folders (measured 2026-11-23; `rebuild_chain.py` below was removed 2026-12-24)
 
 Owner decision (2026-11-23): delete all of tier 1 and prune all of tier 2 locally, remove the
 156,815 dangling symlinks and the folders left empty; keep the hold tier until each folder is

@@ -1,11 +1,10 @@
 """The body definitions: one annotated `<builder>.bom.yaml` per builder, next to its script under robot/ (schema
 robot/body/bom/schema.json, guide robot/body/bom/README.md). This module only reads them: it finds every file, validates
-it, resolves its part globs against a manifest, and derives the generator order and the assembly order from what the files
+it, resolves its part globs against a manifest, and derives the assembly order from what the files
 declare. It holds no knowledge of any part. Everything it cannot resolve is returned as a finding that names the file
 (and entry) to fix; nothing is filled in.
 
-Used by robot/body/bom/build.py (BOM and build sequence), robot/body/bom/rebuild_chain.py (generator order) and the
-checks (robot/body/checks/modules/assembly.py, bom.py)."""
+Used by robot/body/bom/build.py (BOM and build sequence) and the checks (robot/body/checks/modules/assembly.py, bom.py)."""
 from __future__ import annotations
 
 import fnmatch
@@ -61,12 +60,10 @@ class Definitions:
         schema = json.loads(SCHEMA_FILE.read_text())
         validator = jsonschema.Draft202012Validator(schema)
         self.files, self.findings = [], []
-        self.generators, self.entries, self.steps, self.subassemblies = [], [], [], {}
-        self.contributions = []          # `compose` entries: edits of a manifest another generator composes (compose.py)
+        self.entries, self.steps, self.subassemblies = [], [], {}
         self.studies = {}                # study_id -> dict(study block, file, definition): dashboard metadata (publish_body.py)
         self.joints = {}                 # joint name -> dict(range_deg, doc, decision, file, definition): declared joint ranges
         self.config = {}                 # definition id -> {NAME: dict(value, unit, doc, decision, file)}: configured values
-        self.pinned = []                 # dict(path, producer, doc, file): files kept as they are (no generator can recreate them)
         self.body = None                 # dict(manifest, study, doc, file): the robot body, declared once (bom_config.body)
         for rank, p in enumerate(paths if paths is not None else discover()):
             f = rel(p)
@@ -82,15 +79,7 @@ class Definitions:
             if errs:
                 continue
             self.files.append(dict(file=f, rank=rank, definition=doc["definition"], owner=doc.get("owner"), doc=doc))
-            gens = doc.get("generators", [])
-            self.pinned += [dict(x, file=f) for x in doc.get("pinned", [])]
-            for g in gens:
-                self.generators.append(dict(g, file=f))
-            for c in doc.get("compose", []):
-                self.contributions.append(dict(c, file=f))
             for i, e in enumerate(doc.get("parts", [])):
-                if "generator" not in e and len(gens) == 1:
-                    e = dict(e, generator=gens[0]["id"])
                 self.entries.append(dict(e, file=f, index=i))
             asm = doc.get("assembly") or {}
             for sa in asm.get("subassemblies", []):
@@ -135,16 +124,6 @@ class Definitions:
                 else:
                     self.studies[sid] = dict(doc["study"], file=f, definition=doc["definition"])
         seen = {}
-        for g in self.generators:
-            if g["id"] in seen:
-                self.find("generator_declared_twice", g["file"], g["id"], f"also in {seen[g['id']]}")
-            seen.setdefault(g["id"], g["file"])
-        seen = {}
-        for c in self.contributions:
-            if c["id"] in seen:
-                self.find("compose_declared_twice", c["file"], c["id"], f"also in {seen[c['id']]}")
-            seen.setdefault(c["id"], c["file"])
-        seen = {}
         for st in self.steps:
             if st["id"] in seen:
                 self.find("step_declared_twice", st["file"], st["id"], f"also in {seen[st['id']]}")
@@ -157,7 +136,7 @@ class Definitions:
     def joint_findings(self, manifest):
         """Findings of the declared joint ranges against a manifest dict: manifest joints (and controls) without a
         declaration, declarations the manifest does not have, manifest ranges that differ from the declaration (a
-        manifest built before the declaration changed: rebuild it). Driven joints (driven_by / coupled_to) need none."""
+        manifest whose layout predates the declaration). Driven joints (driven_by / coupled_to) need none."""
         out = []
         mj = {j["name"]: j for j in manifest.get("joints", [])}
         mc = {c["name"]: c for c in manifest.get("controls", []) if isinstance(c, dict) and c.get("name")}
@@ -174,7 +153,7 @@ class Definitions:
                 if rec is not None and (r is None or [round(float(x), 6) for x in r] != d["range_deg"]):
                     out.append(dict(kind="joint_range_differs", file=d["file"], entry=f"{d['entry']} {n}", joint=n,
                                     declared=d["range_deg"], manifest=r,
-                                    what=f"manifest {where}[{n}].range_deg {r} differs from the declared {d['range_deg']}: rebuild the manifest"))
+                                    what=f"manifest {where}[{n}].range_deg {r} differs from the declared {d['range_deg']}: change it in robot/body/skeleton/body-layout.json"))
         for n, d in sorted(self.joints.items()):
             if n not in mj and n not in mc:
                 out.append(dict(kind="joint_not_in_manifest", file=d["file"], entry=f"{d['entry']} {n}", joint=n,
@@ -209,101 +188,9 @@ class Definitions:
         self._claims = out
         return out
 
-    def generator(self, gid):
-        return next((g for g in self.generators if g["id"] == gid), None)
-
-    # ------------------------------------------------------------------ generators
-    def generator_order(self):
-        """Generator ids of the body rebuild in run order: an edge H -> G when G reads (or edits) a file H writes, unless G
-        is (transitively) in H's `after`; plus every declared `after`. Findings: cycles, unknown `after` ids, inputs that no
-        generator writes and that are not on disk."""
-        gens = [g for g in self.generators if g.get("rebuild", True)]
-        ids = {g["id"] for g in gens}
-        decl = {g["id"]: [a for a in g.get("after", [])] for g in gens}
-        for g in gens:
-            for a in decl[g["id"]]:
-                if a not in ids:
-                    self.find("generator_after_unknown", g["file"], g["id"], f"after {a!r}: no rebuild generator has this id")
-
-        def closure(i, seen=None):
-            seen = set() if seen is None else seen
-            for a in decl.get(i, []):
-                if a not in seen:
-                    seen.add(a); closure(a, seen)
-            return seen
-        clo = {i: closure(i) for i in ids}
-        writes = {g["id"]: [o for o in g.get("outputs", []) + g.get("in_place_edits", [])] for g in gens}
-
-        def covers(out, path):
-            return path == out or path.startswith(out.rstrip("/") + "/")
-        edges = {i: set(a for a in decl[i] if a in ids) for i in ids}          # i depends on these
-        for c in self.contributions:                                            # a composing generator after what its entries need
-            for g in gens:
-                if g.get("composes") == c["into"]:
-                    for n in c.get("needs", []):
-                        if n in ids and n != g["id"] and g["id"] not in clo[n]:
-                            edges[g["id"]].add(n)
-                        elif n not in ids and not self.generator(n):
-                            self.find("compose_needs_unknown", c["file"], c["id"], f"needs {n!r}: no generator has this id")
-        for g in gens:
-            for inp in g.get("inputs", []) + g.get("in_place_edits", []):
-                for h in gens:
-                    if h["id"] == g["id"] or g["id"] in clo[h["id"]]:
-                        continue
-                    if any(covers(o, inp) for o in writes[h["id"]]):
-                        edges[g["id"]].add(h["id"])
-        rank = {g["id"]: (k, g["id"]) for k, g in enumerate(gens)}
-        indeg = {i: len(edges[i]) for i in ids}
-        users = {i: [j for j in ids if i in edges[j]] for i in ids}
-        pq = [rank[i] for i in ids if indeg[i] == 0]; heapq.heapify(pq)
-        out = []
-        while pq:
-            _, i = heapq.heappop(pq)
-            out.append(i)
-            for j in users[i]:
-                indeg[j] -= 1
-                if indeg[j] == 0:
-                    heapq.heappush(pq, rank[j])
-        for i in sorted(ids - set(out)):
-            g = self.generator(i)
-            self.find("generator_cycle", g["file"], i, f"in a dependency cycle with {sorted(edges[i] - set(out))}; declare `after` to break it")
-        return out
-
-    def composition(self, stage):
-        """The `compose` entries into stage in the order they apply: topological by `after`, ties by id. Findings: unknown
-        `after` ids, cycles, a stage no generator `composes`, a `call` whose script does not exist."""
-        mine = [c for c in self.contributions if c["into"] == stage]
-        ids = {c["id"] for c in mine}
-        allids = {c["id"] for c in self.contributions}
-        if mine and not any(g.get("composes") == stage for g in self.generators):
-            self.find("compose_stage_unknown", mine[0]["file"], mine[0]["id"], f"into {stage!r}: no generator declares composes: {stage}")
-        dep = {}
-        for c in mine:
-            dep[c["id"]] = [a for a in c.get("after", []) if a in ids]
-            for a in c.get("after", []):
-                if a not in allids:
-                    self.find("compose_after_unknown", c["file"], c["id"], f"after {a!r}: no compose entry has this id")
-            if not (ROOT / c["call"].split(":")[0]).is_file():
-                self.find("compose_call_missing", c["file"], c["id"], f"call {c['call']!r}: script not found")
-        by = {c["id"]: c for c in mine}
-        indeg = {i: len(d) for i, d in dep.items()}
-        users = {i: [j for j in dep if i in dep[j]] for i in dep}
-        pq = sorted(i for i in dep if indeg[i] == 0)
-        out = []
-        while pq:
-            i = pq.pop(0)
-            out.append(by[i])
-            for j in users[i]:
-                indeg[j] -= 1
-                if indeg[j] == 0:
-                    pq.append(j); pq.sort()
-        for i in sorted(set(dep) - {c["id"] for c in out}):
-            self.find("compose_cycle", by[i]["file"], i, "in an `after` cycle")
-        return out
-
     @staticmethod
     def exists(rel_path):
-        """On disk, or under its post-restructure name (infra/storage/path-moves.json), as the rebuild resolves it."""
+        """On disk, or under its post-restructure name (infra/storage/path-moves.json)."""
         if (ROOT / rel_path).exists():
             return True
         mf = ROOT / "infra/storage/path-moves.json"
@@ -312,18 +199,6 @@ class Definitions:
                 return (ROOT / (new + rel_path[len(old):])).exists()
         return False
 
-    def external_inputs(self):
-        """Inputs no generator writes and no definition pins: (generator, path, exists on disk)."""
-        outs = [o for g in self.generators for o in g.get("outputs", [])] + [x["path"] for x in self.pinned]
-        res = []
-        for g in self.generators:
-            for inp in g.get("inputs", []):
-                if any(inp == o or inp.startswith(o.rstrip("/") + "/") for o in outs):
-                    continue
-                res.append((g, inp, self.exists(inp)))
-        return res
-
-    # ------------------------------------------------------------------ assembly
     def order(self, names):
         """The assembly order in the shape robot/body/checks/modules/assembly.py walks: {defaults, assemblies: {name: {doc,
         after, base, file, steps: [{id, part | screw, with, direction, seeded, derived, file}]}}}, subassemblies by their

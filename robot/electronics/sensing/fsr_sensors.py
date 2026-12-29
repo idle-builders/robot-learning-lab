@@ -111,7 +111,7 @@ def write(name, shape, path, counter):
     counter.advance_to(first)
     export_step(Compound(children=list(shape.solids()), label=name), str(path), timestamp=stamp)
     counter.seen(path)
-    # make.py's gensite fixes the header time of every STEP OpenCascade writes (2000-01-01T00:00:00, same width): set the v4 time back
+    # the build's read hook (components/readhook) fixes the header time of every STEP OpenCascade writes (2000-01-01T00:00:00, same width): set the v4 time back
     text = re.sub(r"(FILE_NAME\('(?:[^']|'')*',')\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(')", rf"\g<1>{stamp}\g<2>", path.read_text(), count=1)
     path.write_text(text)
 

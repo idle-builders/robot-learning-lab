@@ -1,6 +1,6 @@
 # Motors for the ape movements
 
-> **Superseded, and biased where it judges motors (owner, 2026-12-29).** Every motor was judged in a body whose other joints carried a heavy, strong set (7.4 kg), so light motors looked worse than they are. Do not use the counts, the matrix or the options. The list of motors with their figures, prices and sources, and what the joints are asked for on today's body, still hold. The question is now answered with whole apes: [ape-space.md](ape-space.md).
+> **Superseded, and biased where it judges motors (owner, 2026-12-29).** Every motor was judged in a body whose other joints carried a heavy, strong set (7.4 kg), so light motors looked worse than they are. Do not use the counts, the matrix or the options. The list of motors with their figures, prices and sources, and what the joints are asked for on today's body, still hold as a calculation, but the 19 movements behind them are outdated too. The question is now answered with whole apes: [ape-space.md](ape-space.md).
 
 What 125 motors on the market can do in 19 ape movements on the 50 cm robot, for four groups of joints, at every movement speed from 10 to 130% (2026-12-29). The facts come first; options picked by fixed rules are in the last section. Calculation only: no physics rollout, no controller, nothing measured on a motor.
 

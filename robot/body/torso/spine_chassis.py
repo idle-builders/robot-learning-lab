@@ -18,7 +18,7 @@ makes the same part from rounded profiles and keeps every interface of the neigh
 - Neck anchor pad (robot/body/neck-head/neck_anchor.json) and the pelvis core posts (artifacts/.../core/mounts.json) as before.
 
 All positions come from the data files and the constants below; build() returns the solid and the hardware it carries.
-  .venv/bin/python -B robot/body/torso/spine_chassis.py [--out DIR]   writes the STEP and prints the measures
+  .venv/bin/python -B robot/body/components/parts.py build torso.chassis
 """
 from __future__ import annotations
 
@@ -56,10 +56,6 @@ FIN_Z = (272.7, 335.7)       # window ends (fins z 273.2 .. 335.2)
 # ---------------------------------------------------------------------------------------------- hip yaw ST3215 saddle (R; L mirrors)
 YAW_AXIS = (59.0, 2.0)       # the hip yaw joint axis (x, y)
 BRACKET_SWEEP = dict(r=19.6, z1=266.7)   # yaw bracket: r 18.6 about the axis up to z 265.2 (hub r <= 11.3 above), + 1.5
-YAW_BORE_R = 12.3            # torso_screws.bom.yaml CHASSIS_YAW_BORE: bracket hub r 10.55 + 1.75
-CASE_Y = (-10.4, 14.4)       # case footprint in y
-CASE_WINDOW_INNER_X = 21.0   # inner windows start here: at the case's 23.6 the side ran 0.05 off the core cell's tube
-CASE_WINDOW_HALF = 6.3       # the outer arc (r 12.35) is in front of y 14.7 within +-5.8 of the cell
 CASE_CLEAR = dict(x=(23.6, 69.4), y=(-10.7, 15.2), z=(275.95, 312.85))   # the case box grown 0.3 (back to 15.2: 0.55 into the pockets, a clean union)
 RAIL_Z = (271.9, 277.9)      # seat 0.02 under the case's horn face (277.92, measured)    # floor rail: top = the case's horn-face holes (z 278.15), 6.0 thick (a shop sleeve length)
 RAIL_X = (16.5, 44.5)       # inner edge 1.9 clear of the core fin windows (x <= 14.6); outer end 15.5 off the yaw axis (hub r 11.3)
@@ -98,6 +94,9 @@ CHEEK_BACK_LOW = dict(y=23.4, z=366.3)   # under z, the back face at y (its foot
                              # a 45 deg step back out to CHEEK_Y[1] above it keeps the top-back sleeve's anvil
 CHEEK_FOOT_R = 0.25          # the cheeks' foot round on the cap (at EDGE_R's 0.75 the back face had to stand at 22.9: the
                              # bottom-back sleeve's anvil read 89.2 %)
+CHEEK_FOOT = dict(t=1.2, y=(-4.6, 21.5), z=(332.0, 350.5))   # the cheek's foot stands this much thicker inboard, through the cap, a pad with 45 deg
+                             # sides (T-8xkzgx: on 4.0 the outer face at the cap's front edge read a local layer ratio of 1.38 with every shoulder, hip
+                             # and neck servo stalled at once): 1.0 off the neck yaw mount (R, x 38.2) and 1.3 off the neck pitch case (L, x -37.9)
 CHEEK_Z_TOP = 388.9          # 0.2 under the core halves' ceiling over the cheeks (a dome, z 389.13 .. 389.44, measured 2026-12-13)
 CHEEK_CORNER_R = 3.0
 CHEEK_CAP = dict(y=(-6.5, 22.2), drop=4.4)   # the cheek's top (the chassis' bed, up -z) ends in half cones (45 deg, about vertical axes):
@@ -338,12 +337,14 @@ def cheek_r(cav):
                                                                                 CHEEK_Y[1] + 5.0, CHEEK_Z_TOP - c["drop"], CHEEK_Z_TOP + 1.0),
                                                                            [cap, below]))]))
     nose = _box(CHEEK_NOSE["x"][0], CHEEK_NOSE["x"][1], CHEEK_NOSE["y"][0], CHEEK_NOSE["y"][1], *CHEEK_NOSE["z"])
-    s = K.unify(K.largest(K.boolean("fuse", plate, [nose])))
+    ft, (fy0, fy1), (fz0, fz1) = CHEEK_FOOT["t"], CHEEK_FOOT["y"], CHEEK_FOOT["z"]      # a pad with 45 deg sides on the inboard face
+    base = bd.Plane(origin=(CHEEK_X[0] + 0.5, (fy0 + fy1) / 2, (fz0 + fz1) / 2), x_dir=(0, 1, 0), z_dir=(-1, 0, 0)) * bd.Rectangle(fy1 - fy0 + 1.0, fz1 - fz0 + 1.0)
+    foot = bd.extrude(base, ft + 0.5, taper=45.0)
+    s = K.unify(K.largest(K.boolean("fuse", plate, [nose, foot])))
     pc = _box(PITCH_CASE_CLEAR["x"][0], PITCH_CASE_CLEAR["x"][1], PITCH_CASE_CLEAR["y"][0], PITCH_CASE_CLEAR["y"][1], *PITCH_CASE_CLEAR["z"])
     # the deck's pocket over the yaw case's raised top: the cheek stood on the deck's underside there, 1 mm into the case (7.9 mm3)
     pl = _box(PLATEAU["x"][0], PLATEAU["x"][1], PLATEAU["y"][0], PLATEAU["y"][1], DECK_Z[0] - 0.5, PLATEAU["z1"])
     return _trim(_round_piece(s, *CHEEK_EDGE_R, "cheek"), cav, [pc, pl])
-
 
 
 def neck_pad():
@@ -496,8 +497,9 @@ def core_posts(body, cfg, cav=None):
     import trimesh
     bd = _bd()
     sites = json.loads(CORE_MOUNTS_FILE.read_text())["sites"]
-    v, f = body.tessellate(0.05)
-    mesh = trimesh.Trimesh(np.array([[p.X, p.Y, p.Z] for p in v]), np.array(f), process=True)
+    from design_kit.mesh import tessellate         # build123d's tessellate read into numpy (design kit section 6, item 33)
+    v, f = tessellate(body, 0.05)
+    mesh = trimesh.Trimesh(v, f, process=True)
     r = float(cfg["CORE_POST_R"]); nclr = float(cfg["CORE_NUT_CLEAR"])
     posts, cuts, rows, sleeves = [], [], [], []
     for s in sites:
@@ -571,7 +573,7 @@ def build(stage4_sites, cfg=None, log=print):
     (px0, px1), py0, py1 = na["pad"]["x_mm"], float(na["pad"]["y_from_mm"]), float(na["face_y_mm"])
     pad_foot = lambda m: abs(m[2] - Z_CAP) < 0.05 and px0 - 0.9 < m[0] < px1 + 0.9 and py0 - 0.9 < m[1] < py1 + 0.9
     # the cheeks' foot on the cap CHEEK_FOOT_R: the L cheek's back face (CHEEK_BACK_LOW) stands 0.32 off the same box (y 23.72)
-    cheek_foot = lambda m: (abs(m[2] - Z_CAP) < 0.05 and CHEEK_X[0] - 0.9 < abs(m[0]) < CHEEK_X[1] + 0.9
+    cheek_foot = lambda m: (abs(m[2] - Z_CAP) < 0.05 and CHEEK_X[0] - CHEEK_FOOT["t"] - 0.9 < abs(m[0]) < CHEEK_X[1] + 0.9
                             and CHEEK_Y[0] - 0.9 < m[1] < CHEEK_Y[1] + 0.9)
     body = _round_piece(body, *EDGE_R, what="chassis junctions", where=lambda m: above_bed(m) and not seat(m),
                         radius_at=lambda m: PAD_FOOT_R if pad_foot(m) else (CHEEK_FOOT_R if cheek_foot(m) else None))
@@ -619,7 +621,6 @@ def build(stage4_sites, cfg=None, log=print):
         a_ = np.asarray(q["axis"], float); F = np.asarray(q["face_mm"], float)
         keep.append((F - 0.3 * a_, F + (q["nut_seat_from_face_mm"] + 3.2) * a_, 4.6))
     return dict(solid=body, sites=sites, posts=rows, post_sleeves=post_sleeves, keep=keep, refused=refused)
-
 
 
 def _round_bottom(body):
@@ -718,26 +719,3 @@ def round_groups(body, keep=(), radii=EDGE_R, gap=4.0, batch=8, log=print, where
         h = len(gs) // 2
         stack += [gs[h:], gs[:h]]
     return body, refused
-
-
-if __name__ == "__main__":
-    import argparse
-    import time
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / ".cache/work/torso/chassis"))
-    a = ap.parse_args()
-    import common
-    t0 = time.time()
-    import bom_config
-    r = build(common.stage4_rail_sites(), bom_config.section("torso-screws"))
-    s = r["solid"]
-    K = _K()
-    print(f"built in {time.time() - t0:.1f} s: faces {len(s.faces())}, edges {len(s.edges())}, volume {s.volume:.0f} mm3, valid {s.is_valid}")
-    free = keep_filter(r["keep"])
-    print("free sharp edges (bed apart)", len(K.sharp_edges(s, where=lambda m: free(m) and m[2] > Z_BOTTOM + 0.01)),
-          "refused junction groups", r["refused"])
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    from build123d import export_step
-    export_step(s, str(out / "spine_chassis.step"))
-    (out / "sites.json").write_text(json.dumps(r["sites"], indent=1))
-    print("wrote", out)

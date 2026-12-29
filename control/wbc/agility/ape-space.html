@@ -36,6 +36,7 @@ canvas { width: 100%; height: 380px; background: var(--panel); border: 1px solid
 <div class="page">
 <header>
   <h1>Which ape do we want?</h1>
+  <p id="old" hidden style="border-left:4px solid var(--bad);padding:8px 12px;background:var(--panel)"><strong>Parked, movements outdated.</strong> The movements behind this map were rejected on 2026-12-29. What the robots can do, and every price and weight that depends on it, will change once proper movements are in. Do not decide anything from it.</p>
   <p><span id="n1"></span> whole apes, calculated roughly: every size from 30 to 70 cm, 12 to 20 motors, one of <span id="n2"></span> motor classes in every place, and a frame that gets heavier with the load. Take a decision and see what it costs and where it leads. At the start only two assumptions are set, about what can be built at all; you can take them back.</p>
 </header>
 <div class="path"><div class="chips" id="chips"></div><div class="nums" id="nums"></div></div>
@@ -46,7 +47,7 @@ canvas { width: 100%; height: 380px; background: var(--panel); border: 1px solid
     <div class="grid" id="grid"></div>
   </section>
   <div class="side">
-    <div><div class="bar"><h2>Map</h2><div class="seg" id="axis"></div></div><canvas id="map" role="img" aria-label="All apes by size and weight or price; the ones left are coloured"></canvas><p class="soft">Every dot is one ape. Coloured: still possible; the darker, the more of the 9 movements it does at half speed or faster. Dashed line: a real male chimp shrunk to that size. Tap a dot to see the ape.</p></div>
+    <div><div class="bar"><h2>Map</h2><div class="seg" id="axis"></div></div><canvas id="map" role="img" aria-label="All apes by size and weight or price; the ones left are coloured"></canvas><p class="soft">Every dot is one ape. Coloured: still possible; the darker, the more of the movements it does at half speed or faster. Dashed line: a real male chimp shrunk to that size. Tap a dot to see the ape.</p></div>
     <div><div class="bar"><h2 id="cardtitle"></h2><div class="seg" id="which"></div></div><div class="card" id="card" style="display:grid;gap:10px"></div></div>
   </div>
 </div>
@@ -78,7 +79,7 @@ const $ = id => document.getElementById(id), cap = x => x[0].toUpperCase() + x.s
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k in e && k !== 'style' ? e[k] = v : e.setAttribute(k, v); e.append(...kids); return e };
 const STEP = [['--none', '--soft'], ['--r1', '--on-light'], ['--r2', '--on-light'], ['--r3', '--on-light'], ['--r4', '--on-dark'], ['--r5', '--on-dark']], paint = i => `--c:var(${STEP[i][0]});--t:var(${STEP[i][1]})`;
 const KIND = {'sit scratch': ['Quiet', 'Sit and scratch', 'arms only'], 'reach up': ['Curious', 'Stand up and reach', 'on the legs, arm up'], 'knuckle walk': ['Getting around', 'Walk on knuckles', 'hands and feet'], 'carry walk': ['Getting around', 'Walk upright', 'carrying something'], climb: ['Climbing', 'Climb a pole', 'hands and soles'], 'swing along': ['Climbing', 'Swing along a branch', 'hanging by the arms'], 'chest beat': ['Wild', 'Beat the chest', 'fast arms, standing'], 'squat jump': ['Wild', 'Jump from a squat', ''], gallop: ['Wild', 'Gallop', '']};
-const ASSUME = {pack: 1.5, wide: 60}; let D, A, N, ROWS, pins = {...ASSUME}, lens = 'usd', axis = 'kg', chosen = 'balance', dot = null, now, kept = [];
+const kind = m => KIND[m] || ['Movements', cap(m), '']; const ASSUME = {pack: 1.5, wide: 60}; let D, A, N, ROWS, pins = {...ASSUME}, lens = 'usd', axis = 'kg', chosen = 'balance', dot = null, now, kept = [];
 const count = i => A.does[i].filter(x => x >= 50).length, joints = i => 20 - 2 * D.without[A.without[i]].length;
 function rows() {
   const top = (key, name, small, vals, show, get) => ({key, name, small, kind: 'max', opts: vals.map(v => ({v, t: show(v)})), ok: (i, v) => get(i) <= v});
@@ -89,7 +90,7 @@ function rows() {
     {head: 'The effort'}, top('usd', 'Price of all motors', 'at most', [300, 500, 750, 1000, 1500, 2000, 3000], money, i => A.usd[i]),
     top('n', 'Number of motors', 'at most', [12, 14, 16, 18, 20], v => '' + v, i => N.joints[i]), top('kinds', 'Kinds of motor', 'classes, at most', [1, 2, 3, 4, 6], v => '' + v, i => A.kinds[i]), 
     {key: 'safe', name: 'Frame 30% heavier', small: 'than estimated', kind: 'min', opts: [{v: 1, t: 'still does every movement, maybe slower'}], ok: i => A.safe[i] === 1},
-    ...D.moves.flatMap((m, q) => { const [k, name, small] = KIND[m], first = !q || KIND[D.moves[q - 1]][0] !== k; return [...(first ? [{head: k}] : []), {key: 'm' + q, name, small, kind: 'min', move: q, opts: [30, 50, 70, 100, 130].map(v => ({v, t: v + '%'})), ok: (i, v) => A.does[i][q] >= v}] })];
+    ...D.moves.flatMap((m, q) => { const [k, name, small] = kind(m), first = !q || kind(D.moves[q - 1])[0] !== k; return [...(first ? [{head: k}] : []), {key: 'm' + q, name, small, kind: 'min', move: q, opts: [30, 50, 70, 100, 130].map(v => ({v, t: v + '%'})), ok: (i, v) => A.does[i][q] >= v}] })];
 }
 const real = () => ROWS.filter(r => r.key), passes = (r, i) => !(r.key in pins) || (r.kind === 'in' ? pins[r.key].some(v => r.ok(i, v)) : r.ok(i, pins[r.key]));
 function look() { // one pass over all apes: what is left, and for every option the best apes if it were chosen instead of the present choice in its row
@@ -108,7 +109,7 @@ function chips() {
   for (const r of real()) if (r.key in pins) { const b = el('button', {className: 'chip', 'aria-label': 'Take back: ' + words(r, pins[r.key])}, cap(words(r, pins[r.key])) + '  ×'); b.onclick = () => { delete pins[r.key]; dot = null; draw() }; c.append(b) }
   if (Object.keys(ASSUME).every(k => pins[k] === ASSUME[k]) && Object.keys(pins).length === 2) c.append(el('span', {className: 'soft'}, 'only two assumptions about what can be built. Tap any field in the grid to decide something, or a black field to take it back.'));
   else { const k = el('button', {}, 'Keep this path'), s = el('button', {}, 'Start over'); k.onclick = () => { if (now.b) { kept.push({pins: structuredClone(pins), i: now.b.bal, usd: A.usd[now.b.usd], kg: A.kg[now.b.kg], n: now.left.length}); keep() } }; s.onclick = () => { pins = {...ASSUME}; dot = null; draw() }; c.append(k, s) }
-  const b = now.b; $('nums').replaceChildren(...(b ? [[now.left.length.toLocaleString('en'), 'apes left'], [money(A.usd[b.usd]), 'cheapest'], [kilo(A.kg[b.kg]), 'lightest'], [N.count[b.moves] + ' of 9', 'most movements at half speed'], [[...new Set(now.left.map(i => A.size[i]))].sort((x, y) => x - y).filter((_, i, a) => !i || i === a.length - 1).join(' to ') + ' cm', 'sizes left']] : [['0', 'apes left']]).map(([x, y]) => el('span', {}, el('b', {}, x), y)));
+  const b = now.b; $('nums').replaceChildren(...(b ? [[now.left.length.toLocaleString('en'), 'apes left'], [money(A.usd[b.usd]), 'cheapest'], [kilo(A.kg[b.kg]), 'lightest'], [N.count[b.moves] + ' of ' + D.moves.length, 'most movements at half speed'], [[...new Set(now.left.map(i => A.size[i]))].sort((x, y) => x - y).filter((_, i, a) => !i || i === a.length - 1).join(' to ') + ' cm', 'sizes left']] : [['0', 'apes left']]).map(([x, y]) => el('span', {}, el('b', {}, x), y)));
 }
 const LENS = {usd: ['Cheapest', 'Each field shows the price of the cheapest ape if you choose it, with your other decisions kept. Darker: dearer. Empty: no such ape was found.'], kg: ['Lightest', 'Each field shows the weight of the lightest ape if you choose it, with your other decisions kept. Darker: heavier. Empty: no such ape was found.'], moves: ['Most movements', 'Each field shows how many of the 9 movements one ape can do at half speed or faster if you choose it. Darker: more.']};
 function grid() {
@@ -116,7 +117,7 @@ function grid() {
   const val = o => lens === 'usd' ? A.usd[o.b.usd] : A.kg[o.b.kg], all = real().flatMap(r => r.opts).filter(o => o.b).map(val), lo = Math.min(...all), wide = Math.max(Math.log(1.4), Math.log(Math.max(...all) / lo));
   $('grid').replaceChildren(...ROWS.map(r => r.head ? el('div', {className: 'head'}, r.head) : el('div', {className: 'row'}, el('div', {}, r.name, el('small', {}, r.small)), el('div', {className: 'cells'}, ...r.opts.map(o => {
     const on = r.key in pins && (r.kind === 'in' ? pins[r.key].includes(o.v) : pins[r.key] === o.v); let t = '–', p = 0;
-    if (o.b) { if (lens === 'moves') { const c = N.count[o.b.moves]; t = c + ' of 9'; p = c ? Math.min(5, Math.ceil(c / 2)) : 0 } else { const v = val(o); t = lens === 'usd' ? money(v) : v.toFixed(1); p = Math.min(5, 1 + Math.floor(4.999 * Math.log(v / lo) / wide)) } }
+    if (o.b) { if (lens === 'moves') { const c = N.count[o.b.moves]; t = c + ' of ' + D.moves.length; p = c ? Math.min(5, Math.ceil(c / 2)) : 0 } else { const v = val(o); t = lens === 'usd' ? money(v) : v.toFixed(1); p = Math.min(5, 1 + Math.floor(4.999 * Math.log(v / lo) / wide)) } }
     const b = el('button', {className: 'cell', style: paint(p), 'aria-pressed': on, disabled: !o.b && !on, 'aria-label': `${r.name} ${o.t}: ${o.b ? t : 'no ape found'}`}, el('b', {}, o.t), t); b.onclick = () => pin(r, o.v); return b })))));
 }
 const V = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -185,5 +186,5 @@ async function start() {
     'Motor figures are the makers\'. The controller is perfect. Price is the motors only. Within a class, single motors are better or worse than the middle.', 'What fits into a small ape is not known. "How packed" and "Widest motor" stand for it, and they decide more than anything else which size is best: without them the smallest ape always wins. The values set at the start (1.5 times as packed as today, motors up to 60 mm at 50 cm) are guesses.', 'Overheating is not checked.'].map(t => el('li', {}, t)));
   draw();
 }
-start().catch(e => { document.querySelector('header').append(el('p', {}, 'The data did not load (' + e.message + '). Reload the page.')) });
+start().then(() => $('old').hidden = !D.outdated).catch(e => { document.querySelector('header').append(el('p', {}, 'The data did not load (' + e.message + '). Reload the page.')) });
 </script>

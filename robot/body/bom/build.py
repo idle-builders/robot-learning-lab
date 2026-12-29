@@ -7,12 +7,10 @@ through checks/process.py), and writes the BOM and the per-subassembly sequence.
 names the definition file to fix (findings.json, and the bom check); nothing is filled in.
 
 Output (derived, default .cache/work/bom/): bom.json, bom.csv, BOM.md (the builder's page), assembly.json and ASSEMBLY.md
-(build sequence), findings.json, dashboard-bom.json.
+(build sequence), findings.json.
 
-  .venv/bin/python -B robot/body/bom/build.py [--manifest PATH] [--out DIR] [--assembly-report PATH] [--publish]
+  .venv/bin/python -B robot/body/bom/build.py [--manifest PATH] [--out DIR] [--assembly-report PATH]
 
---publish writes the design-dashboard BOM of the selected complete body (data/results.sqlite design_boms) and points the
-robot planning BOM at it (robot_bom).
 """
 from __future__ import annotations
 
@@ -208,7 +206,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
     D = definitions or DEF.load()
     claims = D.claims(names)
     order = D.order(names)
-    gen_order = D.generator_order()
     aidx = assembly_index(names, order)
     ctx = _Ctx(parts, settings)
     lines, contains_per_part = {}, defaultdict(dict)
@@ -248,9 +245,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         location = f"parts[{e['index']}]"
         check_hardware(e, e["file"], location)
         hit = [n for n in DEF.match(names, e["match"]) if claims.get(n) is e]
-        g = D.generator(e.get("generator")) if e.get("generator") else None
-        if e.get("generator") and g is None:
-            D.find("generator_unknown", e["file"], f"parts[{e['index']}] line {e['line']}", f"generator {e['generator']!r} is declared nowhere")
         l = add_line(e["line"], e, e["file"], e.get("quantity"), [e["kind"]])
         l["quantity"] += len(hit)
         for n in hit:
@@ -261,7 +255,7 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                      mesh=r["mesh_resolved"] or r["mesh"], mesh_status=r["mesh_status"], mesh_sha256=parts[n].get("mesh_sha256"),
                      step_cold_record=r.get("step_cold_record"), mesh_cold_record=r.get("mesh_cold_record"),
                      volume_mm3=parts[n].get("volume_mm3"), mass_kg=parts[n].get("mass_kg"),
-                     generator=g and dict(id=g["id"], file=g["file"], command=" ".join(g["command"]), rebuild=g.get("rebuild", True)),
+                     component=parts[n].get("component"),
                      assembly_steps=[f"{x['assembly']}:{x['step']}" for x in aidx.get(n, [])],
                      flags=[x for x in r["flags"] if x in FILE_FLAGS] + ([] if aidx.get(n) else ["no_assembly_step"]))
             if e["kind"] == "printed":
@@ -309,22 +303,26 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         for field, path in FILES.hash_mismatch(parts[n], r):
             e = claims.get(n)
             D.find("file_changed_since_manifest", e and e["file"], e and f"parts[{e['index']}] line {e['line']}",
-                   f"{n}: {field} {path} no longer matches the sha256 the manifest recorded (rerun its generator)", part=n)
+                   f"{n}: {field} {path} no longer matches the sha256 the manifest recorded (run robot/body/components/body_manifest.py)", part=n)
     FILES.save_sha_cache()
-    if not any(g.get("manifest_out") == manifest_path for g in D.generators):
-        D.find("manifest_without_generator", None, None, f"{manifest_path}: no definition declares a generator with this manifest_out (the rebuild cannot recreate it)")
-    for x in D.pinned:
-        if not D.exists(x["path"]):
-            D.find("pinned_missing", x["file"], x["path"], f"pinned input {x['path']} is not on disk and no generator can recreate it ({x['doc']})")
-    for g, inp, exists in D.external_inputs():
-        if not exists:
-            D.find("input_missing", g["file"], g["id"], f"input {inp} is written by no generator and not on disk")
     for n in names:
         if n not in aidx:
             e = claims.get(n)
             D.find("no_assembly_step", e and e["file"], e and f"parts[{e['index']}] line {e['line']}", f"{n}: no assembly step names it", part=n)
+    shops = HWSET.shops()
+    for x in hw_items:
+        if x["id"] not in shops:
+            D.find("set_item_without_shop", "robot/body/standard-hardware/hardware-shops.json", x["id"], f"{x['name']}: no shop named", line=x["id"])
     out_lines = []
     for l in lines.values():
+        shop = shops.get(l["id"])
+        if shop and shop.get("not_found"):
+            l["shop_lead"] = shop
+            l["notes"].append(shop["not_found"])
+        elif shop:              # where to buy it: one place for every set item and the light servo (hardware-shops.json)
+            l["order"] = dict(HWSET.order(shop, l["quantity"]), pack=shop["pack"], note=shop.get("note"))
+            l.update(supplier=shop["shop"], url=shop["url"], part_number=shop["article"], currency="EUR",
+                     unit_cost=round(l["order"]["eur"] / l["order"]["pieces"], 4))
         l["kinds"] = sorted(l["kinds"])
         l["notes"] = " | ".join(l["notes"]) or None
         l["sections"] = sorted({p["section"] or "unassigned" for p in l["parts"]}
@@ -347,7 +345,6 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
                 if line_of_part is not None:
                     line_of_part.setdefault("contains_per_part", {}).setdefault(n, []).append(dict(line=l["id"], quantity=contains_per_part[n][l["id"]]))
     sha = hashlib.sha256((ROOT / manifest_path).read_bytes()).hexdigest()
-    gens = [dict(id=i, file=D.generator(i)["file"], command=" ".join(D.generator(i)["command"]), manifest_out=D.generator(i).get("manifest_out")) for i in gen_order]
     defects = [dict(d, file=f["file"], matched=DEF.match(names, d["parts"])) for f in D.files for d in f["doc"].get("defects", [])]
     for d in defects:
         if not d["matched"]:
@@ -356,7 +353,7 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
         D.findings.append(f)
     flagged = sorted(n for n, r in rowmap.items() if {"file_missing", "file_in_bucket_not_indexed"} & set(r["flags"]))
     explained = {n for d in defects for n in d["matched"]}
-    bom = dict(manifest=manifest_path, manifest_sha256=sha, definitions=[f["file"] for f in D.files], generators=gens,
+    bom = dict(manifest=manifest_path, manifest_sha256=sha, definitions=[f["file"] for f in D.files], components=man.get("composed_from_components") or {},
                defects=dict(listed=defects, file_flagged=len(flagged), file_flagged_unexplained=[n for n in flagged if n not in explained]),
                lines=out_lines, findings=D.findings,
                joints={n: dict(range_deg=d["range_deg"], file=d["file"], entry=d["entry"], doc=d.get("doc"), decision=d.get("decision"))
@@ -402,7 +399,7 @@ def counts(lines, rows, findings, claims, names, aidx):
                 parts_mesh_only=sum(1 for r in rows if "mesh_only" in r["flags"]), parts_file_missing=sum(1 for r in rows if "file_missing" in r["flags"]),
                 parts_file_in_bucket_not_indexed=sum(1 for r in rows if "file_in_bucket_not_indexed" in r["flags"]),
                 parts_without_geometry=sum(1 for r in rows if "no_geometry" in r["flags"]),
-                hardware_kinds_to_buy=sum(1 for l in lines if "hardware" in l["kinds"] and l["make_buy"] == "buy"),
+                hardware_kinds_to_buy=sum(1 for l in buy if "hardware" in l["kinds"] or (l.get("spec") or {}).get("kind") in HWSET.KINDS),
                 hardware_kinds_outside_set=len(hardware_findings["hardware_outside_set"]),
                 hardware_kinds_in_set_misspelled=len(hardware_findings["hardware_spelling"]),
                 findings=len(findings), findings_by_kind=dict(fk))
@@ -412,16 +409,39 @@ def write_csv(bom, path):
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["id", "name", "make_buy", "quantity", "quantity_declared", "unit", "sections", "material", "printer", "nozzle_mm", "layer_height_mm", "up",
-                    "supplier", "part_number", "unit_cost", "currency", "parts", "step_files", "generator", "definition", "assembly_steps", "flags"])
+                    "supplier", "part_number", "url", "unit_cost", "currency", "order_pieces", "order_cost", "parts", "step_files", "component", "definition", "assembly_steps", "flags"])
         for l in bom["lines"]:
             pr = next((p["print"] for p in l["parts"] if p.get("print")), {}) or {}
             w.writerow([l["id"], l["name"], l["make_buy"], l["quantity"], l["quantity_declared"], l.get("unit", "ea"), "; ".join(l.get("sections") or []),
                         l.get("material") or "", pr.get("printer") or "", pr.get("nozzle_mm") or "", pr.get("layer_height_mm") or "", pr.get("up") or "",
-                        l.get("supplier") or "", l.get("part_number") or "", l.get("unit_cost") or "", l.get("currency") or "",
+                        l.get("supplier") or "", l.get("part_number") or "", l.get("url") or "", l.get("unit_cost") or "", l.get("currency") or "",
+                        (l.get("order") or {}).get("pieces", ""), (l.get("order") or {}).get("eur", ""),
                         "; ".join(p["part"] for p in l["parts"]) or "; ".join(l.get("in_parts", [])),
                         "; ".join(p.get("step") or "" for p in l["parts"]),
-                        "; ".join(sorted({(p.get("generator") or {}).get("command") or "" for p in l["parts"]})), l["origin"],
+                        "; ".join(sorted({p.get("component") or "" for p in l["parts"]})), l["origin"],
                         "; ".join(sorted({s for p in l["parts"] for s in p["assembly_steps"]})), "; ".join(l["flags"])])
+
+
+def shopping(lines):
+    """The order per shop of every line hardware-shops.json names."""
+    by = defaultdict(list)
+    for l in lines:
+        if l.get("order"):
+            by[l["supplier"]].append(l)
+    L = ["", "## Shopping list (hardware set and light servo)", "",
+         "Estimated cost in whole packs at the listed price breaks, excluding unmatched items. Prices incl. VAT, without shipping (robot/body/standard-hardware/hardware-shops.json says when they were read). "
+         f"Total {sum(l['order']['eur'] for ls in by.values() for l in ls):.2f} EUR.", ""]
+    for shop, ls in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        L += [f"### {shop}: {sum(l['order']['eur'] for l in ls):.2f} EUR", "", "| item | article | needed | order | EUR | note |", "|---|---|---|---|---|---|"]
+        L += [f"| [{l['name']}]({l['url']}) | {l['part_number']} | {l['quantity']} | {l['order']['pieces']} | {l['order']['eur']:.2f} | {l['order']['note'] or ''} |" for l in ls] + [""]
+    missing = [l for l in lines if l.get("shop_lead")]
+    if missing:
+        L += ["### Not found (excluded from order)", ""]
+        for l in missing:
+            lead = l["shop_lead"]
+            L.append(f"- {l['quantity']} × {l['name']}. {lead['not_found']}. [{lead['shop']} {lead['article']}]({lead['url']}) — {lead['note']}")
+        L.append("")
+    return L
 
 
 def findings_table(findings, limit=None):
@@ -449,11 +469,10 @@ def markdown(bom):
     L += [f"## Findings ({c['findings']}): what the definitions do not say yet", "",
           "Each names the definition file to fix; " + ", ".join(f"{k} {v}" for k, v in sorted(c["findings_by_kind"].items())) + ".", ""]
     L += findings_table(bom["findings"], 60) + [""]
-    L += ["## How to rebuild the body files", "", "Generator order derived from the declared inputs and outputs (`robot/body/bom/rebuild_chain.py`):", ""]
-    for i, g in enumerate(bom["generators"]):
-        L.append(f"{i + 1}. `{g['command']}` ({g['id']}, {g['file']})" + (f" -> `{g['manifest_out']}`" if g.get("manifest_out") else ""))
-    L += ["", "Rerun in an isolated copy and compare with the selected body: `.venv/bin/python -B robot/body/bom/rebuild_chain.py setup`, `run`, `compare`; "
-          "it ends with the assembly check, this BOM and the bom check.", ""]
+    L += ["## How to rebuild the body files", "", "Each printed part and its hardware is built by its component (version in this body):", ""]
+    L += [", ".join(f"{c} `{v}`" for c, v in sorted(bom["components"].items())), "",
+          "`.venv/bin/python -B robot/body/components/parts.py build COMPONENT --level final` builds one (a section name builds all of it), "
+          "`.venv/bin/python -B robot/body/components/body_manifest.py` puts the body together.", ""]
     d = bom["defects"]
     L += [f"## Open defects (declared in the definitions): {len(d['listed'])} groups; files flagged missing or only in the bucket {d['file_flagged']}, "
           f"not explained by a defect {len(d['file_flagged_unexplained'])}", "", "| defect | definition | parts | why / state | fix | task |", "|---|---|---|---|---|---|"]
@@ -462,7 +481,7 @@ def markdown(bom):
                  f"{g.get('why') or g.get('state') or ''} | {g.get('fix') or ''} | {g.get('task') or ''} |")
     if d["file_flagged_unexplained"]:
         L.append(f"| (not explained) | | {', '.join(d['file_flagged_unexplained'])} | | | |")
-    L += ["", "## Print list", "", "| line | qty | section | material | printer / nozzle / layer | up | STEP | generator | assembly | definition |",
+    L += ["", "## Print list", "", "| line | qty | section | material | printer / nozzle / layer | up | STEP | component | assembly | definition |",
           "|---|---|---|---|---|---|---|---|---|---|"]
     for l in bom["lines"]:
         if "printed" not in l["kinds"] or not l["parts"]:
@@ -470,7 +489,7 @@ def markdown(bom):
         p = l["parts"][0]; pr = p.get("print") or {}
         L.append(f"| {l['name']} | {l['quantity']} | {', '.join(l['sections'])} | {pr.get('material') or '-'} | {pr.get('printer') or '-'} / "
                  f"{pr.get('nozzle_mm') or '-'} / {pr.get('layer_height_mm') or '-'} | {pr.get('up') or '-'} | {p['step_status']} | "
-                 f"{(p.get('generator') or {}).get('id') or '-'} | {assembly_text(l)} | {l['origin']} |")
+                 f"{p.get('component') or '-'} | {assembly_text(l)} | {l['origin']} |")
     L += ["", "## Buy list (servos, electronics, cells, other bought parts)", "", "| line | qty | make / buy | sections | supplier / part no. | assembly | notes |", "|---|---|---|---|---|---|---|"]
     for l in bom["lines"]:
         if not ({"purchased", "included", "made", "other"} & set(l["kinds"])) or "printed" in l["kinds"]:
@@ -481,6 +500,7 @@ def markdown(bom):
     for l in bom["lines"]:
         if l["kinds"] == ["hardware"]:
             L.append(f"| {l['name']} | {l['quantity']} | {l['make_buy']} | {', '.join(l['sections'])} | {tool_of(l.get('spec')) or '-'} | {assembly_text(l, 3)} |")
+    L += shopping(bom["lines"])
     seq = bom.get("assembly_sequence")
     L += ["", "## Assembly order", "", "Declared in the definitions' `assembly` sections; the build sequence per subassembly is `ASSEMBLY.md` / `assembly.json` "
           f"next to this page. Parts with a step: {c['parts_with_assembly_step']} of {c['parts']}.", ""]
@@ -530,65 +550,11 @@ def assembly_markdown(seq):
     return "\n".join(L) + "\n"
 
 
-def dashboard_rows(bom):
-    cat = {"make": "produced", "buy": "purchased", "included": "context", "context": "context"}
-    rows = []
-    for l in bom["lines"]:
-        pr = next((p["print"] for p in l["parts"] if p.get("print")), None)
-        rows.append(dict(id=l["id"], name=l["name"], category=cat.get(l["make_buy"], "unresolved"), quantity=l["quantity"],
-                         part_names=[p["part"] for p in l["parts"]] or l.get("in_parts", []), material=l.get("material"), manufacturer=l.get("supplier"),
-                         part_number=l.get("part_number"), unit_mass_g=l.get("unit_mass_g"), definition=l["origin"],
-                         process=pr and {k: pr[k] for k in ("printer", "nozzle_mm", "layer_height_mm", "up") if pr.get(k) is not None},
-                         notes=[x for x in [l.get("notes"), ("flags: " + ", ".join(l["flags"])) if l["flags"] else None] if x]))
-    return rows
-
-
-def design_bom_payload(bom):
-    cat = {"make": "Produced parts", "buy": "Purchased parts", "included": "Included with purchased parts", "context": "Context"}
-    items = []
-    for l in bom["lines"]:
-        pr = next((p["print"] for p in l["parts"] if p.get("print")), None)
-        names = [p["part"] for p in l["parts"]] or l.get("in_parts", [])
-        items.append(dict(id=l["id"], name=l["name"], category=cat.get(l["make_buy"], "To specify"), quantity=l["quantity"],
-                          unit=l.get("unit", "ea"), material=str(l.get("material") or ""), supplier=l.get("supplier") or "",
-                          part_number=l.get("part_number") or "", unit_mass_g=l.get("unit_mass_g"),
-                          unit_cost=l.get("unit_cost"), currency=l.get("currency") or "",
-                          notes=" | ".join(x for x in [l.get("notes") or "", f"print: {pr.get('printer')} {pr.get('material')} {pr.get('nozzle_mm')} mm, up {pr.get('up')}" if pr else "",
-                                                       f"definition: {l['origin']}",
-                                                       f"CAD parts: {', '.join(names[:12])}{' ...' if len(names) > 12 else ''}"] if x)))
-    return dict(scope=f"Generated from {bom['manifest']} by robot/body/bom/build.py from the body definitions (*.bom.yaml; sha256 {bom['manifest_sha256'][:12]}).",
-                completeness="partial", notes="Suppliers and part numbers as the definitions declare them ('unknown' where no repo source names one); prices are not recorded.",
-                exclusions=[], items=items)
-
-
-def design_bom_for(manifest_path=None):
-    """The design-dashboard BOM payload of a manifest (default: the declared body), for study publishers."""
-    mp = manifest_path or bom_config.body_manifest()
-    return design_bom_payload(build(mp))
-
-
-def publish(bom):
-    import sqlite3
-    sys.path.insert(0, str(ROOT / "infra/dashboard"))
-    import design_bom as DB
-    rid = bom_config.body().get("study")          # the declared study that shows the whole body
-    with sqlite3.connect(ROOT / "data/results.sqlite") as db:
-        db.row_factory = sqlite3.Row
-        DB.init_schema(db)
-        if not db.execute("SELECT 1 FROM results WHERE id=?", (rid,)).fetchone():
-            raise SystemExit(f"body study {rid!r} is not in data/results.sqlite; publish the study first")
-        cur = DB.get_bom(db, rid)
-        DB.put_bom(db, rid, design_bom_payload(bom), cur.get("revision") if cur else None)
-        db.commit()
-    return rid
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--manifest", help="default: the declared body manifest (bom_config.body_manifest())")
     ap.add_argument("--out", default=str(ROOT / ".cache/work/bom"))
     ap.add_argument("--assembly-report", help=f"assembly check report to show per step (default {ASSEMBLY_REPORT.relative_to(ROOT)}, used when complete and on this manifest)")
-    ap.add_argument("--publish", action="store_true")
     a = ap.parse_args()
     bom = build(a.manifest or bom_config.body_manifest(), assembly_report_path=a.assembly_report)
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
@@ -598,10 +564,7 @@ def main():
     write_csv(bom, out / "bom.csv")
     (out / "BOM.md").write_text(markdown(bom))
     (out / "findings.json").write_text(json.dumps(bom["findings"], indent=1, default=str) + "\n")
-    (out / "dashboard-bom.json").write_text(json.dumps(dashboard_rows(bom), indent=1, default=str) + "\n")
     print(json.dumps(dict(bom["counts"], assembly=bom["assembly_sequence"]["counts"]), indent=1))
-    if a.publish:
-        print("published design BOM and robot plan for", publish(bom))
 
 
 if __name__ == "__main__":

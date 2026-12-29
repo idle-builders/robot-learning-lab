@@ -4,27 +4,6 @@
 schema: cove50-body-definition/1
 definition: fsr-pucks
 owner: foot sensing (Idle T-d98ff3)
-generators:
-- id: fsr-pucks
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/electronics/sensing/fsr_pucks.py
-  inputs:
-  - robot/electronics/sensing/foot-contact-coupon.json
-  outputs:
-  - artifacts/cove50-sensor-integration/v17/parts/R_toe_lateral_actuator_v17.step
-  - artifacts/cove50-sensor-integration/v17/parts/R_heel_lateral_actuator_v17.step
-  - artifacts/cove50-sensor-integration/v17/parts/R_mid_medial_actuator_v17.step
-  - artifacts/cove50-sensor-integration/v17/parts/L_toe_lateral_actuator_v17.step
-  - artifacts/cove50-sensor-integration/v17/parts/L_heel_lateral_actuator_v17.step
-  - artifacts/cove50-sensor-integration/v17/parts/L_mid_medial_actuator_v17.step
-  resources:
-    limit_gb: 2
-    timeout_s: 120
-  notes: 'Seconds. Writes the STEPs byte-identical to the v17 sensor study export (robot/electronics/sensing/studies/purchasable/build.py,
-    not runnable as a whole), so they hash to the native_step_sha256 every body manifest recorded; the .stl beside them are not written
-    here (the body uses the moved meshes of robot/body/ape-proportions).'
 parts:
 - match:
   - L_heel_lateral_actuator_v17

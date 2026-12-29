@@ -7,7 +7,7 @@ Historical immutable files share a SHA-256 object store. Cold files live in the 
 New producers use the [managed storage lifecycle](../operations/storage-lifecycle.md):
 `infra/lab storage run NAME -- COMMAND` separates disposable work from native
 evidence, automatically verifies/offloads closed evidence and evicts local bulk.
-The local hourly retry worker processes only declared closed runs. Existing
+`infra/lab storage sync` processes only declared closed runs. Existing
 producers can use `storage finish` or results publication with `--close-run`.
 
 Use the private Google Drive blob archive (`infra/storage/drive_store.py`, S3-compatible interface via `infra/storage/archive_config.py`) for large, completed evidence that is worth retaining but no longer needs to occupy local disk: datasets and sensor recordings, full episode/state traces, selected checkpoints, native CAD/simulation outputs and selected media. Keep code, compact reports/configurations, hashes, manifests and logical asset references local; keep active writers and the exact inputs/checkpoints needed for current work materialized. Retain full episodes and decisive failures required by the experiment, even when their bulk bytes move to blob storage. Local presence is not the definition of retained evidence.

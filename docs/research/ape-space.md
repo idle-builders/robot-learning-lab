@@ -1,10 +1,16 @@
 # The space of possible apes
 
+> **Parked, movements outdated (owner, 2026-12-29).** Every value on this page that depends on what an ape can do comes from nine movements the owner rejected, so nothing here decides a size, a motor or a price. The calculation itself is kept and takes any movements. We come back to it when proper movements exist.
+>
+> - **Outdated:** the nine animated ape movements (`ape_moves_body.py`), the five planned ones made after them (`robot_moves.py`, never used in the map), the table and findings in the next section, the "same speed in 98%" check, the published page.
+> - **Still good:** the way of calculating, the list of motors and the 14 classes, the frame formula with the doubts named below.
+> - **To go on:** write the new movements to `motions.pkl` (format at the top of `control/wbc/agility/ape_space.py`), run the four steps under "Run it again", set `OUTDATED = False`. The page takes its rows from the movements; give new ones a readable name in `KIND` of `ape-space.html`. Arm and leg length and the walking style are not dimensions of the map yet; the owner wants both open.
+
 Intention (owner, 2026-12-29): a small, light ape that moves playfully like a real one, for hobby money. Nothing else is a requirement yet: not the size, not the movements, not the motors. This map shows what each decision costs and what it opens up, so that requirements can be fixed one by one. Interactive: https://claude.ai/artifact/6gfqNGsXck1xj27bv2wgHf (private). Replaces [motor-selection.md](motor-selection.md), which judged motors inside one assumed heavy body.
 
 Rough calculation: no physics rollout, no controller, nothing measured.
 
-## What the map shows so far
+## What the map showed with the outdated movements
 
 Lightest weight / cheapest motors for some wishes, each at half speed or faster. The two values usually belong to different apes. Allowed: up to 1.5 times as packed as today's body, motors up to 60 mm wide at 50 cm.
 
@@ -57,7 +63,7 @@ Lightest weight / cheapest motors for some wishes, each at half speed or faster.
 ## Run it again
 
     M=/Users/tg/Development/robot-learning-lab; W=.cache/work/space; S=control/wbc/agility/ape_space.py   # W/motions.pkl from ape_moves_needs.py
-    .venv-control/bin/python -B $S loads --model $M/artifacts/robot/model/ape0-chimp --work $W
+    .venv-control/bin/python -B $S loads --model $M/artifacts/robot/model/ape0-chimp --work $W        # --moves NAME ... for some of them only
     .venv-control/bin/python -B $S apes --work $W        # about half an hour on a free laptop; --resume goes on
     .venv-control/bin/python -B $S check --model $M/artifacts/robot/model/ape0-chimp --work $W
     .venv-control/bin/python -B $S web --work $W --out $W/page; cp control/wbc/agility/ape-space.html $W/page/index.html

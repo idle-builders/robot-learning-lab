@@ -263,7 +263,7 @@
  "parts": [
   {
    "name": "R_ankle_coupler_combined_steel_sleeves",
-   "native_step": "artifacts/robot/body/motor-refit/parts/R_ankle_coupler_combined_steel_sleeves.step",
+   "native_step": "artifacts/robot/body/inputs/refit-R_ankle_coupler_combined_steel_sleeves.step",
    "native_step_offset_mm": [
     -12.0,
     0.0,

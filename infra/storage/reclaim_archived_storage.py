@@ -29,16 +29,15 @@ def stamp():
 
 
 def declared_paths():
-    """Keep local every artifact the body definitions declare: the body manifest and each generator's inputs and outputs
-    and pinned files (robot/**/<builder>.bom.yaml, robot/body/bom/definitions.py)."""
-    sys.path.insert(0, str(ROOT / "robot/body/bom"))
-    import definitions
-    D = definitions.load()
-    paths = {D.body["manifest"]} if D.body else set()
-    for g in D.generators:
-        paths.update(g.get("inputs", []) + g.get("outputs", []) + g.get("in_place_edits", []) + g.get("writes_into", []))
-    paths.update(x["path"] for x in D.pinned)
-    return {x.rstrip("/") for x in paths if x.startswith("artifacts/")}
+    """Keep local the body's inputs: the frozen bought-part geometry, and every artifact the current component builds read
+    (robot/body/components)."""
+    sys.path.insert(0, str(ROOT / "robot/body/components"))
+    import parts
+    paths = {"artifacts/robot/body/inputs"}
+    for c in parts.COMPONENTS:
+        v = parts.current(c, "final", parts.index(c))
+        paths.update(r for r in (v or {}).get("reads", {}) if r.startswith("artifacts/"))
+    return paths
 
 
 def verify_range(s3, row):

@@ -2,7 +2,7 @@
 in about a minute or two. Screening only; exact B-rep fit and FEM stay opt-in for the final candidate.
 
   python3 infra/tools/memguard.py --limit-gb 6 --timeout-s 600 -- .venv/bin/python -B robot/body/leg/fast_check.py \
-      --parts R_hip_pitch_to_roll_roll_flip [--manifest artifacts/.../assembly-parts-roll-flip.json] \
+      --parts R_hip_pitch_to_roll_roll_flip [--manifest PATH, default today's body] \
       [--poses key|library|all] [--checks clearance,gaps,mass,press,render] [--exact-press] [--label NAME]
 
 What it does (all continuous measurements; nothing accepts or rejects):
@@ -36,6 +36,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body"))
+sys.path.insert(0, str(ROOT / "robot/body/bom"))
+import bom_config  # noqa: E402
 from checks.core import (CACHE, R, T, WORK, kit, pose_set, save_sha, screen_solid, sha, step_mesh, tick)  # noqa: E402,F401
 from checks.modules.clearance import check_clearance as _clearance  # noqa: E402
 from checks.modules.gaps import check_gaps  # noqa: E402
@@ -57,7 +59,7 @@ def main():
     global SEARCH_MM
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--parts", required=True, help="comma-separated changed part names (manifest names)")
-    ap.add_argument("--manifest", default=str(R.VARIANT.relative_to(ROOT)))
+    ap.add_argument("--manifest", default=bom_config.body_manifest(), help="default: today's body (components/body_manifest.py puts it together)")
     ap.add_argument("--poses", default="key", choices=("key", "library", "all"))
     ap.add_argument("--checks", default="clearance,gaps,mass,press,render")
     ap.add_argument("--exact-press", action="store_true")
@@ -69,6 +71,8 @@ def main():
     t_all = time.time()
     checks = a.checks.split(",")
     man_path = ROOT / a.manifest
+    if not man_path.exists():
+        sys.exit(f"no body at {a.manifest}: .venv/bin/python -B robot/body/components/body_manifest.py")
     label = a.label or "-".join(p.replace("R_", "").replace("L_", "")[:24] for p in a.parts.split(","))
     out_dir = WORK / "fast-check" / label
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -129,7 +133,7 @@ def summary(rep):
         for lk, r in rep["mass"]["links"].items():
             print(f"  link {lk}: {r['mass_g']} g, COM {r['com_neutral_mm']} mm")
     for n, r in rep.get("press", {}).items():
-        print(f"press {n} [{r['method'].split(' (')[0]}]: " + ", ".join(f"{k} {float(v):g}" for k, v in r["summary"].items()))
+        print(f"press {n} [{r['method'].split(' (')[0]}]: " + ", ".join(f"{k} {'not measured' if v is None else format(float(v), 'g')}" for k, v in r["summary"].items()))
     if "render" in rep:
         print(f"render: {rep['render']}")
     print("seconds:", rep["seconds"])

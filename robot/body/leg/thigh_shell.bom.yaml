@@ -1,66 +1,12 @@
 # APE0 body definition for robot/body/leg/thigh_shell.py (schema robot/body/bom/schema.json, guide robot/body/bom/README.md).
-# The agents who own this builder maintain this file: what the builder generates from what (generators), which manifest
+# The agents who own this builder maintain this file: which manifest
 # parts it owns and what each is (parts: make / buy, spec, supplier or unknown, never guessed), and how they go together
 # (assembly). robot/body/bom/build.py and the checks only read it and report what is missing, naming this file.
 # Initial content migrated 2026-11-22 (Idle T-ghvncz) from chain.json, lines.json, the hardware specs, the sleeve STEPs and
-# assembly_order.json; part ownership by the generator whose output folder holds the part's file.
+# assembly_order.json.
 schema: cove50-body-definition/1
 definition: thigh-shell
 owner: (set by the owning session)
-generators:
-- id: thigh-shell
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/thigh_shell.py
-  - build
-  report_files: [artifacts/robot/body/leg/roll-flip/report.json]   # merges its own section (roll_flip_checks.merge)
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - artifacts/robot/body/ape-proportions/assembly-parts.json
-  - robot/body/leg/build_upper_hip_connectors.bom.yaml
-  - robot/body/checks/data/materials.json
-  - robot/body/hip-shell/hip_section/pelvis_form.bom.yaml
-  outputs:
-  - artifacts/robot/body/leg/roll-flip/parts/thigh_shell_edges.npz
-  - artifacts/robot/body/leg/roll-flip/parts
-  in_place_edits:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: Replaces the four thigh hard covers with the blue thigh shells (THIGH_SHELL_MANIFEST / THIGH_SHELL_OUT redirect it). Surface parameters
-    SURF are code constants; fit-surface is not part of the rebuild. Shell material and density come from each shell's
-    process.material (its definition entry) and checks/data/materials.json.
-  resources:
-    limit_gb: 8
-    timeout_s: 2400
-  after:
-  - roll-flip-manifest
-- id: shin-cover
-  command:
-  - .venv/bin/python
-  - -B
-  - robot/body/leg/thigh_shell.py
-  - shin-cover
-  report_files: [artifacts/robot/body/leg/roll-flip/report.json]   # merges its own section (roll_flip_checks.merge)
-  inputs:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  - robot/body/leg/build_upper_hip_connectors.bom.yaml
-  - robot/body/checks/data/materials.json
-  outputs:
-  - artifacts/robot/body/leg/roll-flip/parts
-  - artifacts/robot/body/leg/roll-flip/parts/moved
-  in_place_edits:
-  - artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  manifest_out: artifacts/robot/body/ape-proportions/shell-pass/assembly-parts-roll-flip.json
-  notes: With KNEE_SEAM, cuts the lower leg's front and back covers from the leg master's shin part (leg_shell.py, the knee
-    as the arm's elbow); trims the back cover along a plane through the knee axis (COVER_CUT_DEG, clear of the thigh
-    hardware over KNEE_RANGE). The back cover mounts with four M2x8 into brass M2 x 3 heat-set inserts in the frame and an M3x8 on a set tube at the knee cap.
-    The front cover mounts with two M3x8 on set tubes. Peaks at about 6.6 GB.
-  resources:
-    limit_gb: 8
-    timeout_s: 2400
-  after:
-  - thigh-shell
 parts:
 - match: R_shin_back_hard_cover_steel_sleeves
   kind: hardware
@@ -112,7 +58,6 @@ parts:
     notes: 'medial side mounts (hardware set, T-nbjes7: was the shop 3.5; the head seats 0.5 mm higher, still under the skin, its seat no longer set by the PA2''s engagement; the M2x8''s thread 3.5 into the frame, 3.0 of it in the insert)'
   notes: Four sleeves seat on the shin frame under the M2x8 side mounts (into the frame's M2 x 3 inserts). The cap sleeve seats on the shin frame's
     outboard knee sleeve under the M3x8 head.
-  generator: shin-cover
   section: Knee
 - match: L_shin_back_hard_cover_steel_sleeves
   kind: hardware
@@ -164,7 +109,6 @@ parts:
     notes: 'medial side mounts (hardware set, T-nbjes7: was the shop 3.5; the head seats 0.5 mm higher, still under the skin, its seat no longer set by the PA2''s engagement; the M2x8''s thread 3.5 into the frame, 3.0 of it in the insert)'
   notes: Four sleeves seat on the shin frame under the M2x8 side mounts (into the frame's M2 x 3 inserts). The cap sleeve seats on the shin frame's
     outboard knee sleeve under the M3x8 head.
-  generator: shin-cover
   section: Knee
 - match:
   - R_shin_back_cover_cap_M3x8_button
@@ -184,7 +128,6 @@ parts:
   part_number: M3 x 8 ISO 7380-1
   notes: One per cap, through the cap and shin frame sleeves into the knee servo's back idler hole (y 11, z 123; ST3025.idler-z.3 in
     the two-way output registration, T-4r6499).
-  generator: shin-cover
   section: Knee
 - match: R_shin_front_hard_cover_steel_sleeves
   kind: hardware
@@ -210,7 +153,6 @@ parts:
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
     from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
-  generator: shin-cover
   section: Knee
 - match: L_shin_front_hard_cover_steel_sleeves
   kind: hardware
@@ -236,7 +178,6 @@ parts:
     part_number: unknown
   notes: Under the two M3x8 heads of the shin front cover (thigh_shell.py shin-cover, shin_front_cover), pressed into the bosses
     from the head seat to the boss end on the shin frame's front plate; a shop size (M-stwfam).
-  generator: shin-cover
   section: Knee
 - match: R_shin_combined_front_steel_sleeves
   kind: hardware
@@ -277,7 +218,6 @@ parts:
     the frame face through the 1.95 mm lip. The sleeve stands 0.05 mm proud at the captive M3 nut so the clamp is steel from head to nut.
     Fit the sleeve set to the frame on the bench before step p025 (build_upper_hip_connectors.bom.yaml). The native STEP contains both lip
     sleeves and all four insert proxies at their modeled diameters for the exact frame overlap check. The frame FEM meshes their bores empty.'
-  generator: shin-cover
   section: Knee
 - match: L_shin_combined_front_steel_sleeves
   kind: hardware
@@ -318,7 +258,6 @@ parts:
     the frame face through the 1.95 mm lip. The sleeve stands 0.05 mm proud at the captive M3 nut so the clamp is steel from head to nut.
     Fit the sleeve set to the frame on the bench before step p025 (build_upper_hip_connectors.bom.yaml). The native STEP contains both lip
     sleeves and all four insert proxies at their modeled diameters for the exact frame overlap check. The frame FEM meshes their bores empty.'
-  generator: shin-cover
   section: Knee
 - match: R_shin_front_hard_cover
   kind: printed
@@ -326,7 +265,6 @@ parts:
   name: R_shin_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: shin-cover
   process:
     printer: Bambu X2D
     material: Bambu ABS
@@ -345,7 +283,6 @@ parts:
   name: L_shin_front_hard_cover
   make_buy: make
   quantity: 1
-  generator: shin-cover
   process:
     printer: Bambu X2D
     material: Bambu ABS
@@ -412,7 +349,16 @@ parts:
     R_thigh_shell_back:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
+  overhang:
+    accepted_bridges:
+    - lo_mm: [45.5, -14.2, 153.8]
+      hi_mm: [64.5, -12.2, 155.8]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
+    # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the lower front crown at (52.5, -23.5, 140), skin normal (0, -0.94, -0.34): a forward fall or kneel lands on it, along the inward skin normal. Magnitudes: the
@@ -425,9 +371,24 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - R_thigh_shell_front_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: R_thigh_shell_front_steel_sleeves
+          screws:
+          - R_Thigh_carrier_shell_thigh_front_1_M3x10_button
+          - R_Thigh_carrier_shell_thigh_front_2_M3x10_button
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.2
+        box:
+          x:
+          - 44.0
+          - 68.0
+          y:
+          - -13.5
+          - -13.0
+          z:
+          - 152.0
+          - 160.0
     load:
       box: {}
       within:
@@ -443,7 +404,6 @@ parts:
     The library clearance check measures 0.70 mm3 overlap with Stage 5 per side in the side-step pose. The straight +y assembly path
     intersects Stage 5 by 35.86 mm3 at 12.0 mm before seating on both sides, with first contact at 23.5 mm. The seat reads 0 mm3 overlap.
     Earlier revision, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two 2.1 mm rim strips at the knee and top edges; one floating ceiling (56 mm2) and 175 mm2 beyond 70 deg = the two boss ends, which hang under the crown and print on support (the sleeve, not the boss end, locates the shell); walls: thinnest 1.23 mm (2.9 lines), edge readings under 2 lines 7.8 mm2 at the counterbore-mouth chamfer lips of the two sunk heads (a 135 deg convex edge, not a thin wall); small_features near-level facet pairs 3 = facets of the smooth crown within 1 deg of level, no step; press old post model (dia 20 x 40 anvil) 2 + 2 sleeves obstructed / under 90 % = superseded by the spacer model, 93.3 / 95.0 % support; screws: each M3 runs its thread through the whole ISO 4032 nut (2.4 of 2.4 mm in post_fit; the check reads 2.25 by its 0.25 mm stations) and the check gives a nut terminal no reference (tooling), head seat gap 0.0 mm.'
-  generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_front
   kind: printed
@@ -496,7 +456,16 @@ parts:
     L_thigh_shell_back:
       class: loose
       doc: split gap between the halves (front rim y 7.7, back rim y 8.3), 0.6 mm
+  overhang:
+    accepted_bridges:
+    - lo_mm: [-64.5, -14.2, 153.8]
+      hi_mm: [-45.5, -12.2, 155.8]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
+    # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the lower front crown at (52.5, -23.5, 140), skin normal (0, -0.94, -0.34): a forward fall or kneel lands on it, along the inward skin normal. Magnitudes: the
@@ -509,9 +478,24 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - L_thigh_shell_front_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: L_thigh_shell_front_steel_sleeves
+          screws:
+          - L_Thigh_carrier_shell_thigh_front_1_M3x10_button
+          - L_Thigh_carrier_shell_thigh_front_2_M3x10_button
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.2
+        box:
+          x:
+          - -68.0
+          - -44.0
+          y:
+          - -13.5
+          - -13.0
+          z:
+          - 152.0
+          - 160.0
     load:
       box: {}
       within:
@@ -527,7 +511,6 @@ parts:
     The library clearance check measures 0.70 mm3 overlap with Stage 5 per side in the side-step pose. The straight +y assembly path
     intersects Stage 5 by 35.86 mm3 at 12.0 mm before seating on both sides, with first contact at 23.5 mm. The seat reads 0 mm3 overlap.
     Earlier revision, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two 2.1 mm rim strips at the knee and top edges; one floating ceiling (56 mm2) and 175 mm2 beyond 70 deg = the two boss ends, which hang under the crown and print on support (the sleeve, not the boss end, locates the shell); walls: thinnest 1.23 mm (2.9 lines), edge readings under 2 lines 7.8 mm2 at the counterbore-mouth chamfer lips of the two sunk heads (a 135 deg convex edge, not a thin wall); small_features near-level facet pairs 3 = facets of the smooth crown within 1 deg of level, no step; press old post model (dia 20 x 40 anvil) 2 + 2 sleeves obstructed / under 90 % = superseded by the spacer model, 93.3 / 95.0 % support; screws: each M3 runs its thread through the whole ISO 4032 nut (2.4 of 2.4 mm in post_fit; the check reads 2.25 by its 0.25 mm stations) and the check gives a nut terminal no reference (tooling), head seat gap 0.0 mm.'
-  generator: thigh-shell
   section: Hip
 - match: R_thigh_shell_back
   kind: printed
@@ -575,7 +558,16 @@ parts:
     R_thigh_roll_flip_steel_sleeves:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
+  overhang:
+    accepted_bridges:
+    - lo_mm: [50.0, 26.4, 156.25]
+      hi_mm: [61.0, 28.4, 158.25]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
+    # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the back crown at (55, 38.8, 160), skin normal (0, 0.975, -0.22): a sit-down fall lands on it, along the inward skin normal. Magnitudes: the
@@ -588,9 +580,24 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - R_thigh_shell_back_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: R_thigh_shell_back_steel_sleeves
+          screws:
+          - R_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+          - R_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.2
+        box:
+          x:
+          - 44.0
+          - 68.0
+          y:
+          - 27.2
+          - 27.7
+          z:
+          - 152.0
+          - 160.0
     load:
       box: {}
       within:
@@ -607,7 +614,6 @@ parts:
     0.001 mm3 overlap with its fin and 0 mm3 with the cradle sleeves. The straight -y assembly path intersects Stage 5 by 42.20 mm3
     at 7.0 mm before seating on both sides, with first contact at 21.5 mm. The seat reads 0.004 mm3 overlap with Stage 4.
     Earlier revision, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two rim strips; one floating ceiling (56 mm2) and 203 mm2 beyond 70 deg = the boss ends on support; walls: thinnest 1.23 mm, edge readings under 2 lines 4.0 mm2 at the back_2 counterbore-mouth chamfer lip; small_features near-level facet pairs 183 = facets of the flat-topped back crown within 1 deg of level (no step, no wall between them); press old post model 2 + 2 = superseded by the spacer model (93.3 % support); screws: thread through the whole nut, check reference for nuts null (tooling), head seat gap 0.0 mm.'
-  generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_back
   kind: printed
@@ -655,7 +661,16 @@ parts:
     L_thigh_roll_flip_steel_sleeves:
       class: loose
       doc: boss end 0.40 mm from the post's sleeve ends; the shell's own sleeves bear on them
+  overhang:
+    accepted_bridges:
+    - lo_mm: [-61.0, 26.4, 156.25]
+      hi_mm: [-50.0, 28.4, 158.25]
+      max_span_mm: 5.5
+      floats: true
+      why: 'the fall ribs'' tips (about 14 mm2 each): printed on a little support inside the shell (owner 2026-12-25, T-8xkzgx)'
   fem:
+    # 2026-12-24 (T-8xkzgx): the push also rests on the ribs' tips (FALL_RIBS, 0.2 mm off the Stage 4 plate: stop_gap_mm)
+    # 2026-12-24: held and loaded at the bore walls of the pressed sleeves (docs/research/design-checks.md); this replaces the patches _doc describes
     _doc: 'Cover shell (no structural load path): held only at its two post bosses (support: the bore and countersink faces on its pressed
       sleeves, which the M3 screws clamp to the Stage 4 posts); load: a skin push on a 20 mm patch (about 300 / 220 mm2; the cap of a sphere
       30 mm outside the skin that reaches the outer skin and not the inner one) at the back crown at (55, 38.8, 160), skin normal (0, 0.975, -0.22): a sit-down fall lands on it, along the inward skin normal. Magnitudes: the
@@ -668,9 +683,24 @@ parts:
     origin_mm: load_centroid
     supports:
       posts:
-        contact:
-        - L_thigh_shell_back_steel_sleeves
-        gap_mm: 0.1
+        holes:
+          of: L_thigh_shell_back_steel_sleeves
+          screws:
+          - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
+          - L_Thigh_rear_carrier_shell_thigh_back_2_M3x6_button
+          gap_mm: 1.0
+      ribs:
+        stop_gap_mm: 0.2
+        box:
+          x:
+          - -68.0
+          - -44.0
+          y:
+          - 27.2
+          - 27.7
+          z:
+          - 152.0
+          - 160.0
     load:
       box: {}
       within:
@@ -687,7 +717,6 @@ parts:
     0.001 mm3 overlap with its fin and 0 mm3 with the cradle sleeves. The straight -y assembly path intersects Stage 5 by 42.20 mm3
     at 7.0 mm before seating on both sides, with first contact at 21.5 mm. The seat reads 0.004 mm3 overlap with Stage 4.
     Earlier revision, measured 2026-11-28 (thigh-base): bed 8 sharp contact corners (86-92 deg) = the square ends of the two rim strips; one floating ceiling (56 mm2) and 203 mm2 beyond 70 deg = the boss ends on support; walls: thinnest 1.23 mm, edge readings under 2 lines 4.0 mm2 at the back_2 counterbore-mouth chamfer lip; small_features near-level facet pairs 183 = facets of the flat-topped back crown within 1 deg of level (no step, no wall between them); press old post model 2 + 2 = superseded by the spacer model (93.3 % support); screws: thread through the whole nut, check reference for nuts null (tooling), head seat gap 0.0 mm.'
-  generator: thigh-shell
   section: Hip
 - match:
   - L_Thigh_rear_carrier_shell_thigh_back_1_M3x6_button
@@ -708,7 +737,6 @@ parts:
   supplier: unknown
   part_number: M3 x 6 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
-  generator: thigh-shell
   section: Hip
 - match:
   - L_Thigh_carrier_shell_thigh_front_1_M3x10_button
@@ -729,7 +757,6 @@ parts:
   supplier: unknown
   part_number: M3 x 10 ISO 7380-1
   notes: 'Standard part: the designation is the part number (ISO 7380-1 button head on a shop sleeve, owner 2026-12-04). Supplier: no repo source (unknown).'
-  generator: thigh-shell
   section: Hip
 - match:
   - L_Thigh_carrier_shell_thigh_front_1_nut
@@ -750,7 +777,6 @@ parts:
   notes: 'Standard part: the designation is the part number (thread x length, head standard ISO 4762 / 7380-1 / 7045 / 10642, or ISO 4032 nut,
     from robot/body/standard-hardware/generate.py). PA = thread-forming screw for plastics (robot/actuators/interfaces/standard-parts.json) with the named head
     form. Supplier: no repo source (unknown).'
-  generator: thigh-shell
   section: Hip
 - match: R_thigh_shell_front_steel_sleeves
   kind: hardware
@@ -772,7 +798,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
-  generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_front_steel_sleeves
   kind: hardware
@@ -794,7 +819,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'front shell bosses; press the inboard sleeve from outside through the head pocket with a 4.5-5 mm flat heated tip (owner 2026-12-08): the 8 mm tip meets the 6.2 mm head pocket from outside and the shell wall from inside (50-66 mm3); a 4.5 or 6 mm tip reads 0 mm3 on all 8 thigh-shell sleeves, 93.1 % counter-face support (press-tip4.5 / press-tip6.0 runs)'
-  generator: thigh-shell
   section: Hip
 - match: R_thigh_shell_back_steel_sleeves
   kind: hardware
@@ -816,7 +840,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'hardware set (T-nbjes7): was the shop 1.5; the rear post tips 0.4 mm further in (RF_POST_TIP_Y), so the 2 mm tube fits under the head'
-  generator: thigh-shell
   section: Hip
 - match: L_thigh_shell_back_steel_sleeves
   kind: hardware
@@ -838,7 +861,6 @@ parts:
     supplier: eBay.de (listing 358802411763)
     part_number: unknown
     notes: 'hardware set (T-nbjes7): was the shop 1.5; the rear post tips 0.4 mm further in (RF_POST_TIP_Y), so the 2 mm tube fits under the head'
-  generator: thigh-shell
   section: Hip
 assembly:
   # thigh shells last on each leg (lead 2026-11-20, roll-flip designer); the right_leg / left_leg subassemblies are declared in
@@ -1147,6 +1169,18 @@ config:
     value: 3.0
     unit: mm
     doc: 'Concave round between each front post boss and the inner skin (the fall load overstresses a sharp boss root: 31 mm3 over 41 MPa without, 9 with 3.0, rough test 2026-12-02).'
+  FALL_RIBS:
+    value: [[-13.2, 152.6, 157.0, [48.0, 55.0, 62.0]], [27.4, 155.0, 159.5, [52.5, 58.5]]]
+    unit: 'mm: per half [tip y, z from, z to, [x of each rib]]'
+    doc: 'ribs inside the front / back shell, their tips 0.2 mm off the Stage 4 connector''s flat front (y -13.0) / rear (27.2) plate: a fall or a kneel pushes the skin onto the connector through them instead of prying the two post bosses (T-8xkzgx: local strength ratio 0.83-0.91 there in the 5 x body weight case). The gap counts: the skin moves only 0.55 mm there at the back without the ribs, so at 0.4 mm the back would be at 1.11 and at 0.2 mm it is at 1.98 (front 1.63 / 1.82). At least 5.7 mm from the shin and its covers over the knee range.'
+  FALL_RIB_T:
+    value: 3.2
+    unit: mm
+    doc: 'thickness of those ribs (x), 8 lines'
+  FALL_RIB_FOOT:
+    value: {y: [21.0, 26.0], dz: [12.0, 5.0]}
+    unit: mm
+    doc: 'sloped foot of the front ribs: from |y| y[0] on the rib to |y| y[1] at the skin, dz below / above the rib (without it the 2 mm skin bends at a sharp T: local strength ratio 1.18-1.23, with it and the third rib 1.68)'
   BOSS_R:
     value: 4.8
     unit: mm

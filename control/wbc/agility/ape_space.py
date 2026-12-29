@@ -5,7 +5,14 @@ Size: everything scales in proportion and the movement is played at equal Froude
 Frame (frame()): cover ~ length^2, load-bearing parts ~ length x (load / today's load)^(2/3) (constant stress in bending), battery ~ weight x speed, electronics nearly fixed.
 Today's body (ape0-chimp, 2.78 kg without the 20 motors; robot/body/assembly bom.json: 0.47 kg load-bearing parts, 9 cells of 21700) sets the constants; the split of the rest is an estimate.
 
-    .venv-control/bin/python -B control/wbc/agility/ape_space.py loads --model DIR/ape0-chimp --work DIR     DIR/motions.pkl (ape_moves_needs.py) -> DIR/loads.pkl
+PARKED (owner, 2026-12-29): the calculation is kept, the movements fed into it so far are outdated. To go on, write proper movements to DIR/motions.pkl and run the four steps below; nothing in here names a
+movement. motions.pkl is a pickled dict (movement, performer, speed) -> movement on the body, for every speed in KS:
+    q, v, a   frames x positions / speeds / accelerations of ape0-rigid.xml (floating base first), in the performer's own time
+    touch     per frame {'l_toe', 'r_toe', 'l_hand', 'r_hand', 'seat'} -> 'floor', '' (free), for hands also 'grip', for toes also 'pole'
+    rt        time scale: at speed k the robot plays the movement k / rt times as fast
+    off       frames x 3, how far the body was moved for balance (zeros if not at all)
+
+    .venv-control/bin/python -B control/wbc/agility/ape_space.py loads --model DIR/ape0-chimp --work DIR [--moves NAME ...]     DIR/motions.pkl -> DIR/loads.pkl
     .venv-control/bin/python -B control/wbc/agility/ape_space.py apes --work DIR --tries 60000               -> DIR/apes.pkl
     .venv-control/bin/python -B control/wbc/agility/ape_space.py check --model DIR/ape0-chimp --work DIR      random apes calculated in full against the sum over places
     .venv-control/bin/python -B control/wbc/agility/ape_space.py web --work DIR --out DIR/page                -> data.json for ape-space.html
@@ -21,8 +28,7 @@ import numpy as np
 
 import ape_moves_needs as N
 
-# representative movements from quiet to wild
-MOVES = ('sit_scratch', 'reach_up', 'knuckle_walk', 'carry_walk', 'climb', 'swing_along', 'chest_beat', 'squat_jump', 'gallop')
+OUTDATED = True  # the movements; the page says so on top. False once proper ones are in motions.pkl
 KS = (.3, .5, .7, 1., 1.3)
 G = N.LOWER + N.UPPER
 IDX = [[N.JOINTS.index(f'{S}_{g}') for S in 'RL'] for g in G]
@@ -123,9 +129,19 @@ def _load(key):
     return key, dict(cost=cost.astype(np.float32), w=x[0]['w'].astype(np.float32), acc=x[0]['acc'].astype(np.float32))
 
 
+def motions(work, names):
+    mos = {k: v for k, v in pickle.loads((work / 'motions.pkl').read_bytes()).items() if (not names or k[0] in names) and k[2] in KS}
+    for mv in names or {k[0] for k in mos}:
+        lacks = set(KS) - {k[2] for k in mos if k[0] == mv}
+        if lacks:
+            raise SystemExit(f'motions.pkl: {mv} is missing at speed {sorted(lacks)}')
+    return mos
+
+
 def loads(a):
     xml = str(a.model / 'ape0-rigid.xml')
-    mos = {k: v for k, v in pickle.loads((a.work / 'motions.pkl').read_bytes()).items() if k[0] in MOVES and k[2] in KS}
+    mos = motions(a.work, a.moves)
+    names = a.moves or list(dict.fromkeys(k[0] for k in mos))
     turn = {}
     D = N.Dyn(xml)
     for (mv, _, k), mo in mos.items():
@@ -135,8 +151,8 @@ def loads(a):
             turn[mv] = np.maximum(turn.get(mv, 0), [r[i].max() for i in IDX])
     with Pool(a.jobs, _start, (xml, mos)) as pool:
         out = dict(pool.imap_unordered(_load, sorted(mos)))
-    (a.work / 'loads.pkl').write_bytes(pickle.dumps(dict(loads=out, turn=turn, frame=split(D))))
-    for mv in MOVES:
+    (a.work / 'loads.pkl').write_bytes(pickle.dumps(dict(moves=names, loads=out, turn=turn, frame=split(D))))
+    for mv in names:
         print(mv, dict(zip(G, turn[mv].round())))
 
 
@@ -145,7 +161,7 @@ def loads(a):
 class Space:
     def __init__(self, work):
         d = pickle.loads((work / 'loads.pkl').read_bytes())
-        self.turn, self.frame0 = d['turn'], d['frame']
+        self.moves, self.turn, self.frame0 = d['moves'], d['turn'], d['frame']
         real = motors()
         self.classes = classes(real)
         self.ids = [*self.classes, *dict.fromkeys(N.TODAY.values())]  # today's own motors only for today's ape
@@ -155,7 +171,7 @@ class Space:
         self.peak0 = np.array([N.motors()[N.TODAY[g]]['peak'] for g in G])
         # per movement and speed: all frames of all apes that do it, both sides one after the other; cuts = where each track starts
         self.track = {}
-        for mv in MOVES:
+        for mv in self.moves:
             for k in KS:
                 x = [v for key, v in d['loads'].items() if key[0] == mv and key[2] == k]
                 for j, i in enumerate(IDX):
@@ -200,7 +216,7 @@ class Space:
         mass, M = self.weigh(L, pick, heavy)
         js = [j for j in range(10) if pick[j] >= 0]
         out = []
-        for mv in MOVES:
+        for mv in self.moves:
             if not self.can(mv, without):
                 out.append(-1)
                 continue
@@ -247,7 +263,7 @@ def _try(seed):
     """One random wish: a size, a set of joints, some movements at some speeds, a choice of motor classes on the shelf, what a kilogram is worth in dollars."""
     S, r = _S['space'], np.random.default_rng(seed)
     L, without = SIZES[r.integers(len(SIZES))] / 50, WITHOUT[r.integers(len(WITHOUT))]
-    moves = [mv for mv in MOVES if S.can(mv, without)]
+    moves = [mv for mv in S.moves if S.can(mv, without)]
     share = r.uniform(.1, 1)
     top = r.integers(1, len(KS) + 1)
     want = {mv: KS[r.integers(top)] for mv in moves if r.random() < share}
@@ -324,7 +340,7 @@ def _full(job):
     L, pick = H / 50, np.array(pick)
     does, mass, M = S.abilities(L, pick, without)
     D, out = dyn(xml, np.maximum(mass, 1e-3)), []
-    for m, mv in enumerate(MOVES):
+    for m, mv in enumerate(S.moves):
         if does[m] < 0:
             out.append(-1)
             continue
@@ -358,7 +374,8 @@ def check(a, n=120):
     got = pickle.loads((a.work / 'apes.pkl').read_bytes())['apes']
     keys = list(got)
     pick = [keys[i] for i in np.random.default_rng(1).choice(len(keys), n, replace=False)]
-    mos = {k: v for k, v in pickle.loads((a.work / 'motions.pkl').read_bytes()).items() if k[0] in MOVES and k[2] in KS}
+    names = pickle.loads((a.work / 'loads.pkl').read_bytes())['moves']
+    mos = motions(a.work, names)
     with Pool(a.jobs, _start_full, (a.work, str(a.model / 'ape0-rigid.xml'), mos)) as pool:
         rows = list(pool.imap_unordered(_full, pick))
     A, B = (np.array([r[i] for r in rows]) for i in (1, 2))
@@ -366,7 +383,7 @@ def check(a, n=120):
     d = np.vectorize(step.get)(A) - np.vectorize(step.get)(B)
     has = A >= 0
     rep = dict(apes=n, same=float((d[has] == 0).mean()), one_step=float((np.abs(d[has]) == 1).mean()), more=float((np.abs(d[has]) > 1).mean()), too_kind=float((d[has] > 0).mean()), too_strict=float((d[has] < 0).mean()),
-               by_move={mv: [float((d[has[:, i], i] == 0).mean()), int(np.abs(d[has[:, i], i]).max())] for i, mv in enumerate(MOVES)})
+               by_move={mv: [float((d[has[:, i], i] == 0).mean()), int(np.abs(d[has[:, i], i]).max())] for i, mv in enumerate(names)})
     (a.work / 'check.json').write_text(json.dumps(rep, indent=1) + '\n')
     print(json.dumps(rep, indent=1))
 
@@ -375,7 +392,7 @@ def thin(rows):
     """Leave out apes that another one of the same size and joints equals or beats in everything (price, weight, classes of motor, width of the widest motor, frame reserve, every movement), price to 4% and weight to 3%: best values are that exact."""
     keep = []
     group = {}
-    near = np.r_[1.04, 1.03, np.ones(3 + len(MOVES))]
+    near = np.r_[1.04, 1.03, np.ones(3 + len(rows[0][8]))]
     for r in rows:
         group.setdefault((r[0], r[1]), []).append(r)
     for rs in group.values():
@@ -404,7 +421,7 @@ def web(a):
     at = {p: i for i, p in enumerate(used)}
     at[-1] = -1
     cols = lambda rs: dict(size=[r[0] for r in rs], without=[r[1] for r in rs], motors=[[at[p] for p in r[2]] for r in rs], usd=[r[3] for r in rs], kg=[round(float(r[4]), 2) for r in rs], kinds=[r[5] for r in rs], wide=[r[6] for r in rs], safe=[r[7] for r in rs], does=[list(r[8]) for r in rs])  # noqa: E731
-    out = dict(apes=cols(rows), today=cols([now]), moves=[T.name(m) for m in MOVES], joints=[T.name(g) for g in G], sizes=SIZES, widths=WIDTHS, kg0=KG0, without=[[T.name(g) for g in w] for w in WITHOUT],
+    out = dict(apes=cols(rows), today=cols([now]), outdated=OUTDATED, moves=[T.name(m) for m in S.moves], joints=[T.name(g) for g in G], sizes=SIZES, widths=WIDTHS, kg0=KG0, without=[[T.name(g) for g in w] for w in WITHOUT],
                motors=[dict(label=S.ids[p] if S.ids[p] in S.classes else T.label(S.ids[p]), usd=round(float(S.usd[p])), g=round(float(1e3 * S.kg[p])), nm=round(float(S.peak[p]), 1), w0=round(float(S.w0[p]), 1), mm=round(float(S.wide[p]))) for p in used],
                classes=[dict(label=n, n=len(ms), usd=v['price_usd'], g=round(1e3 * v['mass_kg']), nm=round(v['peak'], 1), w0=round(v['w0'], 1), mm=round(v['width']), w=round(v['peak'] * v['w0'] / 4),
                              span=[[round(min(S.mot[m][k] for m in ms), 3), round(max(S.mot[m][k] for m in ms), 3)] for k in ('peak', 'w0', 'mass_kg', 'price_usd')], members=[T.label(m) for m in sorted(ms, key=lambda m: S.mot[m]['price_usd'])]) for n, (v, ms) in S.classes.items()],
@@ -420,10 +437,13 @@ def main():
     ap.add_argument('--model', type=Path)
     ap.add_argument('--work', type=Path, required=True)
     ap.add_argument('--out', type=Path)
+    ap.add_argument('--moves', nargs='+', help='loads: only these movements of motions.pkl, in this order; all if left out')
     ap.add_argument('--tries', type=int, default=60000)
     ap.add_argument('--jobs', type=int, default=5)
     ap.add_argument('--resume', action='store_true', help='go on with DIR/apes.pkl')
     a = ap.parse_args()
+    if OUTDATED:
+        print('PARKED: the movements in use are outdated, see the top of this file')
     dict(loads=loads, apes=apes, check=check, web=web)[a.what](a)
 
 

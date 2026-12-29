@@ -6,7 +6,9 @@ ankle-pitch wheel (ST3025.horn+z.1/2/4, idler-z.1-4) through screw_plan.hole_pos
 plate thicknesses, which the stacks keep:
 
   roll horn   4 x ISO 7380-1 M3x6 into the horn flange (reference engagement 2.5): stack 3.0 = the set's M3 tube 4.5 / 3.1 x 3
-              from the horn face to the head seat (the plate's face).
+              from the horn face to the head seat (the plate's face); the top one, which takes the ankle's stall torque, in a
+              boss: tube 6 + an ISO 7092 M3 washer (the last {side}_WASHER_PART_<i>) = stack 6.5 -> M3x10, 3.0 past its point
+              through the 2.5 flange, its tip 1.2 off the servo's case (T-8xkzgx).
   wheel horn  3 x M3x6 (the fourth hole, the top one, lies in the flange hub's channel on the slide-on along +z: no screw):
               stack 2.55 = tube 2 from the flange face + an ISO 7092 M3 washer 0.5 on its end (each washer a part
               {side}_WASHER_PART_<i>; the coupler records the seat for the generated screws), heads in pockets of the ear.
@@ -14,12 +16,10 @@ plate thicknesses, which the stacks keep:
 The coupler's ears stay inside the shin's bore about the ankle-pitch axis less SHIN_CLEAR (measured on the shin mesh).
 Printed up -x (R): the wheel-horn ear's outer face on the bed.
 
-  recreate:  .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build foot.coupler
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import sys
@@ -53,6 +53,7 @@ R_SLEEVE = (TUBE["outer_dia_mm"] / 2.0, TUBE["inner_dia_mm"] / 2.0)
 WASHER = HS.load()["washers"]["sizes"]["M3"]              # ISO 7092 M3: 3.2 / 6.0 x 0.5
 SEAT_TOL = CFG["SEAT_TOL"]
 SHIN_CLEAR = CFG["SHIN_CLEAR"]
+TOP_TUBE = 6.0         # the top roll screw's set tubes, 3 + 3 (the others one 3)
 LEVEL = "final"       # ankle_coupler.build level: "draft" skips the 3D rounds (robot/body/components/foot.py sets it)
 
 
@@ -84,8 +85,6 @@ def washer_ring(a, b):
     return C.cut(C.cylinder(a, b, WASHER["outer_dia_mm"] / 2.0), C.cylinder(a, b, WASHER["inner_dia_mm"] / 2.0))
 
 
-
-
 WHEEL = CFG["WHEEL"]
 WHEEL_GROUPS = CFG["WHEEL_GROUPS"]
 
@@ -103,14 +102,12 @@ def shin_bore_r(shin, cy, cz, x0=72.0, x1=80.0):
     return float(min(r))
 
 
-
 def wheel_face(mesh, h, ring=3.0, n=8):
     """x of the wheel flange face around a hole: median of the first hit of axial rays on a ring around the hole opening."""
     a = np.asarray(h["axis_out"], float); o = np.asarray(h["opening"], float)
     pts = [o + np.array([0.0, ring * np.cos(t), ring * np.sin(t)]) + a * 8.0 for t in np.linspace(0, 2 * np.pi, n, endpoint=False)]
     loc, ray, _ = mesh.ray.intersects_location(pts, [-a] * n, multiple_hits=False)
     return float(np.median(loc[:, 0])) if len(loc) else None
-
 
 
 def wheel_hardware(iface, st, mesh, old_sleeves):
@@ -198,114 +195,25 @@ def build_right():
     print(f"M3x{L:g}: ref engagement {ref}, hole depth {depth}, floor before {floor_now:.2f} -> stack {stack:.2f}, head seat y {y_seat:.2f}",
           flush=True)
     roll_sleeves = []
+    top = max(holes, key=lambda h: h["opening"][2])
+    y_top = y_face + TOP_TUBE
     for h in holes:
-        x, _, z = h["opening"]
-        roll_sleeves.append(C.cut(C.cylinder((x, y_face, z), (x, y_seat, z), R_SLEEVE[0]),
-                                  C.cylinder((x, y_face - 0.5, z), (x, y_seat + 0.5, z), R_SLEEVE[1])))
-    wheel_sleeves, wheel_washers, wheel_plan, itf = wheel_hardware(iface, st, body.mesh("R_" + WHEEL), keep)
+        x, _, z = h["opening"]; y_end = y_top if h is top else y_seat
+        roll_sleeves += [C.cut(C.cylinder(a, b, R_SLEEVE[0]), C.cylinder((x, a[1] - 0.5, z), (x, b[1] + 0.5, z), R_SLEEVE[1]))
+                         for a, b in HS.pieces((x, y_face, z), (x, y_end, z))]
+    wheel_sleeves, washers, wheel_plan, itf = wheel_hardware(iface, st, body.mesh("R_" + WHEEL), keep)
+    tx, _, tz = top["opening"]
+    washers.append(washer_ring((tx, y_top, tz), (tx, y_top + WASHER["thickness_mm"], tz)))
     bore = shin_bore_r(body.mesh("R_shin_combined"), *itf["wheel_axis"])
     assert AK.EAR_R <= bore - SHIN_CLEAR + 1e-6, f"ear r {AK.EAR_R} outside the shin's bore r {bore:.3f} less {SHIN_CLEAR}"
     itf.update(roll_axis=(float(np.mean([h["opening"][0] for h in holes])), float(np.mean([h["opening"][2] for h in holes]))),
-               horn_face=float(y_face), roll_seat=float(y_seat), roll_holes=[(float(h["opening"][0]), float(h["opening"][2])) for h in holes],
+               horn_face=float(y_face), roll_seat=float(y_seat), top_seat=float(y_top), roll_holes=[(float(h["opening"][0]), float(h["opening"][2])) for h in holes],
                sleeve_r=R_SLEEVE[0])
     P = AK.build(itf, LEVEL)
     assert C.valid(P.wrapped), "coupler is not a valid solid"
     print(f"printed volume {C.volume(P.wrapped):.0f} mm3 ({LEVEL})", flush=True)
-    return dict(part=P.wrapped, sleeves=MR.compound(roll_sleeves + wheel_sleeves), washers=wheel_washers,
+    return dict(part=P.wrapped, sleeves=MR.compound(roll_sleeves + wheel_sleeves), washers=washers,
                 plan=dict(wheel=wheel_plan, rounds=dict(by="design (robot/body/motor-refit/ankle_coupler.py)", level=LEVEL),
                           interfaces={k: v for k, v in itf.items()}, length_mm=L, stack_mm=stack, head_seat_y=y_seat,
                           plate_floor_before_mm=floor_now, tube_mm=sst["tube"], sleeve_line=sst["line"], shin_bore_r_mm=bore,
                           volume_after_mm3=C.volume(P.wrapped)))
-
-
-def build():
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "parts").mkdir(exist_ok=True)
-    MR.PARTS = OUT / "parts"
-    r = build_right()
-    recs = {}
-    for side in ("R", "L"):
-        parts = [(PART, r["part"], "printed"), (SLEEVES, r["sleeves"], "purchased")]
-        parts += [(f"{WASHER_PART}_{i}", w, "purchased") for i, w in enumerate(r["washers"])]   # one part per washer: a set item each
-        for base, shape, kind in parts:
-            sh = shape if side == "R" else C.mirror_x(shape)
-            nm = f"{side}_{base}"
-            rec = MR.save(nm, sh, kind)
-            if kind == "purchased":
-                rec.update(BOM_CONFIG.mass_record(nm, C.volume(sh), "ankle-coupler-screws", fallback="HARDWARE_MATERIAL", basis="native STEP volume"))
-            recs[nm] = rec
-    (OUT / "records.json").write_text(json.dumps(dict(plan=r["plan"], records=recs), indent=1) + "\n")
-    print("wrote", OUT / "records.json", flush=True)
-
-
-
-def swap_parts(parts):
-    """The manifest part list with the ankle coupler + sleeves of both sides replaced by the edited ones (offset 0), the washers
-    under the wheel-horn screw heads added after the sleeves, and the coupler's wheel-horn head seat recorded (screw_seat_planes:
-    the generated screws seat on the washers, which are not among the clamped parts connector_screws.json names)."""
-    if not (OUT / "records.json").exists():   # derived output not built here: keep the manifest buildable, say so loudly
-        print(f"WARNING ankle coupler: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED coupler stays in the "
-              "manifest; run `.venv/bin/python -B robot/body/motor-refit/ankle_coupler_screws.py build` (T-9wpegg) first")
-        return parts
-    built = json.loads((OUT / "records.json").read_text())
-    recs, wplan = built["records"], built["plan"]["wheel"]
-    res = []
-    for p in parts:
-        if p["name"][2:].startswith(WASHER_PART + "_"):   # a manifest that already carries them: added again below
-            continue
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
-            q["ankle_coupler_screws"] = "edited by robot/body/motor-refit/ankle_coupler_screws.py (T-9wpegg, T-kmcn4j)"
-            if p["name"][2:] == PART:
-                m = -1.0 if p["name"].startswith("L_") else 1.0
-                q["screw_seat_planes"] = {g: [0, m * pl["head_seat_x"]] for g, pl in wplan.items()
-                                          if isinstance(pl, dict) and pl.get("washer_mm")}
-            res.append(q)
-            if p["name"][2:] == SLEEVES:            # the washers after their sleeves (none in an older build the bootstrap pass reads)
-                for nm in sorted(k for k in recs if k.startswith(p["name"][:2] + WASHER_PART + "_")):
-                    w = dict(q); w.update(recs[nm])
-                    w.update(name=nm, physical_part_id=nm, bom_group=p["name"][:2] + WASHER_PART, role="standard_nominal", hardware_kind="washer",
-                             material=f"ISO 7092 M3 washer 3.2 / 6.0 x 0.5 ({BOM_CONFIG.material(nm, 'ankle-coupler-screws', fallback='HARDWARE_MATERIAL')})",
-                             manufacturing="ISO 7092 M3 washer (bought) under an ankle-pitch horn screw head, on its sleeve tube's end")
-                    res.append(w)
-        else:
-            res.append(p)
-    return res
-
-
-@contextlib.contextmanager
-def only_connector():
-    """screw_plan.connectors() restricted to this connector (roll_flip_checks.hip_screws walks all of them)."""
-    import screw_plan as SP
-    full = SP.connectors
-    SP.connectors = lambda: {CONNECTOR: full()[CONNECTOR]}
-    try:
-        yield
-    finally:
-        SP.connectors = full
-
-
-def patch_parts(parts, man):
-    sys.path.insert(0, str(ROOT / "robot/body/leg"))
-    import roll_flip_checks as RF
-    res = [p for p in swap_parts(parts) if not (p["name"][2:].startswith("B13_output_NBK_M3x4_H0p8_") and p["role"] == "fastener_proxy")]
-    with only_connector():
-        rows, _ = RF.hip_screws(res, man)
-    return res + rows
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`)."""
-    man = json.loads(variant.read_text())
-    man["parts"] = patch_parts(man["parts"], man)
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, len(man["parts"]), "parts")
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)

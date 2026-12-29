@@ -36,6 +36,9 @@ part (that is how it is pressed), continuous values only (tool sizes from data/p
   entry side    a plain sleeve is symmetric: both ends are tried. Prefer a clear path, then less obstruction if both
                 are blocked. For equal paths prefer more spacer support, then the larger tip and less anvil obstruction.
 
+  stacked       tubes of one size end to end in one bore are scored as one (modules/press.py columns): they go in from the same side
+  tubes         and the last pushes the others home. The exact mode still scores each tube on its own.
+
   from checks.press_lib import score_part
   rows = score_part(part_shape, sleeves_shape)       # build123d shapes in the same frame
 """

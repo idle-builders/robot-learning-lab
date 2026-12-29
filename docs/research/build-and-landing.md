@@ -750,6 +750,183 @@ Owner approved the groove change from renders on 2026-12-21. Candidate, fit and 
 the new STEPs swapped in (as for the forearm).
 
 
+### The upper arm, stage 3 (T-gjdf2a)
+
+No fixed grouping of rounding calls rounded the old construction (plate, cheek and arm as separate members, joined
+after). `build_stage3` now builds the plate, lateral cheek and medial arm as one U: an (x, z) section along y, with
+roots rounded in 2D, cut to (y, z) side outlines per region (arm, plate, cheek). Above z 254.5 a plan bounds the -y
+side. Every round is one fixed call (`_rbd`), and `_round_each` is gone. Three changes to the shape:
+- The column leans out about 28 deg on -y and crossed the plate's -y face 2 mm up. The U's -y edge now runs 1.9 mm
+  outside the column's outline at the plate top: a 0.75 mm crease at 62 deg needs 1.25 mm, plus the 0.4 mm edge.
+- The medial arm's top is the plate top. The slope down under the plate left a 37 deg knife edge and the +y rim end
+  0.95 mm proud of the column. Only its outer +y top corner is cut (`S3_ARM_FACET`, lower cover 1.75 mm off).
+- The lateral +y pad is cut flat at z 252.3 under the plate. Above the plate underside it was a lump whose join OCC
+  could not round. Keeping it whole with the outline seam at the root failed too.
+
+Also kept from the unlanded `upper-arm-wip`: the cheek facet's top point moved to x 149.5, and the medial bosses are 2D
+D-profiles inside the arm's outline (the -y one r 4.6, the +y one r 4.85). The medial pads are cut flat 1 mm past the
+arm's sides, as before: whole, the -y pad ran 1.6 mm into the lower cover. Two build fixes:
+- `sts_case_mesh` reads OCC's triangulation into numpy: 14 s to 1.9 s per build, the same case gaps to 1e-6 mm. The
+  green U's output is identical.
+- 2D offsets are refit as splines or converted to NURBS. As OCC offset curves, the part's STEP read back as an open
+  shell.
+
+| Upper arm (R and L unless stated) | today | round by design |
+|---|---|---|
+| component build, final / draft | 83-94 s / 24-26 s | 24-35 s / 11-15 s (geometry 18-26 / 10-13 s; load 4-14) |
+| stage 3 geometry, final, one process | 67.5 s | 15.5-18.7 s |
+| volume, mass (R) | 10147 mm3, 10.76 g | 10925 mm3, 11.58 g (+0.82 g) |
+| edges: free sharp edges / corners | 22 / 2 | 0 / 0 (154 intended across both arms, including 144 on sleeve press lands, 8 on first layers and 2 on mating faces) |
+| FEM p99 von Mises, PAHT-CF, R / L: recovery / support / manipulation | 13.63 / 11.72 / 4.71; 13.79 / 11.63 / 4.67 MPa | 11.92 / 10.16 / 4.06; 11.93 / 10.13 / 4.03 MPa |
+| fit, library poses | 0 overlap | 0 overlap; L part vs its own sleeves timed out (exact overlap measured 0.000 mm3 directly) |
+| standing gaps to elbow case (R / L) and lower cover (both) | 0.050 / 0.048 mm and 0.008 mm | 0.017 / 0.018 mm and 0.013 mm |
+| press counter support: lateral -y / +y, medial -y / +y | 78.9 / 99.4 / 95.8 / 96.4 % | 78.6 / 87.8 / 90.3 / 89.7 % (owner approved) |
+| boss walls under 2 lines (1.24 mm), both arms combined | 6 | 8 (lateral +y wall at the capped pad went from 1.325 to 0.963 mm on each arm, with 360° bore walls) |
+| bed contact per arm | 313 mm2 | 312 mm2 |
+| overhang: floating ceilings | 0 | 4: the medial bosses' case faces, which were also unsupported before (0.4 % of an edge read as support); printed on support (M-gvmyp5) |
+| gaps: L part vs its sleeves | mesh 0.325 mm3, exact 0 | mesh 0.31 mm3, exact not measured by the check (counted as an overlap); 0.000 mm3 measured directly |
+
+The owner approved the renders and the trades on 2026-12-21: +0.8 g per arm, the lateral +y press support of 87.8 %, and
+the 0.96 mm wall over the lateral +y sleeve.
+Candidate, fit and FEM ran on a scratch copy of the body manifest with the new STEPs swapped in, as for the green U.
+
+## Build speed, last round (2026-12-22, measured, T-znanaq, T-j5fwzv)
+
+The last five components over the design-kit limits (draft 30 s, final 60 s), profiled before editing with a wall-clock
+stack sampler (cProfile garbled these builds), fixed without changing the parts: every changed component's STEPs read
+back text for text the same as the stored versions (boolean differences 0), mesh parts with the same volume, bounds and
+surface (0.0000 mm). Causes and fixes are design kit section 6, items 30-35.
+
+For the five target components, the last stored versions before this round and the latest builds at review had
+identical part records at both levels. All 12 final STEP files and all six NPZ files at each level (four shin covers and two head-seat screws) were
+byte-identical. This preserves the geometry inputs to candidate, fit and FEM checks. A candidate run on a scratch copy
+of the body manifest with these parts swapped in did not give usable scores: the legacy manifest's neighbour meshes
+(cove50-strength carriers) are missing locally, so clearance, edges and fastener_motion failed on them, and
+static_audit ran into the 1 h memguard limit. The one part whose mesh changed, `head_skin_back` (13 crown vertices,
+deterministic), was checked against the stored one directly: fem_setup fills on the first rung in 5 s (26 087 against
+26 076 nodes; at load 30 every rung had timed out, a remembered failure that was cleared), the same patch areas, and FEM
+p99 von Mises 0.552 MPa back, 0.524 / 0.471 MPa front, the same for both; fit does not apply to mesh parts.
+
+| component | before (draft / final, s) | alone after (draft / final, s) | what it was |
+|---|---|---|---|
+| leg.thigh | 64 / 114 (98 alone) | 24.8 / 47.5 | ear-boss sections cut from the whole STS3250 case 3x (44 s), tessellate, cloud |
+| torso.chassis | 20.7 / 90 | 16.5 / 51.7 | exact volumes in `largest` (21 s), tessellate (14 s) |
+| leg.shin-frame | 17.6 / 81 (72 alone) | 11.4 / 37.2 | tessellate (37 of 70 s), cloud |
+| leg.shin-cover | 67 / 65 | 26.9 / 27.0 | six distance transforms (33 s), matplotlib point-in-polygon (7.6 s) |
+| neck.head-carrier | 34 / 35 | 15.9 / 23.7 | `_junction` normals and distances on every edge (18 s), optimal boxes |
+| leg.pitch-roll (same code) | - / 66 (3-job) | - / 35.2 | tessellate, cloud |
+
+The head skin (`neck.head-skin`) now makes its skin from parameters (`neck-head/head_skin_profile.py`, a copy of the
+assembler's generator without its collar): the motor-refit npz it read was that shell with a 4.6 mm3 range notch lying
+wholly inside the neck opening head_unit cuts first. Both halves retain their recorded volume and bounds. The front npz
+is byte-identical and the back has 105,506 triangles (previously 105,528). Neither draft nor final reads `artifacts/`.
+
+Before the hand conversion below, all 37 registered components rebuilt with 3 jobs (`parts.py build arm foot hip leg neck sensing torso --jobs 3 --force`;
+laptop load 9-16 from other work during the draft, 7-11 during the final). The 340 distinct part names in the stored
+finals include none of the 22 printed parts in `robot/body/hand/hand.bom.yaml`. At that point the dashboard took the palms,
+fingers, thumbs, bars and spools from the base body. The hand builder read the wrist block STL for its pocket, and
+`arm.shell` read the hand generator's ST3215 case mesh. The table measures no hand rebuild. Seconds total (geometry):
+
+| component | draft | final | over |
+|---|---|---|---|
+| arm.blue-u | 5.3 (4.1) | 14.6 (7.6) |  |
+| arm.forearm | 6.3 (4.8) | 25.8 (15.4) |  |
+| arm.green-u | 9.5 (7.9) | 20.9 (13.1) |  |
+| arm.shell | 10.5 (7.1) | 8.4 (5.5) |  |
+| arm.upper-arm | 12.5 (11.0) | 27.0 (20.5) |  |
+| arm.wrist | 6.4 (4.5) | 11.5 (7.0) |  |
+| foot.coupler | 7.6 (6.2) | 10.6 (6.0) |  |
+| foot.plate | 9.7 (6.2) | 11.5 (5.9) |  |
+| foot.roll-servo | 17.9 (13.5) | 17.6 (11.8) |  |
+| foot.shell | 17.1 (15.3) | 16.8 (14.9) |  |
+| hip.core | 14.7 (13.6) | 69.6 (61.9) | final over |
+| hip.pieces | 6.4 (5.5) | 20.9 (15.7) |  |
+| leg.hip-yaw | 6.3 (4.8) | 38.1 (31.0) |  |
+| leg.pitch-roll | 16.6 (14.1) | 47.8 (41.6) |  |
+| leg.shin-cover | 30.0 (26.2) | 26.8 (23.5) |  |
+| leg.shin-frame | 13.6 (11.5) | 38.1 (30.2) |  |
+| leg.thigh | 30.1 (27.9) | 64.3 (58.7) | draft over, final over |
+| leg.thigh-shell | 23.9 (21.5) | 20.6 (18.6) |  |
+| neck.arms | 6.3 (5.4) | 8.4 (5.7) |  |
+| neck.collar | 7.4 (5.9) | 10.4 (7.7) |  |
+| neck.head-carrier | 15.6 (13.7) | 23.7 (18.0) |  |
+| neck.head-link | 6.3 (5.0) | 17.6 (14.1) |  |
+| neck.head-skin | 20.7 (18.8) | 20.7 (18.7) |  |
+| neck.heatsink-guard | 5.3 (3.7) | 7.3 (5.5) |  |
+| neck.held-parts | 5.3 (4.2) | 6.3 (4.3) |  |
+| neck.lifter | 6.3 (5.5) | 8.4 (6.3) |  |
+| neck.mounts | 8.4 (6.8) | 23.8 (18.2) |  |
+| neck.post | 7.4 (5.6) | 6.3 (5.0) |  |
+| neck.servos | 11.5 (8.4) | 12.4 (7.5) |  |
+| sensing.backings | 4.3 (2.5) | 4.2 (2.4) |  |
+| sensing.pucks | 4.3 (3.3) | 4.2 (3.2) |  |
+| sensing.sensors | 7.4 (4.1) | 9.5 (4.1) |  |
+| torso.chassis | 18.7 (16.8) | 51.5 (40.2) |  |
+| torso.cradle | 6.5 (4.8) | 9.4 (5.1) |  |
+| torso.front-carrier | 10.4 (9.1) | 14.6 (9.9) |  |
+| torso.hardware | 10.4 (8.6) | 11.4 (8.9) |  |
+| torso.rear-carrier | 11.7 (10.3) | 11.4 (9.2) |  |
+
+Still over in the 3-job rebuild: `leg.thigh` (draft 30.1 s, final 64.3 s; 24.8 / 47.5 s alone) and `hip.core` (final
+69.6 s; 58 s alone, its two 5-worker pools take the cores the thigh and pitch-roll run beside it). What is left of the
+thigh (final alone 46 s, sampled): 31 OCC `common` cuts of the STS3250 housing for the key pockets, 0.26 s each, the cost
+being the boolean's setup on the whole housing (an empty section costs the same; a pre-trimmed band only took it to
+0.16 s, OCC's parallel and OBB modes nothing); the edge classifier's 4 M point cloud (about 10 s, item 20: changing the
+cloud changes the classification); the STS3250 STEP import (5 s); the one fillet call and its checks (5 s). `arm.blue-u`
+once gave a different part record for the same version (parts.py "conflicting build"); a rebuild matched the stored
+one, so its output varies from run to run (open).
+
+## Hand components (2026-12-23, measured, T-2ptjtc)
+
+`robot/body/components/hand.py` makes the hand a section like the others, on `robot/body/skeleton/hand.json`. Its six
+components group today's 98 hand parts (R built, L the x mirror, as `hand.py build`): `hand.palm` (palms, their steel
+sleeves, MCP pins, paw screws and nuts, the digit lines across the palm), `hand.fingers` (phalanges, PIP pins, four
+springs), `hand.thumb`, `hand.bars` (whiffletree bars, bar pin, line pins A and B), `hand.spool` (spool and its
+hardware) and `hand.servo` (the ST3215 members as the meshes hand.py makes of the supplier STEP, and the case screws).
+The builder module is loaded as `hand_builder`, because the section module is `hand` to parts.py. The hand is Manifold
+mesh booleans with no fillets, so draft and final build the same meshes.
+
+Cross-section reads removed: the hand read stage 4's wrist block STL for its pocket. `hand.py stage4_outline` now holds
+that read alone; `extract` writes its outline (one polygon, 3314 points) into the hand skeleton, and `install` makes
+reading the wrist block mesh raise. `arm.shell` read the hand's ST3215 case mesh for its hand-case pocket: the case's
+convex hull (1322 points) is now `hand_case_hull` in the arm-shell skeleton (`arm_shell._hand_case_hull`). The hand
+components' `version.json` reads list only `robot/body/hand/`, their skeleton, the design kit, the hardware set and, for
+the servo, the pinned supplier ST3215 STEP; `arm.shell` no longer reads the hand.
+
+The servo members took 16 s per build: hand.py tessellated the supplier STEP vertex by vertex (design kit item 28).
+`design_kit.mesh.tessellate` gives byte-identical meshes in about 3 s. As STEP solids the servo was not the part (case
+volume +2.9 %, deviation 1.0 mm: the vendor's exterior solids overlap), so the component keeps the meshes and the
+members' native STEPs stay with `hand.py build`.
+
+Build, seconds total (geometry), each component alone; all six with 3 jobs take 6.8 s draft and 6.9 s final:
+
+| component | draft | final |
+|---|---|---|
+| hand.palm | 4.2 | 4.3 (3.2) |
+| hand.fingers | 1.2 | 1.1 |
+| hand.thumb | 1.2 | 1.4 |
+| hand.bars | 1.3 | 1.2 |
+| hand.spool | 1.2 | 1.2 |
+| hand.servo | 4.2 | 4.2 (3.3) |
+
+At both levels, the main checkout's body manifest and the components have byte-identical vertices and faces for all
+98 hand parts and 15 of 20 `arm.shell` parts. The five left covers use different vertex indexing, with 35 to 113 more
+vertices per component mesh. Every triangle coordinate matches exactly (maximum difference 0 mm), so volume and
+bounds are unchanged. The components make exactly the 98 manifest
+parts that carry `hand` (none missing, none extra). `components/arm.py` changed, so every arm component rebuilt; each
+version's part records, STEP text and npz equal its previous version.
+
+Checks (22 printed hand parts, on that identical geometry): candidate with library poses, 5 parts fail on findings the
+hand already had: `R/L_hand_bar1` a wall under one line, `R/L_palm_lower` two sleeves the press tool cannot reach, and
+FEM setup on the two left palms, a failure remembered from 2026-12-16 ("did not fill within 300 s" on every rung). FEM:
+19 parts pass; the three palm failures were all that remembered failure. With it cleared, all three mesh on the first rung and pass:
+p99 von Mises at recovery_4kg_1p5g 1.38 MPa on both lower palms and 1.97 MPa on `L_palm_paw`, so all 22 pass FEM. Fit does not apply to mesh parts.
+
+Isolation: all six components read the one builder `hand.py`, so any edit there marks the whole hand out of date. The
+dashboard's body assembly (`/api/parts`, `body-parts.html`) lists the six hand components at final and swaps their parts
+into the body. The 43 pinned components now cover 438 distinct part names across eight sections.
+The dashboard compares version IDs for "newer available" so reloading the same record leaves the badge off.
+
 ## Background figures
 
 - 45 of the 59 h ran on 2026-12-16/17; up to 7 generators ran at once; 20 checkouts ran them.

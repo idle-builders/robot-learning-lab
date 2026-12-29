@@ -1,5 +1,7 @@
 """Five reference movements made for the robot itself, for any arm and leg length: walk upright (bent or straighter legs), squat and rest, knuckle walk, jump, chest beat.
 
+OUTDATED (owner, 2026-12-29: the wrong approach). Not to be used for choosing motors or a body; proper movements will replace it.
+
 Inspired by apes, not copied: what is planned is where the feet and hands stand and when, how the trunk leans, how high the hips are. The centre of mass then
 follows from balance: for the point of support to stay under the standing feet and hands it has to sway in exactly one periodic way (linear inverted pendulum).
 A least-squares fit turns that into joint angles. Times are robot seconds at 100% = equal Froude number; the jump is scaled by its height instead.

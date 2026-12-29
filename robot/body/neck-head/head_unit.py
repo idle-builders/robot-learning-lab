@@ -23,14 +23,11 @@ Kit patterns (docs/design/design-kit.md; world frame of the body manifest: +x ri
         3 tabs reaching forward under the front bosses, each with a brass M2 x 3 insert pressed into its face. Features are height
         fields over the skin measured by rays along each screw axis, so they follow the skin as it is.
 
-  .venv/bin/python -B robot/body/neck-head/head_unit.py build        # generator: parts + records.json (ART)
-  compose: head_unit.py:apply (into roll-flip, after neck-core)      # carrier, skin halves, sleeves, inserts and screws into the manifest
+  .venv/bin/python -B robot/body/components/parts.py build neck.head-carrier        (and neck.head-skin, neck.heatsink-guard)
 
 Measurements only; nothing here accepts or rejects."""
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 import sys
 from pathlib import Path
@@ -47,10 +44,7 @@ import hardware_set as HS  # noqa: E402  the body's hardware set (T-nbjes7): set
 
 ART = ROOT / "artifacts/robot/body/neck-head/head"
 PARTS = ART / "parts"
-DEFINITION = "head-unit"
 CARRIER = "combined__head_sensor_compute_carrier"
-SKIN_SRC_NAME = "original_profile_head_skin_v23"
-SKIN_SRC = ROOT / "artifacts/robot/body/motor-refit/parts/original_profile_head_skin_v23.npz"   # motor-refit's skin (its range notch)
 FRONT, BACK = "head_skin_front", "head_skin_back"
 
 # ---------------------------------------------------------------------------------------------- skin split and screws
@@ -83,8 +77,6 @@ GRID = 0.2              # height-field grid (mm)
 
 
 # ---------------------------------------------------------------------------------------------- small helpers
-def _sha(f: Path) -> str:
-    return hashlib.sha256(f.read_bytes()).hexdigest()
 
 
 def _rel(f: Path) -> str:
@@ -208,9 +200,11 @@ def stadium_st(r, s1, n=32):
 
 # ---------------------------------------------------------------------------------------------- the skin
 def skin_source():
+    """The one-piece skin, made from its parameters by head_skin_profile.py (no generated file read; T-j5fwzv)."""
     import trimesh
-    z = np.load(SKIN_SRC)
-    return trimesh.Trimesh(np.asarray(z["vertices"], float), np.asarray(z["faces"]), process=True)
+    import head_skin_profile
+    m = head_skin_profile.head_skin()
+    return trimesh.Trimesh(np.asarray(m.vertices, float), np.asarray(m.faces), process=True)
 
 
 # The neck opening in the skin's underside (kit: an opening is one simple closed curve in the joint's own coordinates): a superellipse in
@@ -588,7 +582,6 @@ def seat_plans():
 
 # ---------------------------------------------------------------------------------------------- the heatsink guard
 GUARD = "heatsink_nonpreloaded_guard"
-GUARD_SRC = "artifacts/cove50-sensor-integration/original-shell-layout-20261026/parts/heatsink_nonpreloaded_guard.step"
 GUARD_T = 1.3           # leg thickness (x): 2 lines of 0.62 + 0.06; the legacy legs were 1.0 (the extra 0.3 goes outward, the 0.5 gap
                         # to the heatsink's sides stays)
 GUARD_LEG_L = (-10.04 - GUARD_T, -10.04, 429.29)   # left leg: x0, x1, bottom z (y -4.9 .. back)
@@ -612,7 +605,7 @@ GUARD_LEG_END_R = 0.45                    # plan corners of a leg's bottom end (
 
 def build_guard():
     """The heatsink guard as a native B-rep (kit: a U over the heatsink hung from a tab on the upper fan-bridge screw), on the legacy STEP's
-    envelope (GUARD_SRC, no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
+    envelope (no script): two legs beside the heatsink (0.5 mm off its sides), a bar 0.6 over its top and the tab clamped
     between the upper bridge post's tubes and the fan bridge plate. All back faces lie in the plate's plane (y 8.6), the print's bed (up -y): one island.
     Every edge off the bed plane rounded, the legs' ends round in plan; the tab's clamped hole carries a pressed
     304 sleeve (owner M-pxbsxq / M-evmrv6 / M-stwfam). Returns (solid, sleeve rows [(a, b, od, id)])."""
@@ -739,8 +732,19 @@ def _junction(sol, parts, tol=1e-3):
     from build123d import Vertex
     from design_kit import connector as K
     from OCP.BRepExtrema import BRepExtrema_DistShapeShape
+    # an edge within tol of every part lies in the overlap of their boxes: filtering there first gives the same edges without the
+    # normals and the distance tool on the rest of the growing carrier (design kit section 6, item 30: 18 of 33 s of the draft)
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    boxes = []
+    for p in parts:                     # OCC's quick box encloses the part (the optimal one took 35 s on the rounded carrier)
+        bb = Bnd_Box()
+        BRepBndLib.Add_s(p.wrapped, bb)
+        boxes.append(bb.Get())
+    lo = np.max([b[:3] for b in boxes], axis=0) - 2 * tol
+    hi = np.min([b[3:] for b in boxes], axis=0) + 2 * tol
     out = []
-    for e, cv in K.sharp_edges(sol):
+    for e, cv in K.sharp_edges(sol, where=lambda m: bool(np.all(m >= lo) and np.all(m <= hi))):
         v = Vertex(*map(float, K.edge_mid(e)))
         if all(BRepExtrema_DistShapeShape(v.wrapped, p.wrapped).Value() < tol for p in parts):
             out.append((e, cv))
@@ -984,22 +988,7 @@ def build_carrier():
     return sol, notes
 
 
-# ---------------------------------------------------------------------------------------------- generator output
-COLORS = {"carrier": [64, 156, 212, 255], "front": [231, 222, 201, 255], "back": [214, 204, 182, 255], "steel": [170, 172, 176, 255],
-          "brass": [196, 160, 72, 255], "screw": [195, 204, 214, 255]}
-BASE = dict(display_group="mechanism", display_groups=["mechanism"], overlay_id="actuators_and_hardware",
-            parent_assembly="complete_fdm_ape_body_assembly", inspection_reference=False)
-
-
-def _npz(name, m):
-    PARTS.mkdir(parents=True, exist_ok=True)
-    f = PARTS / f"{name}.npz"
-    np.savez_compressed(f, vertices=np.asarray(m.vertices, float), faces=np.asarray(m.faces, np.int64))
-    return f
-
-
-def _facts(f, m):
-    return dict(mesh=_rel(f), mesh_sha256=_sha(f), mesh_units="mm", bounds_mm=[np.round(m.bounds[0], 3).tolist(), np.round(m.bounds[1], 3).tolist()])
+# ---------------------------------------------------------------------------------------------- tube meshes
 
 
 def _tubes(rows):
@@ -1016,161 +1005,3 @@ def _tubes(rows):
         m.apply_transform(T)
         ms.append(m)
     return trimesh.util.concatenate(ms)
-
-
-def _screw_record(pl, steel):
-    import screw_plan as SPL
-    m = SPL.screw_mesh(pl)
-    f = _npz(pl["name"], m)
-    lbl = f"{pl['thread_label']}x{pl['length_mm']:g}"
-    hole = pl["hole_id"].rsplit(":", 1)[0]
-    return dict(name=pl["name"], physical_part_id=pl["name"], bom_group=f"{pl['group']}_{lbl}", owning_link=pl["owning_link"],
-                role="fastener_proxy", **_facts(f, m), volume_mm3=round(float(m.volume), 3),
-                mass_kg=round(float(m.volume) * steel / 1000.0, 7), color=COLORS["screw"],
-                material=f"{pl['head_standard']} {lbl} into {hole} ({pl['terminal_material']}); head dia {pl['head_dia_mm']} x "
-                         f"{pl['head_height_mm']}, shank dia {pl['thread'].lstrip('M')}, {pl['point_mm']} mm point (envelope)",
-                mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3 (Steel 304 sleeve)",
-                screw_plan={k: (round(float(v), 3) if isinstance(v, (float, np.floating)) else v) for k, v in pl.items()
-                            if k in ("hole_id", "thread_label", "head_standard", "length_mm", "stack_mm", "head_gap_mm", "engagement_mm",
-                                     "reference_engagement_mm", "hole_depth_mm", "tip_margin_mm", "shortfall_mm", "overrun_mm",
-                                     "stack_change_to_fit_mm")}, **BASE)
-
-
-def build(out=ART):
-    """Write the carrier (STEP + closed mesh), its insert set, the skin halves (closed meshes), their sleeve / insert sets, the seat and
-    skin screws, and records.json (the manifest entries) to `out`."""
-    global PARTS
-    import trimesh
-    from build123d import Compound, export_step
-    import common as C
-    PARTS = out / "parts"
-    PARTS.mkdir(parents=True, exist_ok=True)
-    for f in PARTS.glob("*"):
-        f.unlink()
-    steel = BOM_CONFIG.density_g_mm3("Steel 304 sleeve")
-    brass = BOM_CONFIG.density_g_mm3("Brass CuZn39Pb3 (CW614N)")
-    recs = []
-    # the carrier and its brass inserts
-    stage = "stage4_head_sensor_compute_carrier"
-    sol, cnotes = build_carrier()
-    step = PARTS / f"{CARRIER}.step"
-    export_step(sol, str(step))
-    npz = PARTS / f"{CARRIER}.npz"
-    C.save_solid_npz(sol, npz, tol=0.03)
-    z = np.load(npz); m = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
-    recs.append(dict(name=CARRIER, native_step=_rel(step), native_step_sha256=_sha(step), **_facts(npz, m), native_solid_count=1,
-                     native_validity=[bool(sol.is_valid)], volume_mm3=round(float(sol.volume), 2),
-                     **BOM_CONFIG.mass_record(CARRIER, float(sol.volume), DEFINITION),
-                     head_unit="head_unit.build_carrier (T-v7bxz9): native design-kit B-rep, rounded by construction"))
-    slv = C.build_stage_sleeves(stage)
-    sstep = PARTS / f"{CARRIER}_steel_sleeves.step"
-    export_step(Compound(children=[s["solid"] for s in slv]), str(sstep))
-    sm = trimesh.util.concatenate([trimesh.Trimesh(*C.solid_to_watertight_arrays(s["solid"], tol=0.04), process=False) for s in slv])
-    snpz = _npz(f"{CARRIER}_steel_sleeves", sm)
-    counts = {}
-    for s in slv:
-        counts[s["interface"]] = counts.get(s["interface"], 0) + 1
-    recs.append(dict(name=f"{CARRIER}_steel_sleeves", native_step=_rel(sstep), native_step_sha256=_sha(sstep), **_facts(snpz, sm),
-                     native_solid_count=len(slv), native_validity=[True] * len(slv), mass_kg=round(sum(s["mass_g"] for s in slv) / 1000.0, 6),
-                     mass_basis=f"per insert: native volume x {brass * 1e3:g} g/cm3 (Brass CuZn39Pb3 (CW614N))",
-                     material=f"{len(slv)} brass knurled heat-set inserts ({', '.join(f'{k} {v}' for k, v in counts.items())}), modelled at their "
-                              "holes with the thread's minor diameter as bore",
-                     head_unit="common.build_stage_sleeves via head_unit.py build (T-v7bxz9)"))
-    # the heatsink guard (native B-rep in place of the legacy STEP) and its pressed sleeve
-    gsol, grows = build_guard()
-    gstep = PARTS / f"{GUARD}.step"
-    export_step(gsol, str(gstep))
-    gnpz = PARTS / f"{GUARD}.npz"
-    C.save_solid_npz(gsol, gnpz, tol=0.03)
-    z = np.load(gnpz); gm = trimesh.Trimesh(z["vertices"], z["faces"], process=False)
-    recs.append(dict(name=GUARD, native_step=_rel(gstep), native_step_sha256=_sha(gstep), **_facts(gnpz, gm), native_solid_count=1,
-                     native_validity=[bool(gsol.is_valid)], volume_mm3=round(float(gsol.volume), 2),
-                     **BOM_CONFIG.mass_record(GUARD, float(gsol.volume), DEFINITION),
-                     head_unit=f"head_unit.build_guard (T-v7bxz9): native B-rep on the envelope of {GUARD_SRC}"))
-    gsm = _tubes(grows)
-    f = _npz(f"{GUARD}_steel_sleeves", gsm)
-    recs.append(dict(name=f"{GUARD}_steel_sleeves", owning_link="head", role="compression_limit_sleeves", color=COLORS["steel"], **_facts(f, gsm),
-                     mass_kg=round(abs(float(gsm.volume)) * steel / 1000.0, 6), mass_basis=f"mesh volume x {steel * 1e3:g} g/cm3",
-                     material=f"1 304 set tube {GUARD_SLEEVE[0]:g} x {GUARD_SLEEVE[1]:g} x {GUARD_Y[3] + GUARD_TUBE_PAST - GUARD_Y[2]:g} (hardware set)",
-                     sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3)) for a, b, od, idd in grows], **BASE))
-    plans = seat_plans()
-    # the skin halves
-    front, back, sleeves, inserts, skin_plans, notes = build_skin()
-    for name, part, col in ((FRONT, front, "front"), (BACK, back, "back")):
-        m = tm(part)
-        f = _npz(name, m)
-        recs.append(dict(name=name, owning_link="head", role="body_shell", color=COLORS[col], **_facts(f, m), volume_mm3=round(float(part.volume()), 2),
-                         **BOM_CONFIG.mass_record(name, float(part.volume()), DEFINITION, basis="Closed mesh volume"),
-                         display_group="ape_body_shell", display_groups=["ape_body_shell"], parent_assembly="complete_fdm_ape_body_assembly",
-                         inspection_reference=True, display_opacity=1.0,
-                         head_unit=f"{SKIN_SRC_NAME} split on y {SEAM_Y:g} by robot/body/neck-head/head_unit.py (owner M-z2kpw7, T-v7bxz9)"))
-    for name, rows, rho, what in ((f"{FRONT}_steel_sleeves", sleeves, steel, f"304 set tubes {SLEEVE_OD:g} x {SLEEVE_ID:g} (hardware set)"),
-                                  (f"{BACK}_steel_sleeves", inserts, brass, "brass M2 x 3 heat-set inserts")):
-        m = _tubes(rows)
-        f = _npz(name, m)
-        recs.append(dict(name=name, owning_link="head", role="compression_limit_sleeves", color=COLORS["steel" if rho == steel else "brass"],
-                         **_facts(f, m), mass_kg=round(abs(float(m.volume)) * rho / 1000.0, 6),
-                         mass_basis=f"mesh volume x {rho * 1e3:g} g/cm3", material=f"{len(rows)} {what}",
-                         sleeves=[dict(od=od, id=idd, length=round(float(np.linalg.norm(np.subtract(b, a))), 3)) for a, b, od, idd in rows],
-                         **BASE))
-    for pl in plans + skin_plans:
-        recs.append(_screw_record(pl, steel))
-        print(f"  {pl['name']}: stack {pl['stack_mm']:.2f}, engagement {pl['engagement_mm']} of {pl['reference_engagement_mm']}, "
-              f"tip margin {pl['tip_margin_mm']}", flush=True)
-    for r in recs:
-        r.setdefault("physical_part_id", r["name"])
-        r.setdefault("bom_group", r["name"])
-        r.setdefault("owning_link", "head")
-        r.setdefault("role", "printed_structural_connector")
-        r.setdefault("color", COLORS["carrier"])
-        for k, v in BASE.items():
-            r.setdefault(k, v)
-    doc = dict(source="robot/body/neck-head/head_unit.py build", parts=recs, notes=cnotes + notes, replaces=[SKIN_SRC_NAME])
-    (out / "records.json").write_text(json.dumps(doc, indent=1, default=lambda o: np.asarray(o).tolist()))
-    for n in notes:
-        print(n)
-    print(f"head unit: {len(recs)} records written to {_rel(out)}")
-
-
-# ---------------------------------------------------------------------------------------------- compose
-STALE = ("head_seat_", "head_skin_", "head_root_M3", "heatsink_guard_M2p5_washer_")
-
-
-def apply(man: dict) -> list[str]:
-    """Compose step (into roll-flip, after neck-core): the carrier and its insert set take the files head_unit.py build wrote, the
-    one-piece skin leaves, the skin halves, their sleeve / insert sets and the seat and skin screws come in."""
-    f = ART / "records.json"
-    if not f.exists():
-        print(f"WARNING head unit: {_rel(f)} missing; run head_unit.py build. The carrier and the one-piece skin stay as they are.")
-        return ["head unit: not built"]
-    doc = json.loads(f.read_text())
-    recs = {r["name"]: r for r in doc["parts"]}
-    log = []
-    gone = [p["name"] for p in man["parts"] if p["name"] in doc["replaces"] or p["name"].startswith(STALE)]
-    man["parts"] = [p for p in man["parts"] if p["name"] not in gone]
-    for p in man["parts"]:
-        if p["name"] in recs:                     # the carrier and its insert set: same entries, new files and facts
-            r = recs.pop(p["name"])
-            for k in ("native_step", "native_step_sha256", "mesh", "mesh_sha256", "bounds_mm", "native_solid_count", "native_validity",
-                      "volume_mm3", "mass_kg", "mass_basis", "material", "head_unit"):
-                if k in r:
-                    p[k] = r[k]
-            for k in ("neck_parts", "placement_offset_mm", "native_step_offset_mm"):
-                p.pop(k, None)
-            log.append(f"{p['name']}: head_unit.py build files")
-    man["parts"] += list(recs.values())
-    log.append(f"head unit: dropped {', '.join(gone) or 'nothing'}; added {', '.join(sorted(recs))}")
-    return log
-
-
-def main():
-    import argparse
-    ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["build"])
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build(Path(a.out) if a.out else ART)
-
-
-if __name__ == "__main__":
-    main()

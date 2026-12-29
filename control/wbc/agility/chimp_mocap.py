@@ -1,6 +1,6 @@
 """Chimp motion capture from generated split-screen clips: one realistic chimp skeleton model, its joint curves and the
 cameras fitted to every view's tracked joints at once (owner, 2026-12-25; plan and results:
-docs/research/chimp-motion-capture.md).
+docs/research/ape-pose-trackers.md).
 
 Model:
 - Skeleton: pelvis root (position, yaw-roll-pitch), chest (3 joints), head (2), per arm a shoulder ball joint, elbow,

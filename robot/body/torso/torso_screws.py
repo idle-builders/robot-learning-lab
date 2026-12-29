@@ -1,7 +1,7 @@
 """Torso core parts and their screw connections (Idle T-j4yf5h; before: T-nh6ytf, T-bv7bwe, T-htfaaz, T-jxshhv, T-zqs8fr).
 
 Builds the spine chassis (spine_chassis.py), the front power carrier and the rear IMU / ADC carrier (torso_carriers.py), all clean
-on the design kit, with the hardware they carry, and patches the roll-flip variant manifest:
+on the design kit, with the hardware they carry:
 
   chassis sleeves      pressed 304 clearance sleeves (shop sizes): the hip yaw cases' rail and deck holes, the shoulder pitch cheeks,
                        the pelvis core posts; the 4 brass M3 x 4 heat-set inserts of the neck anchor pad (robot/body/neck-head/
@@ -16,12 +16,10 @@ on the design kit, with the hardware they carry, and patches the roll-flip varia
   shoulder pitch case  ISO 7380-1 M2 x 12 through the cheek's ISO 7092 washer, the cheek sleeve and a 3 mm set tube into the STS3250
   screws               case's tapped -y holes, per side 4 (were PA2 x 12 ISO 7045 on a measured 0.5 mm washer)
 
-  recreate:  .venv/bin/python -B robot/body/torso/torso_screws.py build   (parts + records.json in OUT)
-             .venv/bin/python -B robot/body/torso/torso_screws.py apply   (patch the roll-flip variant manifest)
+  .venv/bin/python -B robot/body/components/parts.py build torso
 """
 from __future__ import annotations
 
-import argparse
 import hashlib
 import json
 import sys
@@ -45,11 +43,6 @@ STAGE3 = "stage3_front_power_electronics_carrier"
 PART, SLEEVES = f"combined__{STAGE3}", f"combined__{STAGE3}_steel_sleeves"
 STAGE4 = "stage4_rear_imu_adc_carrier"
 PART4, SLEEVES4 = f"combined__{STAGE4}", f"combined__{STAGE4}_steel_sleeves"
-LEGACY_BOARD_SCREWS = ("IMU_M2x6_", "ADC_M2x6_")
-STALE = ("torso_mate_",)      # torso_mate_<n>_M3x16_socket_screw / _rear_M3_washer / _front_M3_washer / _M3_hex_nut
-GENERATED = ("stage1_iface_threaded_sleeve_", "stage1_iface_insert_", "stage4_imu_threaded_sleeve_", "stage4_imu_insert_", "stage4_adc_insert_",
-             "torso_iface_", "lower__R_yaw_case_", "lower__L_yaw_case_", "upper__A_R_clocked_pitch_PA2x",
-             "upper__A_L_clocked_pitch_PA2x", "upper__A_R_clocked_pitch_M2x", "upper__A_L_clocked_pitch_M2x")   # this builder's hardware
 
 
 STAGE1 = "stage1_center_torso_spine_chassis"
@@ -82,7 +75,6 @@ _PT = HS.tube("M2", PITCH_SPACER_X[1] - PITCH_SPACER_X[0])
 assert _PT["recess"] == 0 and _PT["pieces"] == 1, _PT
 PITCH_SPACER = (_PT["od"], _PT["id"])
 FRONT_SPACER_Y = (-37.123, -35.123)      # the old spacers' faces (board front .. front washer)
-LEGACY_PITCH_SCREWS = ("upper__A_R_clocked_pitch_PA2x10_", "upper__A_L_clocked_pitch_PA2x10_")
 
 
 def _tube(p_in, p_out, ro, ri):
@@ -129,7 +121,7 @@ def build():
     clear = [s for s in ch["sites"] if s["kind"] == "clearance"]
     joint_sites = [s for s in ch["sites"] if s["kind"] == "insert"]       # the stage joints' M3 heat-set inserts (spine_chassis.JOINT_INSERT)
     inserts = neck_anchor_inserts(neck_anchor()) + [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in joint_sites]
-    sl1 = [_tube(s["p_in"], s["p_out"], s["od"] / 2, s["id"] / 2) for s in clear] + list(ch["post_sleeves"])
+    sl1 = [_tube(a, b, s["od"] / 2, s["id"] / 2) for s in clear for a, b in HS.pieces(s["p_in"], s["p_out"])] + list(ch["post_sleeves"])
     recs[STAGE1_SLEEVES] = MR.save(STAGE1_SLEEVES, Compound(children=sl1 + inserts).wrapped, "purchased")
     steel, brass = BOM_CONFIG.material_row(CFG["HARDWARE_MATERIAL"]), BOM_CONFIG.material_row(CFG["INSERT_MATERIAL"])
     recs[STAGE1_SLEEVES]["mass_kg"] = round((sum(s.volume for s in sl1) * steel["density_g_cm3"] +
@@ -263,69 +255,3 @@ def neck_anchor_inserts(na: dict) -> list:
     y1 = float(na["face_y_mm"])
     y0 = y1 - float(ins["length"])
     return [_y_cyl(x, y0, y1, z, float(ins["ro"])).cut(_y_cyl(x, y0 - 0.05, y1 + 0.05, z, minor / 2)) for x, z in na["sites_xz_mm"]]
-
-
-def swap_parts(parts):
-    """The manifest part list with the stage 1 (rail bores), 3 and 4 carriers + sleeves replaced by the rebuilt ones, the stale
-    torso_mate hardware dropped and the 8 stage 4 board screws replaced by the generated ones. Without the build output the manifest stays buildable (unedited stage 3, stale parts kept) and says so."""
-    if not (OUT / "records.json").exists():
-        print(f"WARNING torso screws: {(OUT / 'records.json').relative_to(ROOT)} missing, the UNEDITED stage 3 carrier and the "
-              "stale torso_mate parts stay in the manifest; run `.venv/bin/python -B robot/body/torso/torso_screws.py build` "
-              "(T-nh6ytf) first")
-        return parts
-    doc = json.loads((OUT / "records.json").read_text())
-    recs, added = doc["records"], doc.get("added", {})
-    new = {q["name"]: q for q in doc.get("screws", [])}           # stage 4 board screws replace the legacy ones of the same name
-    drop_legacy = bool(new) or any(n.startswith(LEGACY_BOARD_SCREWS) for n in added)
-    if not drop_legacy:
-        print(f"WARNING torso screws: {(OUT / 'records.json').relative_to(ROOT)} has no generated stage 4 board screws (written "
-              "before T-htfaaz); the legacy IMU_M2x6 / ADC_M2x6 rows stay; rerun `.venv/bin/python -B robot/body/torso/torso_screws.py build`")
-    res = []
-    for p in parts:
-        if p["name"].startswith(STALE) or p["name"] in added:     # added: re-applied below (idempotent)
-            continue
-        if p["name"].startswith(GENERATED) and p["name"] not in added:   # interface hardware of an earlier build (other names)
-            continue
-        if p["name"] in new:
-            res.append(new.pop(p["name"]))
-            continue
-        if p["name"] in doc.get("moved", {}):                     # moved back with the outer dorsal cells (absolute fields: idempotent)
-            q = dict(p); q.update(doc["moved"][p["name"]]); q.pop("placement_offset_mm", None)
-            res.append(q)
-            continue
-        if drop_legacy and p["name"].startswith(LEGACY_BOARD_SCREWS):
-            continue
-        if p["name"].startswith(LEGACY_PITCH_SCREWS):            # replaced by the generated M2x12 (added)
-            continue
-        if p["name"] in recs:
-            q = dict(p); q.update(recs[p["name"]]); q.pop("native_step_offset_mm", None); q.pop("placement_offset_mm", None)
-            q["torso_screws"] = "rebuilt by robot/body/torso/torso_screws.py (T-j4yf5h)"
-            res.append(q)
-        else:
-            res.append(p)
-    tmpl = next((p for p in res if p["name"] == STAGE1_SLEEVES), None)
-    for n, rec in added.items():                 # threaded stage-1 sleeves and their screws (T-bv7bwe)
-        q = {k: v for k, v in (tmpl or {}).items() if k in ("color", "display_group", "display_groups", "parent_assembly",
-                                                              "inspection_reference", "overlay_id")}
-        q.update(name=n, **rec)
-        q["torso_screws"] = "added by robot/body/torso/torso_screws.py (T-j4yf5h: stage joints, hip yaw case screws)"
-        res.append(q)
-    return res + list(new.values())
-
-
-def apply(variant: Path = VARIANT, out: Path | None = None):
-    """Patch a roll-flip variant manifest in place (or into `out`)."""
-    man = json.loads(variant.read_text())
-    n0 = len(man["parts"])
-    man["parts"] = swap_parts(man["parts"])
-    (out or variant).write_text(json.dumps(man, indent=1) + "\n")
-    print("wrote", out or variant, n0, "->", len(man["parts"]), "parts")
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("phase", choices=["build", "apply"])
-    ap.add_argument("--variant", default=str(VARIANT))
-    ap.add_argument("--out", default=None)
-    a = ap.parse_args()
-    build() if a.phase == "build" else apply(Path(a.variant), Path(a.out) if a.out else None)

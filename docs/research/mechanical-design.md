@@ -386,7 +386,9 @@ by 1.5-4 mm). The shared layout is `robot/body/hand/drive_layout.py`:
   holes either side of the horn or idler, and a front beam that carries the two 3 mm turning pins. Its column is gone.
   A new part, the wrist block, holds the case's bottom end on four legs. It carries the palm's four wrist holes and the
   four forearm cover mounts that the column carried before.
-- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes. The review
+- The spool is on the aluminium horn: an M3 centre screw into the shaft and two 2.5 mm dowels in horn holes (since
+  2026-12-26, T-9rxe6h, four printed pegs 2.4 × 2.2 mm in the four horn holes; local strength ratio 4.1 at the 111 N limit
+  held by the pegs alone, about 0.8 at the servo's full stall, as with the dowels: the torque limit must be set). The review
   added a 4.5 × 3.1 × 3.5 mm compression sleeve under the screw head. The main
   line winds on r 5 and turns 150.5° open to fist. It turns along -x round pin A and down round pin B to a two-bar
   whiffletree in the gap in front of the case. Bar 2 carries the thumb and bar 1, which carries the two fingers. The

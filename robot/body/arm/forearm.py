@@ -25,11 +25,13 @@ JOIN_R = 0.8                     # the joins of fork, frames and beam (1.2 faile
 MOUTH_R = 0.3                    # recess rims and floors, the centre holes' and line pins' mouths (as SC.S1_SPOT_R / G_MOUTH_R)
 PIN_A_MOUTH_R = 0.2              # pin A's mouth (in the joins' rounds of the lateral front tine and the beam)
 IDLER_RECESS_R = 0.2             # the idler recess's rim and floor rounds (it is 0.49 deep: 0.3 + 0.3 did not fit)
-RECESS_WAIST_R = 0.5             # the recess outline's waists where a lobe meets the disc (2D)
 FAN_R = (2.0, 2.0)               # the cheeks' 2D rounds: fan corners, fan-hub waist (4.0 before: its round met the bar root's)
 BAR_IN_R = 1.0                   # the bar's inner corners (2D)
 FRAME_TOP = 201.5                # the frames' top, into the bar: 2 mm over the cheeks' front fan corner (z 199.48; 200 passed
                                  # it at 0.5)
+GUSSET = dict(med=[(0.0, 200.0), (-2.0, 203.4), (-6.3, 204.29), (-13.5, 201.5), (-13.5, 200.0)], lat=[])   # medial frame's top up to
+                                 # the bar's front flank: (dy from the elbow axis, z), outside BAR_R and inside r 25.3 about the elbow, where
+                                 # stage 3 leaves room (T-8xkzgx: the join in that corner was the stage's weak spot, local strength ratio 1.12)
 FRAME_PAD_R = 3.35               # the tines' pads round the upper M2 holes (3.0: the servo disc's clearance cut 0.11 into them;
                                  # 3.5 reached the hand case's bulge, 6.75 off the output axis); the tines' outer edges are tangent to them)
 LUG_ROOT_R = 0.4                 # pin B's lug's root under the beam (pin B's flared mouth reaches near it)
@@ -121,6 +123,8 @@ def frames(S4, E, ix0):
         sk = R.rect(yf, yb, DL.UPPER_Z, FRAME_TOP) + R.polygon([(yf, DL.UPPER_Z), tf, pf])
         sk = sk - R.rect(y0 - DL.DISC_CLEAR, y0 + DL.DISC_CLEAR, DL.UPPER_Z - 5.0, zc) - R.circle((y0, zc), DL.DISC_CLEAR)
         sk = sk + R.circle((y0 - DL.HOLE_DY, DL.UPPER_Z), FRAME_PAD_R) + R.circle((y0 + DL.HOLE_DY, DL.UPPER_Z), FRAME_PAD_R)
+        if GUSSET[face]:
+            sk = sk + R.polygon([(ey + dy, z) for dy, z in GUSSET[face]])
         sk = sk - R.circle((y0, zc), DL.DISC_CLEAR) - R.circle((ey, ez), S4.BAR_R)
         fr = R.extrude(R.rounded(sk, 1.0, 1.0), "x", x0, x1)   # (the lateral one runs 0.32 into the idler cheek's x span:
                                                          # there it lies in the bar, which spans the cheeks)

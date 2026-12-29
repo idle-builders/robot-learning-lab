@@ -8,7 +8,6 @@
 - [Public repository and private evidence](operations/public-upstream.md): what may be tracked, the guards, the archive configuration.
 - [Storage lifecycle](operations/storage-lifecycle.md): scratch, evidence, offload to Google Drive (`drive_store.py`), catalog backup, fresh clone.
 - [Results hub](operations/results-hub.md): the learning dashboard, publishing results, Archive, the remote read-only view.
-- [Design dashboard](operations/design-dashboard.md): registering design studies, CAD and motion, evidence, BOM and costs.
 - [Design studio process](operations/design-studio-process.md): rounds, roles and round cards for a joint design studio.
 - [Colab infrastructure](operations/colab-infrastructure.md): Google Colab GPU runtimes (included AI Ultra usage), bounded GPU jobs, Google Drive & S3 transport, teardown.
 
@@ -22,6 +21,8 @@ Current best results, numbers, limits and open questions:
 - [Hip shell covering](research/hip-shell-covering.md)
 - [Design checks](research/design-checks.md)
 - [Low-level control](research/low-level-control.md)
+- Ape movement, code in [`control/ape_movement/`](../control/ape_movement/README.md): [data sources](research/ape-data-sources.md), [movement and physics](research/ape-movement-physics.md), [video generation](research/ape-video-generation.md), [pose trackers](research/ape-pose-trackers.md), [Cosmos](research/ape-cosmos.md)
+- [Movement set](research/movement-set.md): ape movements copied onto the robot, and the motors they need
 - [Perception and sensing](research/perception-and-sensing.md)
 - [High-level behaviour](research/high-level-behaviour.md)
 

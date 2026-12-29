@@ -1656,6 +1656,8 @@ def submit_colab_job(
 
             orig_uuid4 = colab_session_mod.uuid.uuid4
             colab_session_mod.uuid.uuid4 = lambda: notebook_hash
+            # one request per submission: rapid repeats of refused requests have got paid accounts blocked (googlecolab/colabtools#6523)
+            os.environ.setdefault("COLAB_CLI_ASSIGN_RETRIES", "0")
             try:
                 assign_attempted = True
                 res = assign_runtime(state.client, variant=variant, accelerator=accelerator, shape=shape)
