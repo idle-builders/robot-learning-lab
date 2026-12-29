@@ -4,7 +4,7 @@
 >
 > - **Outdated:** the nine animated ape movements (`ape_moves_body.py`), the five planned ones made after them (`robot_moves.py`, never used in the map), the table and findings in the next section, the "same speed in 98%" check, the published page.
 > - **Still good:** the way of calculating, the list of motors and the 14 classes, the frame formula with the doubts named below.
-> - **To go on:** write the new movements to `motions.pkl` (format at the top of `control/wbc/agility/ape_space.py`), run the four steps under "Run it again", set `OUTDATED = False`. The page takes its rows from the movements; give new ones a readable name in `KIND` of `ape-space.html`. Arm and leg length and the walking style are not dimensions of the map yet; the owner wants both open.
+> - **To go on:** see "How to continue" at the end (Idle task T-kkyj3q).
 
 Intention (owner, 2026-12-29): a small, light ape that moves playfully like a real one, for hobby money. Nothing else is a requirement yet: not the size, not the movements, not the motors. This map shows what each decision costs and what it opens up, so that requirements can be fixed one by one. Interactive: https://claude.ai/artifact/6gfqNGsXck1xj27bv2wgHf (private). Replaces [motor-selection.md](motor-selection.md), which judged motors inside one assumed heavy body.
 
@@ -67,3 +67,30 @@ Lightest weight / cheapest motors for some wishes, each at half speed or faster.
     .venv-control/bin/python -B $S apes --work $W        # about half an hour on a free laptop; --resume goes on
     .venv-control/bin/python -B $S check --model $M/artifacts/robot/model/ape0-chimp --work $W
     .venv-control/bin/python -B $S web --work $W --out $W/page; cp control/wbc/agility/ape-space.html $W/page/index.html
+
+## How to continue once proper movements exist
+
+**Start when** the owner has approved movements on the review page (Idle T-szfhjs). One approved movement is enough to build and try steps 1 to 3; the map itself (step 5) waits until the set is agreed.
+
+**What to have in mind.** The owner wants a small, light robot that moves playfully, for hobby money; inspired by apes, not a copy of one. Size, weight, arm and leg length, motors, price and number of joints are all open. The map is for exploring: take one decision, see where it leads and what it costs. It does not name a winner.
+
+1. **Agree on the set with the owner.** The owner's five reference movements: walk upright (the base), squat and rest the arms, knuckle walk, jump, chest beat. Climbing is out of scope for the robot. The 16 movements planned for the videos (`movements/plan.json`, branch `ape-gorilla-walk`) cover knuckle walk and chest beat, have only a gibbon walking upright and a leap instead of the jump, and nothing for squat and rest. Ask what fills the gaps; do not animate them by formula, both attempts at that were rejected.
+2. **Write the missing piece: from an approved movement to the robot.** Input is `built/ID/motion.npz` and `entry.json` (format: `control/ape_movement/movements/README.md`, on the ape branches until merged). Nothing reads them yet. `ape_moves_body.Fit` puts a movement on the robot but takes the old skeleton, `ape_moves_needs.motion` balances it but calls the old `source()` and `touching()`. Replace only those two:
+   - body points: `ape_body.load(species, scale).joints(qpos)` gives the same 18 names; `Fit.targets` also needs the trunk's directions, the middle of the hips and how the soles are turned, all in the body model;
+   - contacts: read `contacts` of `entry.json` instead of guessing from height: hands `floor` or `grip`, toes `floor` or `pole`, seat `floor`. Lying on the back, a sloping floor and moving ropes have no counterpart in the calculation yet;
+   - time: resample from `fps` to 120 per second; `rt` = square root of (robot's leg / animal's leg), with the animal's real `scale`;
+   - the new bodies bend their backs and close their hands, the robot does neither: look at what gets lost.
+   Balance each movement for every speed in `KS` (30, 50, 70, 100, 130%) and write `motions.pkl` (fields: top of `ape_space.py`). The old way in, `ape_moves_needs.py --clips painted.npz`, is for the old animations only; that file is gone.
+3. **Look before calculating further.** Film every movement on the robot's body and show the owner. Print what `motion()` reports: `gap`, the share of frames the floor cannot explain, and how far the hips were moved. Run `ape_moves_check.py`, two cases worked out by hand; it must end with "all checks pass". A movement that is not balanced asks for wrong torques, so leave it out and say so.
+4. **Add what the owner wants open and the map lacks:** arm and leg length, and walking with bent or straighter legs. Both change the loads, so `loads` has to run once per body shape: shapes come from the `CHIMP` lengths in `robot/model/chimp/build.py`; the walking style is simply a second movement. Two or three lengths each are enough for a rough map. A first hint that style matters: in the rejected walks bent legs asked the hip and knee for two to three times the torque.
+5. **Calculate and publish.** Run the four steps above in a new folder, not in `.cache/work/space`. `check` must again give the same speed for nearly all designs (98% last time). Run `apes --resume` until the best values stop changing. Set `OUTDATED = False` in `ape_space.py`, name new movements in `KIND` of `ape-space.html` (an unnamed one still shows), try the page in the browser, then publish `index.html` and `data.json` to the same address.
+6. **Write the results here,** replacing the outdated table and this section's finished steps, and delete `robot_moves.py` and the old animations' code once nothing uses them.
+
+**Do not repeat:**
+
+- Judging a motor inside one assumed body. The first study did (7.4 kg, $1,800) and made light motors look bad. Judge whole robots.
+- Hiding a guess in a constant. My limit on motor width alone created a "best size" of 40 to 50 cm. Guesses are rows on the page that can be taken back: packing (1.5 times today) and widest motor (60 mm).
+- Choosing movements alone. Agree on them with the owner first, then calculate.
+- Talking about apes where the robot is meant: the page still says "ape" and draws a line for a shrunken chimp; change both.
+
+**What is where:** `ape_space.py` the map (loads, search, check, page data), `ape-space.html` the page, `ape_moves_needs.py` torques, balance and the list of motors, `ape_moves_body.py` movement onto the robot, `ape_moves_check.py` the hand-worked cases, `ape_moves_table.py` tables of the superseded motor study (the map uses its names only), `robot_moves.py` the five rejected planned movements, all in `control/wbc/agility/`. Working data was in `.cache/` and may be gone; all of it can be made again, except that new movements have to exist first.

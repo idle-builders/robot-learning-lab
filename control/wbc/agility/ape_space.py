@@ -5,7 +5,7 @@ Size: everything scales in proportion and the movement is played at equal Froude
 Frame (frame()): cover ~ length^2, load-bearing parts ~ length x (load / today's load)^(2/3) (constant stress in bending), battery ~ weight x speed, electronics nearly fixed.
 Today's body (ape0-chimp, 2.78 kg without the 20 motors; robot/body/assembly bom.json: 0.47 kg load-bearing parts, 9 cells of 21700) sets the constants; the split of the rest is an estimate.
 
-PARKED (owner, 2026-12-29): the calculation is kept, the movements fed into it so far are outdated. To go on, write proper movements to DIR/motions.pkl and run the four steps below; nothing in here names a
+PARKED (owner, 2026-12-29; Idle T-kkyj3q, guide: "How to continue" in docs/research/ape-space.md): the calculation is kept, the movements fed into it so far are outdated. To go on, write proper movements to DIR/motions.pkl and run the four steps below; nothing in here names a
 movement. motions.pkl is a pickled dict (movement, performer, speed) -> movement on the body, for every speed in KS:
     q, v, a   frames x positions / speeds / accelerations of ape0-rigid.xml (floating base first), in the performer's own time
     touch     per frame {'l_toe', 'r_toe', 'l_hand', 'r_hand', 'seat'} -> 'floor', '' (free), for hands also 'grip', for toes also 'pole'
