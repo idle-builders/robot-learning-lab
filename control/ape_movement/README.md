@@ -6,7 +6,7 @@ Videos of apes that move as real apes do, with the 3D joints that belong to them
 
 | folder | for | how to run it, results, lessons | its data (`artifacts/ape-movement/`, same names on the private Drive) |
 |---|---|---|---|
-| `start_images/` | phase 1, start images: `image_clean.py` (a photograph written anew, locked in), `video_look.py` (pictures of a video, locked in), `search/` (iNaturalist, Openverse, Wikimedia Commons) | [data sources](../../docs/research/ape-data-sources.md) | `start-images/`, `real-videos/` |
+| `start_images/` | phase 1, start images: `image_clean.py` (a photograph written anew, locked in), `video_look.py` (pictures of a video, locked in), `search/` (iNaturalist, Openverse, Wikimedia Commons), `grades.txt` and `check.py` (the second look at every picture, the list, the overview) | [data sources](../../docs/research/ape-data-sources.md) | `start-images/`, `real-videos/` |
 | `movements/` | phase 2, movements: `moves.py`, the physics check `moves_physics.py`, published values and who does what (`primate_*.json`, written by `build_*.py`), measured gorillas, the owner's 3D page `page/` | [movement and physics](../../docs/research/ape-movement-physics.md) | `movements/`, `physics/`, `page/` (all rebuilt), `decisions/` |
 | `videos/` | phase 3, videos: LTX (`ltx.sh`, `variety.*`, `first_picture.py`, `ape_pick.py`), the texts, seeds and checks of all clips in `sets/`, the review page `page/`; before it Wan (`repaint.py`, `guides.py`, `drift.py`, `ape_scene.*`) | [video generation](../../docs/research/ape-video-generation.md) | `painted-clips/` |
 | `training_data/` | phase 4, training and validation split: real marked apes (`deepwild.py`, `chimpact.py`), one joint layout, samples cut out | [data sources](../../docs/research/ape-data-sources.md) | the split, when there is one |
@@ -68,6 +68,7 @@ State: **works** = use it; *superseded* = worked, something better replaced it; 
 | Published values, who does what | `movements/build_values.py`, `build_repertoire.py`, `trials/search_*.py`, `trials/sellers_lengths.py` | ape-movement-physics | Git | **works** |
 | 3D page of movements with its gate | `movements/page/`, `trials/prove_page_gate.py` | ape-movement-physics | `page/` | **works**, shows none yet |
 | Real videos looked at, photographs cleaned | `start_images/` | ape-data-sources | `real-videos/`, `start-images/` | **works** |
+| 255 real pictures collected, 229 kept | `start_images/check.py`, `grades.txt`, `search/{inat_all,commons_text,polite}.py` | ape-data-sources, start images | `start-images/` | **works**; the owner has not accepted them yet |
 | Gripping hands, bending back, four more species; joints from marks in a real video | local branch `ape-movements-unfinished` | ape-movement-physics, unfinished | none | stopped, not reviewed |
 | Asking Colab again and again | removed, last in 7f037daa1 | ape-cosmos, cards and rentals | none | failed, risks a block |
 

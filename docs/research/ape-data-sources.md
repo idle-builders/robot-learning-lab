@@ -6,7 +6,7 @@ Sources, licences and what each was good for. Nothing here lies in Git: our copi
 
 | data | where | licence | fetched again with |
 |---|---|---|---|
-| start images | search running; `start-images/` | CC0, public domain, CC BY, CC BY-SA, read on each source page | `control/ape_movement/start_images/search/`, `image_clean.py` |
+| start images, 126 ready and 103 with one weakness | `start-images/`, Drive | CC0, CC BY, CC BY-SA, read on each source page; per picture in the manifest | `start_images/search/`, `image_clean.py`, `check.py`; next section |
 | two real gorilla videos | `real-videos/`, Drive | Bettina May, CC BY 3.0; TheLeftCoast, CC BY 4.0 (Wikimedia Commons) | links in the manifest |
 | 50 painted clips with exact joints | `painted-clips/`, Drive | our own, LTX-2.5 (free for a private hobby; a model trained on its output counts as a derivative) | paid, about $36 |
 | DeepWild 1.0, 110 clips, hand marks | not here, 5 GB | code and model MIT, no terms for the footage found: private use, credit | `training_data/deepwild.py` list, get, then `locked.sh training_data/deepwild.py cut DIR` |
@@ -19,9 +19,47 @@ Run `bash control/ape_movement/start_images/search/run.sh` for the Openverse que
 
 **Downloads are opened only inside the lock** (`shared/locked.sh SCRIPT WHAT DIR`): no network, no reading outside the folder, writing only to `DIR/out`; outside we use the pictures and videos written anew there. `shared/lock_check.py` proves the lock.
 
-**What counts as a start image** (2026-12-28): a real photograph or video frame, one animal, whole body with hands and feet, not hidden by fur or plants, at least 1000 pixels, a free licence read on the source page. Target of the owner: 100-200, at least 50, for about ten movements, in fitting directions.
+**What counts as a start image**: a real photograph or video frame, one animal, whole body with hands and feet, not hidden by fur or plants, at least 1000 pixels, a free licence read on the source page. Target of the owner: 100-200, at least 50, for about ten movements, in fitting directions.
 
 **Shape of the data, proposed and not decided by the owner:** one ape, one uninterrupted movement of at least 3 s at real speed and 24 pictures a second; 18 joints in every picture, in metres and in the picture, visible or hidden; fixed bone lengths; label with species, movement, camera, place, maker, licence. Only the painted clips can fit it: the wild clips have one marked picture every 2.07 s (median; 1,865 marked pictures in 110 minutes) and no depth, the zoo clips every tenth picture.
+
+## Start images (29 December 2026, not yet accepted by the owner)
+
+**Found** by two agents on iNaturalist (every free photograph of a species, `search/inat_all.py`) and Wikimedia Commons (text search, `search/commons_text.py`), one request every 5 s, each original opened only in the lock. 255 kept by them, 186 rejected. Flickr forbids automatic search; the Internet Archive had nothing usable.
+
+**Checked** by a third agent who had not collected them: every picture looked at; bar and verdicts are in `start_images/grades.txt`, the bar written before looking. A = ready. B = usable, the one weakness is named. C = out.
+
+| | chimpanzee | bonobo | gorilla | orangutan | gibbon | monkey | all |
+|---|---|---|---|---|---|---|---|
+| A | 27 | 13 | 28 | 11 | 17 | 30 | 126 |
+| B | 17 | 5 | 20 | 15 | 18 | 28 | 103 |
+| C | 5 | 4 | 5 | 3 | 4 | 5 | 26 |
+
+Why C: too many limbs, hands or feet hidden (12), cut off or touching the picture edge (4), small with a second fault (4), cage mesh across or close behind (3), others (3: hard edited, a soft video picture, the same leap in the same second as another).
+
+**Which movement each A picture can start**, one picture can start several; directions as seen in the picture, `behind` = facing away:
+
+| A only | chimpanzee | bonobo | gorilla | orangutan | gibbon | monkey | all | left / three-quarter left / front / three-quarter right / right / behind |
+|---|---|---|---|---|---|---|---|---|
+| walk on all fours | 10 | 2 | 12 | 3 | 0 | 12 | 39 | 11 / 7 / 4 / 8 / 8 / 1 |
+| run or gallop | 3 | 0 | 3 | 0 | 0 | 3 | 9 | 2 / 0 / 1 / 2 / 4 / 0 |
+| sit or feed | 16 | 9 | 8 | 5 | 9 | 10 | 57 | 4 / 10 / 28 / 8 / 7 / 0 |
+| climb up | 2 | 2 | 2 | 3 | 7 | 2 | 18 | 4 / 5 / 5 / 2 / 1 / 1 |
+| climb or slide down | 4 | 0 | 3 | 2 | 0 | 2 | 11 | 1 / 4 / 3 / 2 / 1 / 0 |
+| hang by the arms | 2 | 2 | 1 | 3 | 10 | 3 | 21 | 0 / 3 / 10 / 6 / 2 / 0 |
+| swing hand over hand | 1 | 0 | 0 | 3 | 9 | 2 | 15 | 0 / 2 / 7 / 4 / 2 / 0 |
+| leap | 0 | 1 | 1 | 0 | 0 | 4 | 6 | 3 / 0 / 1 / 0 / 2 / 0 |
+| play | 1 | 3 | 7 | 2 | 2 | 0 | 15 | 2 / 4 / 5 / 3 / 1 / 0 |
+| stand or walk upright | 3 | 2 | 4 | 2 | 1 | 1 | 13 | 2 / 2 / 4 / 2 / 1 / 2 |
+| chest beat | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 1 / 2 / 0 / 0 / 0 / 0 |
+
+A movement counts only when the pose can be its first moment: 127 of the 229 pictures lost a movement their collector had listed (mostly "leap" or "climb down" for an animal that just sits), 8 gained one. No direction had to be corrected. Most are moments before the movement, not in the middle of it.
+
+**Real or made by a machine:** none suspected. 122 pictures came to iNaturalist in 2022 or later, where camera data is removed. All belong to dated observations by people with 108 to tens of thousands of observations. Thirteen of the least certain (one photograph only, or a newer account) were also looked at larger: hands, fur edges and backgrounds are right. This is strong evidence, not proof. bonobo-016 (Commons, 2023, no camera data) rests on the look and its date of 2021 alone.
+
+**Licences:** all 255 compared with the source pages (186 observations, 56 Commons files): no difference.
+
+**Gaps (A):** no run for bonobo, orangutan and gibbon; leap only 6, none by chimpanzee, orangutan or gibbon; chest beat 3; almost nothing from behind; chimpanzee hanging or swinging 2; few orangutans, because the fur hides the joints. About 1,000 chimpanzee and 1,100 gorilla pictures on Commons that passed the title filter were never looked at.
 
 ## Real videos per species, found and not downloaded (2026-12-28)
 
