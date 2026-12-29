@@ -21,6 +21,7 @@ Current best results, numbers, limits and open questions:
 - [Hip shell covering](research/hip-shell-covering.md)
 - [Design checks](research/design-checks.md)
 - [Low-level control](research/low-level-control.md)
+- Map of possible robots (parked), code in [`robot/design_space/`](../robot/design_space/README.md): [the map](research/ape-space.md), [motor study, superseded](research/motor-selection.md)
 - Ape movement, code in [`control/ape_movement/`](../control/ape_movement/README.md): [data sources](research/ape-data-sources.md), [movement and physics](research/ape-movement-physics.md), [video generation](research/ape-video-generation.md), [pose trackers](research/ape-pose-trackers.md), [Cosmos](research/ape-cosmos.md)
 - [Movement set](research/movement-set.md): ape movements copied onto the robot, and the motors they need
 - [Perception and sensing](research/perception-and-sensing.md)

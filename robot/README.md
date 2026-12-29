@@ -7,6 +7,7 @@ The current APE0 robot, as the files it is built from. The body manifest is decl
 | `body/` | The printed FDM structure by part: `leg`, `arm`, `neck-head`, `torso`, the complete `assembly`, the `motor-refit` of the assembly to the selected servos, and `loads` (load cases). |
 | `actuators/` | Actuator catalog and parts list, joint bank, motor maps, source geometry, category survey, and the tier pick. |
 | `electronics/` | Integration build, power (battery, design, CAD), sensing (selection, mount studies), head compute (`head.json`). |
+| `design_space/` | Map of possible robots: size, weight, price, motors and movements against each other. Parked until proper movements exist ([README](design_space/README.md)). |
 | `shell/` | The ape look reference: the sketch and the shell build derived from it (`shell/sketch`). The printed body's exterior shells are built in `body/`. |
 | `model/` | The simulation model: body + actuators → MJCF/URDF (`cove50_description`), built in stages (see its README). |
 
