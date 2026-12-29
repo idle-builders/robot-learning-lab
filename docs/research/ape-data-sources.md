@@ -61,7 +61,7 @@ Of the 229 pictures kept, 79 lost a movement their collector had listed (long br
 
 **Licences:** all 255 compared with the source pages (186 observations, 56 Commons files): no difference.
 
-**Gaps (A):** leap 9, none by orangutan or gibbon; chest beat 5; run none for gibbon and orangutan (orangutans are not known to run) and 1 for bonobo; hanging and swinging almost only gibbons; one picture from behind for most movements, none for hanging, swinging, leaping; few orangutans, because the fur hides the joints. About 1,000 chimpanzee and 1,100 gorilla pictures on Commons that passed the title filter were never looked at.
+**Gaps (A):** leap 9, none by orangutan or gibbon; chest beat 5; run none for gibbon and orangutan (orangutans are not known to run) and 1 for bonobo; hanging and swinging almost only gibbons; at most two pictures from behind for any movement, none for climbing down, hanging, swinging, leaping and playing; few orangutans, because the fur hides the joints. About 1,000 chimpanzee and 1,100 gorilla pictures on Commons that passed the title filter were never looked at.
 
 ## Real videos per species, found and not downloaded (2026-12-28)
 
