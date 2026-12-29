@@ -25,7 +25,7 @@ Run `bash control/ape_movement/start_images/search/run.sh` for the Openverse que
 
 ## Start images (29 December 2026, not yet accepted by the owner)
 
-**Found** by two agents on iNaturalist (every free photograph of a species, `search/inat_all.py`) and Wikimedia Commons (text search, `search/commons_text.py`), one request every 5 s, each original opened only in the lock. 255 kept by them, 186 rejected. Flickr forbids automatic search; the Internet Archive had nothing usable.
+**Found** by two agents on iNaturalist (every free photograph of a species, `search/inat_all.py`) and Wikimedia Commons (text search, `search/commons_text.py`, tidied afterwards and not run again since: Commons answered "too busy"), one request every 5 s, each original opened only in the lock. 255 kept by them, 186 rejected. Flickr forbids automatic search; the Internet Archive had nothing usable.
 
 **Checked** by a third agent who had not collected them: every picture looked at; bar and verdicts are in `start_images/grades.txt`, the bar written before looking. A = ready. B = usable, the one weakness is named. C = out.
 
@@ -37,29 +37,31 @@ Run `bash control/ape_movement/start_images/search/run.sh` for the Openverse que
 
 Why C: too many limbs, hands or feet hidden (12), cut off or touching the picture edge (4), small with a second fault (4), cage mesh across or close behind (3), others (3: hard edited, a soft video picture, the same leap in the same second as another).
 
-**Which movement each A picture can start**, one picture can start several; directions as seen in the picture, `behind` = facing away:
+**A start image shows the moment before a movement** (owner, 29 December 2026): "Start images don't need to be in action they need to be before, a good starting point to develop that action in a movie without having to bridge to much." So every pair of picture and movement has a `bridge` in `start-images.json`: *none* = the movement begins from this pose at once; *short* = after a natural shift of up to about half a second; *long* = it would have to get up, turn round or walk somewhere first, or room or support is missing (free ground ahead, a trunk going on upwards, a next hold, a place to land). Long does not count. Mid-air counts only with a place to land in the picture.
+
+**Which movement each A picture can start**, bridge none or short; one picture can start several; directions as seen in the picture, `behind` = facing away:
 
 | A only | chimpanzee | bonobo | gorilla | orangutan | gibbon | monkey | all | left / three-quarter left / front / three-quarter right / right / behind |
 |---|---|---|---|---|---|---|---|---|
-| walk on all fours | 10 | 2 | 12 | 3 | 0 | 12 | 39 | 11 / 7 / 4 / 8 / 8 / 1 |
-| run or gallop | 3 | 0 | 3 | 0 | 0 | 3 | 9 | 2 / 0 / 1 / 2 / 4 / 0 |
-| sit or feed | 16 | 9 | 8 | 5 | 9 | 10 | 57 | 4 / 10 / 28 / 8 / 7 / 0 |
-| climb up | 2 | 2 | 2 | 3 | 7 | 2 | 18 | 4 / 5 / 5 / 2 / 1 / 1 |
-| climb or slide down | 4 | 0 | 3 | 2 | 0 | 2 | 11 | 1 / 4 / 3 / 2 / 1 / 0 |
-| hang by the arms | 2 | 2 | 1 | 3 | 10 | 3 | 21 | 0 / 3 / 10 / 6 / 2 / 0 |
-| swing hand over hand | 1 | 0 | 0 | 3 | 9 | 2 | 15 | 0 / 2 / 7 / 4 / 2 / 0 |
-| leap | 0 | 1 | 1 | 0 | 0 | 4 | 6 | 3 / 0 / 1 / 0 / 2 / 0 |
-| play | 1 | 3 | 7 | 2 | 2 | 0 | 15 | 2 / 4 / 5 / 3 / 1 / 0 |
-| stand or walk upright | 3 | 2 | 4 | 2 | 1 | 1 | 13 | 2 / 2 / 4 / 2 / 1 / 2 |
-| chest beat | 0 | 0 | 3 | 0 | 0 | 0 | 3 | 1 / 2 / 0 / 0 / 0 / 0 |
+| walk on all fours | 11 | 2 | 13 | 3 | 0 | 15 | 44 (38 at once) | 12 / 7 / 5 / 9 / 10 / 1 |
+| run or gallop | 6 | 1 | 6 | 0 | 0 | 10 | 23 (6 at once) | 5 / 2 / 2 / 7 / 6 / 1 |
+| sit or feed | 23 | 10 | 20 | 6 | 9 | 18 | 86 (57 at once) | 12 / 14 / 32 / 14 / 13 / 1 |
+| climb up | 4 | 3 | 2 | 6 | 7 | 2 | 24 (12 at once) | 4 / 5 / 8 / 4 / 2 / 1 |
+| climb or slide down | 9 | 3 | 4 | 3 | 0 | 5 | 24 (6 at once) | 1 / 5 / 11 / 2 / 5 / 0 |
+| hang by the arms | 2 | 2 | 1 | 3 | 11 | 3 | 22 (20 at once) | 1 / 3 / 10 / 6 / 2 / 0 |
+| swing hand over hand | 1 | 0 | 0 | 2 | 9 | 3 | 15 (11 at once) | 0 / 2 / 7 / 4 / 2 / 0 |
+| leap | 3 | 1 | 1 | 0 | 0 | 4 | 9 (1 at once) | 4 / 0 / 2 / 1 / 2 / 0 |
+| play | 2 | 3 | 7 | 2 | 2 | 0 | 16 (15 at once) | 2 / 4 / 5 / 4 / 1 / 0 |
+| stand or walk upright | 3 | 3 | 8 | 2 | 5 | 1 | 22 (12 at once) | 3 / 4 / 7 / 3 / 3 / 2 |
+| chest beat | 0 | 0 | 5 | 0 | 0 | 0 | 5 (2 at once) | 1 / 2 / 1 / 0 / 1 / 0 |
 
-A movement counts only when the pose can be its first moment: 127 of the 229 pictures lost a movement their collector had listed (mostly "leap" or "climb down" for an animal that just sits), 8 gained one. No direction had to be corrected. Most are moments before the movement, not in the middle of it.
+Of the 229 pictures kept, 79 lost a movement their collector had listed (long bridge), 55 gained one. No direction had to be corrected. monkey-026 is ready by its quality but in mid-air with nothing to land on, so it starts nothing. Bridge and direction are one agent's judgement by eye.
 
 **Real or made by a machine:** none suspected. 122 pictures came to iNaturalist in 2022 or later, where camera data is removed. All belong to dated observations by people with 108 to tens of thousands of observations. Thirteen of the least certain (one photograph only, or a newer account) were also looked at larger: hands, fur edges and backgrounds are right. This is strong evidence, not proof. bonobo-016 (Commons, 2023, no camera data) rests on the look and its date of 2021 alone.
 
 **Licences:** all 255 compared with the source pages (186 observations, 56 Commons files): no difference.
 
-**Gaps (A):** no run for bonobo, orangutan and gibbon; leap only 6, none by chimpanzee, orangutan or gibbon; chest beat 3; almost nothing from behind; chimpanzee hanging or swinging 2; few orangutans, because the fur hides the joints. About 1,000 chimpanzee and 1,100 gorilla pictures on Commons that passed the title filter were never looked at.
+**Gaps (A):** leap 9, none by orangutan or gibbon; chest beat 5; run none for gibbon and orangutan (orangutans are not known to run) and 1 for bonobo; hanging and swinging almost only gibbons; one picture from behind for most movements, none for hanging, swinging, leaping; few orangutans, because the fur hides the joints. About 1,000 chimpanzee and 1,100 gorilla pictures on Commons that passed the title filter were never looked at.
 
 ## Real videos per species, found and not downloaded (2026-12-28)
 

@@ -1,269 +1,272 @@
 # Second look at the 255 collected pictures, 29 December 2026, by an agent that had not collected them. check.py turns this into start-images.json.
 # NUMBER GRADE MOVEMENTS [WEAKNESS or REASON]; W walk on all fours, R run or gallop, S sit or feed, U climb up, D climb or slide down, H hang by the arms, X swing hand over hand,
-# L leap, P play, T stand or walk upright, C chest beat. A movement is only listed when the pose in the picture can be its first moment.
+# L leap, P play, T stand or walk upright, C chest beat.
+# A start image shows the moment before a movement, not the movement (owner, 29 December 2026: "a good starting point to develop that action in a movie without having to bridge to much").
+# Capital letter: the movement begins from this pose at once. Small letter: after a natural shift of up to about half a second. Not listed: it would have to get up, turn round or walk somewhere
+# first, or the picture has no room or support for it (free ground ahead, a trunk going on upwards, a next hold, a place to land). Mid-air counts only with a place to land in the picture.
 # The bar, written down before looking. Added while looking, for all pictures alike: two weaknesses that together hide the pose are a C; tips of hands or feet in short grass are no weakness.
 # A ready: real photograph, right species, one animal, whole body, four limbs traceable or three clear from joint to hand or foot and the fourth to be inferred, sharp, support visible, nothing across the animal.
 # B usable with one named weakness: fourth limb hidden, slightly soft, faint glass, twig or rope near, support partly hidden, fur over a joint, second animal near but apart, animal under 500 pixels.
 # C out: fewer than three limbs readable, cut off by the picture edge, second animal touching, blur over the limbs, mesh or bars across, watermark, hard edited or perhaps generated, wrong species,
 #   the same moment as a better picture.
 bonobo
-1 A HS
+1 A HSu
 2 C - feet and one arm hidden by leaves
-3 B SW glass reflections, dark
-4 B S feet hidden behind the log
-5 A SW
-6 B ST far leg hidden
+3 B Sp glass reflections, dark
+4 B Sd feet hidden behind the log
+5 A WSt
+6 B St far leg hidden
 7 A S
-8 A LT
+8 A t
 9 C - both hands hidden
 10 C - small cut-out, second animal touching the picture edge, far arm hidden
-11 A S
+11 A Sd
 12 A S
-13 B S dark indoor picture, legs hard to tell apart
+13 B Sd dark indoor picture, legs hard to tell apart
 14 A UHP
-15 A W
+15 A Wrs
 16 A SP
-17 A S
+17 A Sld
 18 B S arms folded, far leg hidden
 19 A SP
-20 A S
+20 A Sd
 21 A UT
 22 C - soft video picture, far arm and leg hidden
 chimpanzee
-1 B WR two thin wires in front of the legs
-2 B SD against the light, dark
-3 B HXP feet hidden
-4 A WU
+1 B WRs two thin wires in front of the legs
+2 B Sdt against the light, dark
+3 B HxP feet hidden
+4 A Wuls
 5 C - lower foot cut off by the picture edge
 6 A UW
-7 A SD
-8 A S
-9 A WS
+7 A Sd
+8 A Sl
+9 A WSr
 10 B SH twigs in front of the body
-11 A WR
-12 B W carries a dead squirrel in the mouth
-13 A WT
-14 A S
+11 A WRs
+12 B Ws carries a dead squirrel in the mouth
+13 A WTrs
+14 A Sd
 15 A SP
 16 B HXU upper hand lost in the branches
 17 B S fingers touch the picture edge
-18 A S
+18 A Sp
 19 B SP glass reflections, dark
-20 A SD
-21 A S
-22 A WR
-23 B UDH far arm hidden
-24 A S
-25 B PU raised arm hidden behind the box
-26 B WL dark, far arm hidden
+20 A Sd
+21 A Sd
+22 A Wrs
+23 B UDh far arm hidden
+24 A Sd
+25 B Pux raised arm hidden behind the box
+26 B lds dark, far arm hidden
 27 C - foot cut off by the picture edge
 28 B S blurred leaves in front, far arm hidden
 29 C - feet hidden by plants, slight blur
 30 A S
 31 A S
 32 A S
-33 B SD faint glass reflections on the body
-34 A S
+33 B Sd faint glass reflections on the body
+34 A Sud
 35 B S one arm hidden by leaves
-36 B S far arm hidden, seen from behind
+36 B Sd far arm hidden, seen from behind
 37 C - very small in the picture, hind foot hidden
 38 C - branch across the body, one arm hidden, dark
-39 A WD
-40 A T
-41 A T
-42 A RW
-43 A S
+39 A WDs
+40 A Ts
+41 A Tw
+42 A WR
+43 A Sd
 44 B P upper hand at the picture edge
-45 B W far arm and hind leg partly hidden
-46 A W
-47 A SXH
-48 A SH
-49 A WD
+45 B Wr far arm and hind leg partly hidden
+46 A Wrs
+47 A SHx
+48 A SHu
+49 A Wdl
 gibbon
 1 C - heavily edited, halos round the animal
-2 B S one leg hidden, arms bunched
+2 B Sud one leg hidden, arms bunched
 3 A HX
 4 B HX small in the picture
 5 A HXT
 6 A HXUP
-7 A S
-9 A SU
+7 A St
+9 A Su
 10 B HX small in the picture, seen from behind
-11 A SU
+11 A Sut
 12 B HX one arm and one leg behind leaves
-13 A SU
-14 B P lies flat, far leg hidden
+13 A Su
+14 B Ps lies flat, far leg hidden
 15 B HX black strip at the right edge has to be cut off
 16 B HS hanging arm hidden by leaves
 17 A HX
-18 A SH
-19 A SUX
-20 B UL one arm hidden by twigs
+18 A SHt
+19 A Sux
+20 B Ul one arm hidden by twigs
 21 B SH one arm hidden
 22 C - wire mesh close behind, limbs folded into the body
-23 B LX feet partly behind leaves
+23 B L feet partly behind leaves
 24 B T dark outline only
 25 A HXU
 26 A HX
 27 B HX feet hidden in the fur
 28 A HX
-29 B HU seen from behind, one foot hidden
-30 A SU
+29 B Hu seen from behind, one foot hidden
+30 A SUht
 31 B UH one foot hidden
-32 B HP curled up, limbs hard to tell apart
+32 B HPu curled up, limbs hard to tell apart
 33 A HS
 34 C - branch across the body, one arm and one leg hidden
-35 B SU dark outline only
+35 B Suh dark outline only
 36 B HX small in the picture
-37 B UW branch in front of the body
+37 B uw branch in front of the body
 38 A S
 39 C - small in the picture, one arm and one leg hidden
-40 A HXP
+40 A PHx
 gorilla
-1 B W seen through glass, green tint
-2 A W
+1 B Ws seen through glass, green tint
+2 A Ws
 3 A UH
 4 B S one hand and one foot hidden
 5 B S one arm behind the back
 6 B W hazy glass, far arm hidden
-7 A W
-8 B TC far leg hidden
+7 A Wrs
+8 B TCs far leg hidden
 9 C - one hand and one foot hidden, spotted shade
-10 B W small in the picture, in shade
-11 A W
+10 B Ws small in the picture, in shade
+11 A Ws
 12 A WS
 13 B UD soft video picture
 14 C - feet hidden by plants, soft video picture
-15 A WR
-16 A W
+15 A Wrst
+16 A Ws
 17 B S rope in front of the body
-18 B WU far arm hidden
-19 A TC
-20 B W far hind leg hidden, dark
-21 A W
-22 A WR
+18 B Wu far arm hidden
+19 A TCs
+20 B Ws far hind leg hidden, dark
+21 A Wrs
+22 A Wrstc
 23 B S feet hidden by grass
-24 A WR
-25 A WC
+24 A WRs
+25 A Wcst
 26 B SP a person visible behind a window
 27 C - branch across the body, one arm hidden
-28 B SX strap in front of the arm and face
+28 B Sp strap in front of the arm and face
 29 A SP
-30 A S
+30 A Sc
 31 C - feet and one hand hidden
 32 A CT
 33 A DP
 34 A T
 35 A S
-36 A W
-37 A SD
-38 B S feet hidden
+36 A Wrst
+37 A Sd
+38 B Sc feet hidden
 39 A L
-40 B W glass reflections on the arms
+40 B Ws glass reflections on the arms
 41 B W seen from behind, far arm hidden
 42 C - legs hidden by the platform
-43 A W
-44 A SP
+43 A Ws
+44 A SPd
 45 A P
-46 B UH far arm hidden, blurred leaves over the foot
+46 B UHd far arm hidden, blurred leaves over the foot
 47 A UD
 48 B HU large blurred leaf in front, dark
 49 B S rope across the arm, one foot hidden
 50 A SP
 51 A SP
-52 A TP
+52 A TPw
 53 B S far hand hidden
 monkey
-1 A W
-2 B W far limbs hidden behind the near ones
-3 A W
-4 A W
+1 A Wrs
+2 B Ws far limbs hidden behind the near ones
+3 A Ws
+4 A Wrs
 5 B WR small in the picture
 6 B WR a little soft
-7 A S
+7 A Sld
 8 B WS far hind leg hidden
-9 B W photograph of a paper print, people in the background
-10 B W small in the picture
-11 A WL
-12 A W
+9 B Wr photograph of a paper print, people in the background
+10 B Wrs small in the picture
+11 A Wlds
+12 A Wrs
 13 B W slight blur, hind legs hidden
-14 B P soft, probably through a window
-16 A RU
+14 B Pl soft, probably through a window
+16 A RUw
 17 B S far arm hidden
-18 B S dark, limbs close together
-19 B S far arm hidden
-20 A W
-21 A R
-22 A W
+18 B Sd dark, limbs close together
+19 B Sd far arm hidden
+20 A Wrs
+21 A Rw
+22 A Ws
 23 A S
-24 A L
+24 A l
 25 C - the same leap in the same second as monkey-024
-26 A L
-27 A L
+26 A - in mid-air with nothing to land on in the picture: no movement can begin here
+27 A l
 28 B HU flags all round, far arm hidden
 29 B S something like a second animal's ear behind the head
-30 B S branch across the hip, far limbs hidden
-31 A SD
-32 B W hind legs partly hidden, hard shadow
-33 A T
-34 B S enclosure mesh in the background, a little soft
+30 B Su branch across the hip, far limbs hidden
+31 A Sd
+32 B Ws hind legs partly hidden, hard shadow
+33 A Tw
+34 B Sd enclosure mesh in the background, a little soft
 35 A WS
-36 A W
-37 A W
-38 A S
+36 A Wrs
+37 A Wr
+38 A Sd
 39 B W feet partly behind a ledge
-40 B S far arm and foot hidden
+40 B Su far arm and foot hidden
 41 A S
 42 C - watermark beside the animal, small in the picture
 43 A S
 44 A S
 45 B UH one arm and one leg hidden
 46 A HXU
-47 B S branch across the body
-48 B WD dark outline, leaf in front of the face
-49 A HD
-50 B W date printed into the picture
-51 B WU hazy, twigs in front
+47 B Su branch across the body
+48 B Wd dark outline, leaf in front of the face
+49 A HDx
+50 B Wr date printed into the picture
+51 B Wu hazy, twigs in front
 52 C - small, hard edited, one arm hidden, seen from behind
-53 B W small and dark
-54 B SD branch hides the legs
+53 B Ws small and dark
+54 B Sd branch hides the legs
 55 A S
-56 B S cable in front of the body
+56 B Sd cable in front of the body
 57 C - head hidden, a limb at the picture edge
 58 A WR
-59 A W
+59 A Wr
 60 A S
 61 C - leaves in front, other monkeys behind, dark
 62 B P a little soft; hangs by tail and foot
 63 A HX
 64 B HUT legs behind leaves
 orangutan
-1 A UDS
+1 A SUD
 2 B HD far arm hidden
-3 B HX dark, against the light
-4 B HX dark edit, one leg hard to read
-5 B UX small and soft, seen from behind
-6 A TU
-7 B HUD seen from behind, fur hides the joints
+3 B HPx dark, against the light
+4 B HXp dark edit, one leg hard to read
+5 B Ux small and soft, seen from behind
+6 A Tu
+7 B UDH seen from behind, fur hides the joints
 8 B UH hands and feet among leaves
-9 B S fur hides the joints
+9 B Sd fur hides the joints
 10 A HX
 11 A HX
 12 C - behind cage mesh
 13 C - behind cage mesh
 14 A WS
-15 B W soft and dark
+15 B Wd soft and dark
 16 B TH feet behind plants
 17 B HU second animal at the lower edge
 18 A UDP
 19 B HU soft old print
-20 A SW
+20 A Sw
 21 C - face, one arm and one leg hidden, dark
 22 B T twigs in front of the leg
-23 A T
+23 A Tu
 24 B HX phone's lettering in the lower left corner has to be cut off
-25 B W dark, fur hides the joints
-26 A W
-27 A SXH
+25 B Ws dark, fur hides the joints
+26 A Wus
+27 A Shu
 28 B U head hidden behind the trunk
-29 A SP
+29 A SPd

@@ -14,6 +14,8 @@ Videos of apes that move as real apes do, with the 3D joints that belong to them
 | `cosmos/` | later phases: Cosmos 3 Super, Nano, Edge and Wan 5B, joints made with the video, time from gravity | [Cosmos](../../docs/research/ape-cosmos.md) | in `artifacts/runs/ape0-ape-clips-20261228` |
 | `shared/` | the plain 3D ape `plain_ape.py`; `locked.sh` for everything downloaded; `store.py` for the Drive; cards: `launch.py` and `wait_for_card.py` (Colab), `pod.py` and `pod_files.py` (rented) | each file's head | |
 
+A start image shows the moment **before** a movement, not the movement (owner): it counts when the movement can begin from its pose at once or after a shift of up to about half a second, with the room and support it needs. `check.py` writes this per picture and movement as `bridge` (none, short, long).
+
 `trials/` folders preserve historical experiments: their paths to working folders under `.cache/` have to be set again. Run local commands from the repository's root. Keep full Git history for older movements loaded with `git show`. For Colab, prepare `WORK/data` with `shared/launch.py --job J data --work WORK` for video baselines or the chimp trial. Other jobs use `cosmos/ape_wam.py data`, `videos/first_picture.py inputs`, `training_data/reader_data.py` or `trackers/read_video.py pack`. Environments: `.venv-pose` (torch, drawing), `.venv-control` (MuJoCo), `.venv-colab` (Colab), `.venv` (the rest); the GPU jobs bring their own (`shared/bootstrap.sh`).
 
 ## What belongs where

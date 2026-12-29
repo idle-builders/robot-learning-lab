@@ -102,7 +102,9 @@ def checked(L):
         else:
             c = C[title(u)]
             real = f"Wikimedia Commons, {'camera ' + c['camera'] if c['camera'] else 'video' if e['picture_source']['kind'] != 'photograph' else 'no camera data'}, dated {c['taken'] or c['camera_date']}"
-        yield {**e, 'checked': dict(grade=g, weakness=why, movements=[NAME[x] for x in m], dropped=[NAME[x] for x in NAME if m and x in was - set(m)], added=[NAME[x] for x in m if x not in was],
+        have = {NAME[x.upper()]: 'none' if x.isupper() else 'short' for x in m}
+        far = {NAME[x]: 'long' for x in NAME if g != 'C' and x in was and NAME[x] not in have}
+        yield {**e, 'checked': dict(grade=g, weakness=why, bridge={**have, **far}, movements=list(have), added=[n for n in have if n not in {NAME[x] for x in was}],
                                     direction=way(e['view']['turn']), real=real, licence_same_on_source=same(e, I, C), by='second agent, 2026-12-29')}
 
 
@@ -123,7 +125,8 @@ def main():
             if not f.exists():
                 subprocess.run(['cp', '-c', FROM / e['file'], f], check=True)
         out = [dict(id=e['id'], species=e['species'], reason=e['checked']['weakness'], url=e['picture_source']['url']) for e in L if e['checked']['grade'] == 'C']
-        (TO / 'start-images.json').write_text(json.dumps(dict(turn='0 faces the left edge of the picture, 90 the camera, 180 the right edge, 270 away', pictures=keep, out=out), indent=1, ensure_ascii=False) + '\n')
+        (TO / 'start-images.json').write_text(json.dumps(dict(turn='0 faces the left edge of the picture, 90 the camera, 180 the right edge, 270 away',
+             bridge='none: the movement begins from this pose at once; short: after a shift of up to about half a second; long: the picture does not count for it', pictures=keep, out=out), indent=1, ensure_ascii=False) + '\n')
         M = json.loads(LIST.read_text())
         s = lambda e: e['picture_source']
         M = dict(note=M['note'], groups=M['groups'], pictures={'start-images/' + e['file']: f"{s(e)['url']} | {s(e)['maker']} | {s(e)['licence']} | {e['checked']['grade']}" for e in keep}, files=M['files'])
@@ -139,8 +142,9 @@ def main():
         for m in NAME.values():
             r = [e for e in ready if m in e['checked']['movements']]
             c = collections.Counter(e['checked']['direction'] for e in r)
-            print(f'| {m} | ' + ' | '.join(str(n(r, k)) for k in KIND) + f' | {len(r)} | ' + ' / '.join(str(c[w]) for w in WAYS) + ' |')
-        print('\n' + str(sum(bool(e['checked']['dropped']) for e in keep)), 'pictures lost a movement,', sum(bool(e['checked']['added']) for e in keep), 'gained one')
+            now = sum(e['checked']['bridge'][m] == 'none' for e in r)
+            print(f'| {m} | ' + ' | '.join(str(n(r, k)) for k in KIND) + f' | {len(r)} ({now} at once) | ' + ' / '.join(str(c[w]) for w in WAYS) + ' |')
+        print('\n' + str(sum('long' in e['checked']['bridge'].values() for e in keep)), 'pictures lost a movement,', sum(bool(e['checked']['added']) for e in keep), 'gained one')
     if what == 'overview':
         from PIL import Image, ImageDraw
         q, n = 200, 12
