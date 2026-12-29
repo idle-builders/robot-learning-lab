@@ -1,6 +1,8 @@
 # Motors for the ape movements
 
-What 125 motors on the market can do in 19 ape movements on the 50 cm robot, for four groups of joints, at every movement speed from 10 to 130% (2026-12-29). The facts come first; options picked by fixed rules are in the last section. Interactive version: https://claude.ai/artifact/6gfqNGsXck1xj27bv2wgHf (private). Calculation only: no physics rollout, no controller, nothing measured on a motor.
+> **Superseded, and biased where it judges motors (owner, 2026-12-29).** Every motor was judged in a body whose other joints carried a heavy, strong set (7.4 kg), so light motors looked worse than they are. Do not use the counts, the matrix or the options. The list of motors with their figures, prices and sources, and what the joints are asked for on today's body, still hold. The question is now answered with whole apes: [ape-space.md](ape-space.md).
+
+What 125 motors on the market can do in 19 ape movements on the 50 cm robot, for four groups of joints, at every movement speed from 10 to 130% (2026-12-29). The facts come first; options picked by fixed rules are in the last section. Calculation only: no physics rollout, no controller, nothing measured on a motor.
 
 The movements are the source animations the owner specified on 2026-12-28 (scope in movement-set.md at 870968c84), not the 27 video-derived tracks. 100% is the ape's movement scaled to the robot's size; the animation as it plays is about 55%.
 
@@ -916,7 +918,6 @@ From the other two lists: no torque, speed or weight published for the ATAR, Vax
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O                    # picks the options -> $O/sets.json
     (first command again with --sets $O/sets.json)
     .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O > tables.md
-    .venv-control/bin/python -B control/wbc/agility/ape_moves_table.py $O --web WEB; cp control/wbc/agility/motor-explorer.html WEB/index.html
 
 ## Options
 

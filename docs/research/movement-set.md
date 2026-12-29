@@ -303,5 +303,4 @@ agreement after scaling 13-30 px rms). All methods use the balanced copy; only h
 
 ## 12. Which motor manages which of our animated ape movements, 10-130% speed (`ape_moves_*.py`, 2026-12-28)
 
-In its own document: [motor-selection.md](motor-selection.md). 125 motors, all 19 movements at all 13 speeds, for four joint groups: loaded benders (hip pitch, knee, shoulder pitch), light benders (ankle pitch, elbow), loaded turners (shoulder roll, shoulder yaw, hip yaw), light turners (hip roll, ankle roll).
-With RS00, EduLite 05, Makiina 38:1 and HX8-U45H-M in that order a set for $1,807 manages all 19 movements at half speed, today's set 4.
+Per motor: [motor-selection.md](motor-selection.md), superseded because it judged every motor in a 7.4 kg body. Whole apes of every size with 14 classes of motors: [ape-space.md](ape-space.md).
