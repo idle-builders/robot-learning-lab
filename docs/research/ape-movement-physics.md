@@ -103,7 +103,7 @@ Start here for the next round. Order set by the owner: "Current focus start imag
 
 **Unfinished**
 
-- **Start images: the search is still running**, started again in the evening. Pictures in `artifacts/ape-clips/start-images/SPECIES/NNN/start.png`, lists beside them (`chimpanzee-bonobo.json`, `gorilla.json`, `orangutan-gibbon.json`, `monkeys.json`: movements each can start, direction, support, source and licence). Final counts follow; the owner has accepted none yet.
+- **Start images: searched and checked on 29 December** ([data sources](ape-data-sources.md)): `artifacts/ape-movement/start-images/`, the collectors' lists in `start-images-collected/`. The owner has accepted none yet.
 - **Hands that grip, a back that bends, bodies for orangutan, gibbon, siamang and baboon**: `plain_ape.py` on the local branch `ape-movements-unfinished` (5cd0914d7), unreviewed. The physics check and the page do not know them: `--prove` stops at the orangutan, which has no weight there. Many sizes of the new bodies are assumed; the comments say which.
 - **3D joints from marks in one real video**: `video_fit.py` on the same branch. Its own proof fails. Limits set beforehand: middle joint error 8 % of trunk, elbow and knee 10 degrees. Four measured gorilla walks, three made-up cameras each, no animal's own lengths used:
 

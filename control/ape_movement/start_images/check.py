@@ -5,7 +5,7 @@
     .venv/bin/python control/ape_movement/start_images/check.py overview   all A pictures, small, by species: overview.jpg
     python3 control/ape_movement/start_images/check.py counts    the tables of docs/research/ape-data-sources.md
 
-Reads artifacts/ape-clips/start-images/*.json. Afterwards shared/store.py add, put, check start-images. Deletes nothing.
+Reads artifacts/ape-movement/start-images-collected/*.json (originals, rejected and graded-out pictures lie there too). Afterwards shared/store.py add, put, check start-images. Deletes nothing.
 """
 import collections
 import json
@@ -18,8 +18,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-FROM, TO = ROOT / 'artifacts/ape-clips/start-images', ROOT / 'artifacts/ape-movement/start-images'
-SEEN, LIST = ROOT / '.cache/work/ape-image-search/sources.json', ROOT / 'control/ape_movement/manifest.json'
+FROM, TO = ROOT / 'artifacts/ape-movement/start-images-collected', ROOT / 'artifacts/ape-movement/start-images'
+SEEN, LIST = ROOT / 'artifacts/ape-movement/image-search/sources.json', ROOT / 'control/ape_movement/manifest.json'
 NAME = dict(W='walk on all fours', R='run or gallop', S='sit or feed', U='climb up', D='climb or slide down', H='hang by the arms', X='swing hand over hand', L='leap', P='play',
             T='stand or walk upright', C='chest beat')
 WAS = {'walk on all fours': 'W', 'run/charge': 'R', 'run/gallop': 'R', 'sit down or feed/forage': 'S', 'sit down or feed': 'S', 'climb up': 'U', 'climb/slide down': 'D', 'hang by arms': 'H',
@@ -156,7 +156,7 @@ def main():
             d.text((6, y + 4), f'{k}: {len(r)}', fill='black', font_size=22)
             y += 34
             for j, e in enumerate(r):
-                im = Image.open(FROM / e['file']).convert('RGB')
+                im = Image.open(TO / e['file']).convert('RGB')
                 im.thumbnail((q - 6, q - 6))
                 a, b = j % n * q, y + j // n * (q + 16)
                 s.paste(im, (a + (q - im.width) // 2, b + 14 + (q - im.height) // 2))

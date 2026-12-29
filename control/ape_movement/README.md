@@ -33,6 +33,18 @@ A start image shows the moment **before** a movement, not the movement (owner): 
 .venv/bin/python -B control/ape_movement/shared/store.py check
 ```
 
+`artifacts/ape-movement/` also holds what is worth keeping but not on the Drive as files of `store.py`:
+
+| folder | GB | what |
+|---|---|---|
+| `start-images-collected/` | 1.8 | what `check.py` reads: the collectors' lists and sheets, the downloaded originals, the 186 rejected and 26 graded-out pictures |
+| `painted-clips-not-kept/` | 1.1 | painted clips and first pictures of `set` to `set5` that were not kept, with plans and checks |
+| `super-ten/` | 0.4 | the 48 clips of Super in 4 steps; also in the sealed run `ape0-ape-clips-20261228` |
+| `review-page/` | 0.3 | the page of all clips the owner judged, small copies of every trial; also in that run |
+| `real-videos/orangutan-walk-dublin/` | 0.1 | a third real video, not used: fur hides the limbs |
+| `image-search/` | 0.02 | candidates, licences, sources and scripts of the picture searches; the pictures themselves are fetched again |
+| `unfinished/` | 0.004 | `ape-movements-unfinished.bundle` (that local branch: `git fetch BUNDLE ape-movements-unfinished`), test scripts for the body and the animation |
+
 Third-party pictures, videos, weights and the owner's comments never go into Git.
 
 ## Every experiment
