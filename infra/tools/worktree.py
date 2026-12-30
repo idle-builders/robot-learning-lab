@@ -174,10 +174,22 @@ def run(cmd, cwd):
     return subprocess.run(cmd, cwd=cwd).returncode
 
 
+def unlock(path: Path):
+    """Make the worktree's own folders writable: artifacts/ is a clone, write-protected results included, and git cannot delete
+    from a protected folder. Links are not followed: the main checkout's folders keep their protection."""
+    if path.resolve() == MAIN.resolve():
+        sys.exit("that is the main checkout")
+    for d, _, _ in os.walk(path):
+        mode = os.stat(d).st_mode
+        if not mode & 0o200:
+            os.chmod(d, mode | 0o200)
+
+
 def remove(path: Path, branch: str, force=False):
     d = dirty(path)
     if d and not force:
         sys.exit(f"{path.name} has uncommitted changes ({len(d)}): {', '.join(l[3:] for l in d[:8])}; commit them or pass --force")
+    unlock(path)
     git("worktree", "remove", *(["--force"] if force else []), str(path), cwd=MAIN)
     if branch and git("merge-base", "--is-ancestor", branch, "main", cwd=MAIN, check=False).returncode == 0:
         git("branch", "-d", branch, cwd=MAIN)
