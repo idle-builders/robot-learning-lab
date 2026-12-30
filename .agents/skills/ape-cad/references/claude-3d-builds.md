@@ -20,7 +20,9 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 1. Get the engine, once per release, into your scratchpad: read the type's instructions (`Artifact` list with scope `types`, then read its
    `type_url`), create or read an artifact of that type, and read by `paths` the files its `artifact-type/cli-files.txt` lists, plus that file. Write
    a wrapper that checks `cli.mjs` against the SHA-256 in those instructions on every run (`shasum -a 256 -c` on the Mac), then runs it with
-   Node 22+. Take the checksum from nowhere else. Releases change often (three on 2026-12-24); on a mismatch, start this step again.
+   Node 22+. Take the checksum from nowhere else. Releases change often (three on 2026-12-24); on a mismatch, start this step again. An
+   older page may still serve the last release; a new, empty one has the current files. The command takes `CALL FOLDER JSON` since
+   the release of 2026-12-30 (`--help CALL`); `build_3d_page.py` uses that form.
 2. Generate the folder. The Artifact tool publishes only from the session's working directory or scratchpad, hence `--out`:
 
    ```sh
@@ -44,7 +46,7 @@ same piece of work, before landing (owner 2026-12-24: no separate step or routin
 1. In the worktree, with main merged in and the body built (`parts.py build`, then `body_manifest.py`: [components](../../../../robot/body/components/README.md)): `.venv/bin/python -B robot/body/bom/pages_3d.py update --out DIR`, DIR in the
    session's working directory or scratchpad, in the background (seconds per unchanged page, about a minute per section, 6 for the whole robot).
    It builds only the pages with a changed part and prints `PUBLISH name: calls/1.json, ...`.
-2. For each page: read the artifact once (`action: read`, its `url`), then publish the calls in order, each file's JSON being the exact tool input.
+2. For each page: read the artifact once (`action: read`, its `url`, without `paths`, which does not count), then, in the next step, publish the calls in order, each file's JSON being the exact tool input.
    Told that the version is not the latest, read again and resend; never `force`. The owner agreed that these updates replace the page's files and remove
    those of parts that are gone.
 3. `pages_3d.py done name --out DIR`. A page left without it is sent again by the next update.
@@ -57,7 +59,7 @@ page: add it to `pages_3d.json` and the body map. Changes made on a page are ove
 - **Every page with a joint has a Try it tab** (owner 2026-12-24: select a joint on the robot, then drag it; no sliders): each joint has a blue dot. A tap
   turns it orange and frees that joint, the rest stay locked, and every joint keeps the angle it is dragged to. The whole robot has two
   scenes, arms and head / legs, as a scene allows 12 sensors (one per dot), and a pose lasts within its scene. Parts pass through each
-  other in it, so it shows motion, never contact. Play it with `CAD OUT/project --try PICTURE.png` before publishing; a `push` of 3 N on
+  other in it, so it shows motion, never contact. Play it with `CAD tryIt.play OUT/project '{"picture":"PICTURE.png"}'` before publishing; a `push` of 3 N on
   `dotK` stands in for a tap, and one on a part for a drag.
 - **Every physical piece is its own part** (owner 2026-12-24, T-m44f9f): the page splits what the manifest holds as one part (a connector's
   `_steel_sleeves`, shim sets, posts of stacked sleeves, a servo's shaft, horn and idler) and names the pieces from the definition's

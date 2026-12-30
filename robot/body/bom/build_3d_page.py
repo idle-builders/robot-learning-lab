@@ -503,11 +503,12 @@ def pose_scene(title, limbs, asms, box, front):
             "electronics": {"sensors": sensors, "outputs": outputs, "loop": loop}, "joints": still, "steps": []}
 
 
-def cad(cmd, *args):
-    r = subprocess.run([str(cmd), *map(str, args)], capture_output=True, text=True, timeout=1800)
+def cad(cmd, call, proj, **given):
+    """One call of the 3D Builds command (`CAD --help CALL` lists what it takes); its log, with an ERROR line if it failed."""
+    r = subprocess.run([str(cmd), call, str(proj), "-"], input=json.dumps(given), capture_output=True, text=True, timeout=1800)
     log = r.stdout + "\n" + r.stderr + "\n"
     if r.returncode:
-        log += f"ERROR CAD command exited {r.returncode}: {args[1:3]}\n"
+        log += f"ERROR CAD command exited {r.returncode}: {call}\n"
     return log
 
 
@@ -556,28 +557,30 @@ def main():
     bounds = [p["bounds_mm"] for p in keep if p.get("bounds_mm")]
     box = [[min(b[0][i] for b in bounds) for i in range(3)], [max(b[1][i] for b in bounds) for i in range(3)]]
     asms, count, notes = (overview if a.overview else generate)(out, title, keep, claims, man)
-    (proj / "design.json").write_text(json.dumps({
-        "v": 1, "createdOnFiles": {"v": 1, "at": FIXED_TIME + "Z"}, "title": title,
-        "units": "engineering", "up": "z", "couldInjure": True, "risks": []}) + "\n")
+    log = cad(a.cad, "design.start", proj, title=title, units="engineering", up="z", couldInjure=True, risks=[])
+    if (design := proj / "design.json").is_file():       # the same file every time, so that an unchanged page sends nothing
+        d = json.loads(design.read_text())
+        d["createdOnFiles"]["at"] = FIXED_TIME + "Z"
+        design.write_text(json.dumps(d) + "\n")
     steps, stls = (sorted((out / "in").glob(g)) for g in ("*.step", "*.stl"))
-    log = cad(a.cad, proj, "--manifest", "new", "--import", *steps, *stls)
+    log += cad(a.cad, "imports.add", proj, files=[str(f) for f in (*steps, *stls)])
     for name, text in asms.items():                  # after the import, which writes a main file of its own
         (proj / f"{name}.asm.txt").write_text(text)
     if (tab := move_tab(asms, box, front_of(keep)))["scenes"]:       # the torso alone has no joint
         (proj / "try_it.tab.txt").write_text(json.dumps(tab, indent=1) + "\n")
     if not any(x.startswith("ERROR") for x in log.splitlines()):
-        log += cad(a.cad, proj, "--picture", out / "look.png", "--view", "iso,front,right,back")
+        log += cad(a.cad, "model.build", proj, picture={"file": str(out / "look.png"), "views": ["iso", "front", "right", "back"]}, minutes=20)
         if not (out / "look.png").is_file():
             log += "ERROR CAD produced no look.png\n"
     errors = [x for x in log.splitlines() if x.startswith("ERROR")]
-    bodies = re.search(r"^([1-9]\d*) bod", log, re.M)
+    bodies = re.search(r"^TOTAL bodies: ([1-9]\d*)", log, re.M)
     if a.sweep and bodies and not errors:
-        s = cad(a.cad, proj, "--move", "--minutes", 10)
+        s = cad(a.cad, "model.check", proj, move=True, minutes=10)
         log += s
         errors.extend(x for x in s.splitlines() if x.startswith("ERROR"))
         if not errors:
-            hits = [x for x in s.splitlines() if x.startswith("OVERLAP") and ", with " in x]
-            print(f"sweep: {len(re.findall(r'^Moved ', s, re.M))} joints, {len(hits)} overlaps while moving")
+            hits = [x for x in s.splitlines() if x.startswith("OVERLAPS [") and x.split(" | ")[-1].strip()]      # its last column: the joint's angle
+            print(f"sweep: {len(re.findall(r'^MOVED ', s, re.M))} joints, {len(hits)} overlaps while moving")
             print("\n".join("  " + x[:220] for x in hits[:20]))
     (out / "build.log").write_text(log)
     shutil.rmtree(out / "in")
