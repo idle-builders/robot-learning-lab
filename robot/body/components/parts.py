@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(ROOT / "robot/body/bom"))
 sys.path.insert(0, str(HERE))
+import definitions as DEF  # noqa: E402
 import inputs as GC  # noqa: E402
 
 PINS = ROOT / "robot/body/pins.yaml"
@@ -58,7 +59,8 @@ def section_modules() -> dict:
     return out
 
 
-MODULES = section_modules()
+LEGS = DEF.legs()                                                          # a section that names another leg set (LEGS) stays out
+MODULES = {k: m for k, m in section_modules().items() if getattr(m, "LEGS", LEGS) == LEGS}
 # a section may stand in for others' components (REPLACES: name prefixes); those stay out of the body
 _OUT = tuple(p for m in MODULES.values() for p in getattr(m, "REPLACES", ()))
 COMPONENTS = {c: s for m in MODULES.values() for c, s in m.COMPONENTS.items() if not c.startswith(_OUT)}
@@ -157,7 +159,7 @@ def _run(comp: str, level: str, tmp: Path):
     """Build in a child process (memguard, read recorder) into a fresh folder; thread-safe (no index access)."""
     started_ns = time.time_ns()
     rec = tmp / "_reads"; rec.mkdir()
-    env = {**os.environ, "PYTHONUNBUFFERED": "1", "BUILD_READS_LOG": str(rec), "BUILD_READS_ROOT": str(ROOT),
+    env = {**os.environ, DEF.LEGS_ENV: LEGS, "PYTHONUNBUFFERED": "1", "BUILD_READS_LOG": str(rec), "BUILD_READS_ROOT": str(ROOT),
            "PYTHONPATH": str(READHOOK) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")}
     # Final keeps every fillet. Sections with longer builds can set FINAL_TIMEOUT_S.
     timeout = str(getattr(module_of(comp), "FINAL_TIMEOUT_S", 3600)) if level == "final" else "1800"

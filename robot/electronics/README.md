@@ -9,7 +9,7 @@ Kept here as sources the definitions cite: `sensing/selection.json` (sensor supp
 `power/design.json`, `head.json`, `selection.json` (read by `robot/model/build`), and the one native electronics builder,
 `sensing/fsr_pucks.py` with its definition. `power/cad/zbuffer_renderer.cpp` is the renderer the assembly's figures compile.
 
-RS05 body (this branch; T-56bwsw, T-areh8f; a design, nothing bought): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with
+RS05 body (leg set `rs05`; T-56bwsw, T-areh8f; a design, nothing bought): `power/rs05_layout.py` writes `power/rs05-layout.json` (maker figures with
 sources, buses, 12 V rails, current budget, protection, compute links, parts list) and the block diagram `power/rs05-layout.svg`;
 `power/rs05_boards.py` sizes the custom boards from their components into `power/rs05-boards.json`. Where the boards and the tenth cell sit, and
 the printed carriers that hold them, are body parts: `robot/body/rs05-torso/`. `power/rs05_fit.py` measures them on the built body into

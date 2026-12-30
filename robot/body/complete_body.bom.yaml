@@ -10,6 +10,7 @@ owner: BOM / dashboard (T-zmmdkm)
 doc: The robot body manifest and the study metadata of the complete printed body; no generators, parts or steps of its own.
 body:
   manifest: .cache/work/body/manifest.json
+  legs: st3025                 # st3025 or rs05 (docs/design/design-kit-rs05.md); APE0_LEGS=rs05 builds the other for one command
   study: cove50-complete-fdm-body
   doc: Put together from the newest component versions and robot/body/skeleton/body-layout.json by robot/body/components/body_manifest.py.
 study:

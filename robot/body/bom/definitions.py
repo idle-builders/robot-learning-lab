@@ -19,11 +19,23 @@ SCHEMA_FILE = HERE / "schema.json"
 SEARCH = ["robot"]                       # definitions live next to their builders
 SKIP_DIRS = {"__pycache__", ".git", "node_modules"}
 DEFAULTS = dict(max_mm=60.0, step_mm=1.0)
+BODY_FILE, LEGS_ENV = ROOT / "robot/body/complete_body.bom.yaml", "APE0_LEGS"
 
 
 def rel(p):
     p = Path(p)
     return str(p.relative_to(ROOT)) if p.is_absolute() and p.is_relative_to(ROOT) else str(p)
+
+
+def legs():
+    """The leg set of the body: APE0_LEGS (one command), else `body.legs` of complete_body.bom.yaml. A definition that names a leg set
+    (`legs:`) and a component section that does (LEGS) take part in that body only."""
+    import yaml
+    got = os.environ.get(LEGS_ENV) or yaml.safe_load(BODY_FILE.read_text())["body"]["legs"]
+    known = json.loads(SCHEMA_FILE.read_text())["properties"]["body"]["properties"]["legs"]["enum"]
+    if got not in known:
+        raise SystemExit(f"no leg set {got!r} ({LEGS_ENV} or body.legs); there are: {', '.join(known)}")
+    return got
 
 
 def discover(root=None):
@@ -65,6 +77,7 @@ class Definitions:
         self.joints = {}                 # joint name -> dict(range_deg, doc, decision, file, definition): declared joint ranges
         self.config = {}                 # definition id -> {NAME: dict(value, unit, doc, decision, file)}: configured values
         self.body = None                 # dict(manifest, study, doc, file): the robot body, declared once (bom_config.body)
+        chosen = legs()
         for rank, p in enumerate(paths if paths is not None else discover()):
             f = rel(p)
             if strip and f.startswith(strip):
@@ -77,6 +90,8 @@ class Definitions:
             for e in errs[:20]:
                 self.find("schema", f, "/".join(str(x) for x in e.path) or None, e.message[:300])
             if errs:
+                continue
+            if doc.get("legs", chosen) != chosen:
                 continue
             self.files.append(dict(file=f, rank=rank, definition=doc["definition"], owner=doc.get("owner"), doc=doc))
             for i, e in enumerate(doc.get("parts", [])):
@@ -117,6 +132,9 @@ class Definitions:
                     self.find("body_declared_twice", f, "body", f"also declared in {self.body['file']}")
                 else:
                     self.body = dict(doc["body"], file=f)
+                    if chosen != self.body.get("legs", chosen):          # the other leg set's body lies beside the default one
+                        m = Path(self.body["manifest"])
+                        self.body.update(legs=chosen, manifest=str(m.parent.with_name(f"{m.parent.name}-{chosen}") / m.name))
             if doc.get("study"):
                 sid = doc["study"]["study_id"]
                 if sid in self.studies:
@@ -308,7 +326,7 @@ def load(paths=None):
     times or more per process at about 1.5 s each (2026-11-22). Each caller gets its own copy."""
     import copy
     files = [Path(p) for p in (paths if paths is not None else discover())]
-    key = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
+    key = (legs(),) + tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
     if key not in _LOADED:
         _LOADED.clear()
         _LOADED[key] = Definitions(files)

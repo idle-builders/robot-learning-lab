@@ -2888,7 +2888,7 @@
   "RS05": {
    "maker": "RobStride 05 (RS05) quasi-direct-drive joint module, CAN 2.0",
    "tiers": [
-    "quasi-direct drive: hip pitch, knee, ankle pitch (parallel/rs05)"
+    "quasi-direct drive: hip pitch, knee, ankle pitch (leg set rs05)"
    ],
    "frame": "output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's dia 19); back face z -13.5; body dia 46, 44 long + 3 dowels (maker drawing). The maker's one fused solid is split into case and output flange (split_rs05)",
    "step": "artifacts/robot/actuators/interfaces/derived/RS05-case-output.step",

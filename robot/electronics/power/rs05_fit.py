@@ -1,6 +1,6 @@
 """RS05 body: do the power boards, the bus adapters and the tenth cell go into torso and head where power_layout.py puts them (T-areh8f)?
 
-Measured on today's body (.cache/work/body/manifest.json) with main's two carriers out (OUT) and, once they are in the body, the RS05
+Measured on today's body (.cache/work/body-rs05/manifest.json, APE0_LEGS=rs05) with main's two carriers out (OUT) and, once they are in the body, the RS05
 carriers and their hardware in: mesh overlaps and sampled distances of every board, plug and the cell to the fixed torso parts, to the moving
 parts at every pose of the hips, shoulders and neck over their declared ranges, and to each other; and what stands in the straight way of
 each from the open side (front shell off, or back shell off). The three boards in the head the same way, against the head's own parts and the
@@ -22,7 +22,7 @@ sys.path[:0] = [str(ROOT / p) for p in ("robot/body/checks", "robot/body", "robo
 import bodylib as BL  # noqa: E402
 import power_layout as PL  # noqa: E402
 
-MANIFEST = ".cache/work/body/manifest.json"
+MANIFEST = ".cache/work/body-rs05/manifest.json"
 RECORD = ROOT / "robot/electronics/power/rs05-fit.json"
 SHELLS = ("pelvis_core_front", "pelvis_core_back")
 # what comes off with each half of the core shell: out of the way of everything that goes in from that side

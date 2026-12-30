@@ -12,10 +12,10 @@
 | `motor-map/` | Tier-3 motor map (which servo drives which joint) |
 | `ape0/` | A model generated from a body manifest (`build.py`): `ape0-rigid.xml`, `ape0.urdf`, the contract files and `model.json`, in one folder; not selected |
 
-The RS05 body (RS05 at hip pitch, knee and ankle pitch, main's servos elsewhere) is `artifacts/robot/model/ape0-rs05-legs`: 5.14 kg, 22 axes, main's joint ranges, no overlap at rest. Build it from this branch's body and select it with `APE0_MODEL_DIR` and the `ape0-rs05-legs` actuator allocation (r4 dynamics); the Colab pilot `legs-check-rs05-legs-20261227` sets both.
+The RS05 body (RS05 at hip pitch, knee and ankle pitch, main's servos elsewhere) is `artifacts/robot/model/ape0-rs05-legs`: 5.14 kg, 22 axes, main's joint ranges, no overlap at rest. Build it from the body with the leg set `rs05` and select it with `APE0_MODEL_DIR` and the `ape0-rs05-legs` actuator allocation (r4 dynamics); the Colab pilot `legs-check-rs05-legs-20261227` sets both.
 
 ```sh
-.venv/bin/python -B robot/model/ape0/build.py --manifest .cache/work/body/manifest.json --out artifacts/robot/model/ape0-rs05-legs --name ape0_rs05_legs
+.venv/bin/python -B robot/model/ape0/build.py --manifest .cache/work/body-rs05/manifest.json --out artifacts/robot/model/ape0-rs05-legs --name ape0_rs05_legs
 ```
 
 The earlier RS05 body, with RS05 at the shoulder and elbow too, is `ape0-rs05` (allocation of the same name).

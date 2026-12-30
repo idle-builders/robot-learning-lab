@@ -1,6 +1,6 @@
 # RS05 legs: what we know
 
-The `parallel/rs05` body is main's body with RobStride RS05 drums at hip pitch, knee and ankle pitch (owner 2026-12-26: "rs05
+The leg set `rs05` (`APE0_LEGS=rs05`, or `body.legs` in `robot/body/complete_body.bom.yaml`) is main's body with RobStride RS05 drums at hip pitch, knee and ankle pitch (owner 2026-12-26: "rs05
 motors for the legs and st3x for upper body"). The legs' connectors and shells restart from main's design kit (`design-kit.md`,
 which sets the look, the U / H / I / Y vocabulary and the print, sleeve and gap rules); "the shells and connectors for the rs05
 branch were never designed in detail so we can just restart and take inspiration of the current design". This file holds what the

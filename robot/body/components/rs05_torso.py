@@ -1,4 +1,4 @@
-"""RS05 torso components (parallel/rs05; robot/body/rs05-torso/): the carriers of the 10S pack's boards and tenth cell on main's spine chassis,
+"""RS05 torso components (leg set rs05; robot/body/rs05-torso/): the carriers of the 10S pack's boards and tenth cell on main's spine chassis,
 and the bracket of the three boards in the head.
 
 They stand in for main's two carriers and their hardware (`REPLACES`); chassis, cradle, cells 1 to 9 and shells stay main's. `overlay` takes
@@ -22,6 +22,7 @@ for p in (TORSO, ROOT / "robot/body", ROOT / "robot/electronics/power"):
 
 SOURCES = ["robot/body/rs05-torso", "robot/electronics/power/rs05-boards.json"]
 COMPONENTS = {f"rs05_torso.{c}": c for c in ("front", "rear", "head", "boards", "hardware", "held-parts")}
+LEGS = "rs05"
 REPLACES = ("torso.front-carrier", "torso.rear-carrier", "torso.hardware", "neck.held-parts")
 # main's front power carrier and rear IMU / ADC carrier with the boards, screws and inserts they carry (an 11 V design)
 MAIN_OUT = ("combined__stage3", "combined__stage4", "Power_supervisor", "Main_precharge", "Main_H", "body_IMU_", "foot_ADC_", "IMU_M2", "ADC_M2",

@@ -43,7 +43,7 @@ SRC = {
     'boards': 'robot/electronics/power/rs05_boards.py and rs05-boards.json (T-qkhhnx): every part with its datasheet source',
     'battery': 'robot/electronics/power/battery.json (P50B: 15 Ah and 162 Wh for 3S3P = 5 Ah and 3.6 V per cell)',
     'motor_map': 'robot/model/motor-map/motor-map.json (r5-tier3, owner-locked 2026-11-08)',
-    'body': 'robot/body (this branch: main\'s body with the RS05 legs of robot/body/rs05-leg)',
+    'body': 'robot/body (leg set rs05: main\'s body with the RS05 legs of robot/body/rs05-leg)',
     'loads': 'robot/actuators/rs05-fit/per-joint.json, combo tier3-rs05-legs (inverse dynamics, 59 target motions, 402 s tape)',
     'deals': 'docs/research/actuators-power-and-electronics.md, deal survey 2026-12-06 and motor map prices',
     'r33': 'data/power-design-closeout-20261026/selection.json (selected power design r33, functions list)',

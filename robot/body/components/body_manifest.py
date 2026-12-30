@@ -31,6 +31,7 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / p) for p in ("robot/body", "robot/body/bom", "robot/body/fastening", "robot/body/components", "robot/body/standard-hardware")]
+import bom_config  # noqa: E402
 import hardware_set as HS  # noqa: E402
 import interfaces as I  # noqa: E402
 import mount_check as MC  # noqa: E402
@@ -39,7 +40,7 @@ import screw_plan as SP  # noqa: E402
 from checks import bodylib as BL  # noqa: E402
 
 LAYOUT = ROOT / "robot/body/skeleton/body-layout.json"
-OUT = ROOT / ".cache/work/body/manifest.json"
+OUT = ROOT / bom_config.body_manifest()             # of the chosen leg set (body.legs, APE0_LEGS)
 TUBE_RAY = {"M2": 1.4, "M2.5": 1.6, "M3": 1.9}      # mm: a radius inside the set tube's wall
 MOVED = 0.05                                        # mm: a tube end that moved less stays
 

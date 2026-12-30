@@ -97,7 +97,7 @@ MOTORS = {
     ),
     "RS05": dict(
         maker="RobStride 05 (RS05) quasi-direct-drive joint module, CAN 2.0",
-        tiers=["quasi-direct drive: hip pitch, knee, ankle pitch (parallel/rs05)"],
+        tiers=["quasi-direct drive: hip pitch, knee, ankle pitch (leg set rs05)"],
         step="artifacts/robot/actuators/interfaces/derived/RS05-case-output.step",
         case_exterior=[0], members={"horn": [1]}, case_material="aluminium", horn_material="aluminium",
         frame="output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's "

@@ -4,7 +4,7 @@ Operating procedures for agents in this repository. They follow the current tool
 
 Use Idle tasks for work planning and the active goal for the objective. The 50 cm ape-shaped robot, APE0 (formerly Cove-50), is the target; new study IDs, run IDs, schema tags and model files use `ape0`, while existing `cove50` IDs, paths and sealed model files keep their names as provenance; earlier 35 cm work is historical evidence. Microduck, Microban and Berkeley are references. Work locally in this folder; Google Colab is compute only.
 
-The RS05 body study is a second, parallel main on `parallel/rs05`: RS05 work branches from and lands on it, and it never merges or lands into `main` (owner, 2026-12-21).
+The body has two leg sets, both on `main`: `st3025`, the default, and `rs05` (RobStride RS05 at hip pitch, knee and ankle pitch, with a 10S power set). `body.legs` in `robot/body/complete_body.bom.yaml` sets the default; `APE0_LEGS=rs05` before a command builds, checks or shows the other (owner, 2026-12-30; the branch `parallel/rs05` is retired). A change to a part both use (arms, hands, hip core, neck, chassis, cradle, sensing) is built and checked with both.
 
 ## Skills
 

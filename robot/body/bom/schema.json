@@ -25,6 +25,10 @@
   "doc": {
    "type": "string"
   },
+  "legs": {
+   "type": "string",
+   "description": "The leg set this definition belongs to (body.legs / APE0_LEGS); left out of the body with the other set. Without it: part of every body."
+  },
   "replaces": {
    "type": "object",
    "additionalProperties": false,
@@ -267,6 +271,11 @@
     "manifest": {
      "type": "string",
      "description": "Repository path of the body manifest: written by robot/body/components/body_manifest.py."
+    },
+    "legs": {
+     "type": "string",
+     "enum": ["st3025", "rs05"],
+     "description": "The leg set every tool builds by default; APE0_LEGS=<set> chooses the other for one command, whose manifest lies in <folder>-<set>."
     },
     "study": {
      "type": "string",

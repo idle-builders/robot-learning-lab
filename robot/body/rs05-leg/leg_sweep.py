@@ -77,7 +77,7 @@ def scene(level):
         q = trimesh.util.concatenate(step_members(inp.relative_to(ROOT) / f"R_roll_STS3250_{m}.step")); q.apply_translation([0, 0, L.ROLL_DZ])
         out.append((f"roll servo {m}", link, q))
     import json
-    sk = json.loads((ROOT / "robot/body/skeleton/foot-roll-servo.json").read_text())["transforms"]
+    sk = json.loads((ROOT / "robot/body/skeleton/rs05-foot-roll-servo.json").read_text())["transforms"]
     d = json.loads(L.DEFS.read_text())["motors"]["ST3215"]
     members = step_members(d["step"])
     for m, link in (("case", "foot"), ("horn", "ankle"), ("idler", "ankle")):
@@ -92,7 +92,7 @@ def scene(level):
 
 def torso():
     import json
-    m = json.loads((ROOT / ".cache/work/body/manifest.json").read_text())
+    m = json.loads((ROOT / ".cache/work/body-rs05/manifest.json").read_text())
     from checks import bodylib as BL
     keep = ("pelvis_core_front", "pelvis_core_back", "combined__stage1_center_torso_spine_chassis", "combined__stage2_lower_pelvis_battery_cradle",
             "Honeycomb_Cell_08_Lower_Pelvis_L", "Honeycomb_Cell_09_Lower_Pelvis_R")
