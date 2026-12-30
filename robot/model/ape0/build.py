@@ -1,7 +1,7 @@
 """APE0 simulation model generated from a body manifest: native MJCF (`ape0-rigid.xml`), a URDF (`ape0.urdf`) and the
 contract files the plant boundary reads (`actuators.json`, `sensors.json`, `timing.json`), in one folder.
 
-    .venv/bin/python -B robot/model/ape0/build.py --manifest PATH [--body-root DIR] --out artifacts/robot/model/ape0-rs05
+    .venv/bin/python -B robot/model/ape0/build.py --manifest PATH [--body-root DIR] --out artifacts/robot/model/ape0-rs05-legs
 
 Inputs, all read, none edited:
 - the body manifest (its `parts`: owning link, mesh, mass; its `joints`: CAD origin, axis, range), resolved with the part
@@ -175,6 +175,23 @@ def decompose(mesh, hulls, cache):
     return res
 
 
+def reduce(mesh, faces):
+    """The mesh at about `faces` faces, for display. Where the quadric reduction stalls (finely filleted CAD meshes stop at 10-30 times the
+    target), its vertices are merged on a grid of 0.3 mm, coarser until the mesh is at most twice the target."""
+    out, cell = mesh.simplify_quadric_decimation(face_count=faces), 3e-4
+    start = out
+    while len(out.faces) > 2 * faces and cell < 5e-3:
+        _, at = np.unique(np.floor(start.vertices / cell).astype(np.int64), axis=0, return_inverse=True)
+        at = at.ravel()
+        n = np.bincount(at)
+        v = np.column_stack([np.bincount(at, start.vertices[:, k]) / n for k in range(3)])
+        f = at[start.faces]
+        f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 2] != f[:, 0])]
+        f = f[np.unique(np.sort(f, axis=1), axis=0, return_index=True)[1]]
+        out, cell = trimesh.Trimesh(v, f, process=False), cell * 1.4
+    return out
+
+
 def fmt(v, digits=9):
     return ' '.join(f'{float(x):.{digits}g}' for x in np.ravel(v))
 
@@ -276,8 +293,7 @@ def build(args):
         total = sum(len(m.faces) for m in meshes[l])
         ratio = min(1., VISUAL_FACES / max(total, 1))
         parts = [local(m, l) for m in meshes[l]]
-        parts = [p if ratio == 1. or len(p.faces) < 400 else p.simplify_quadric_decimation(face_count=max(200, int(len(p.faces) * ratio)))
-                 for p in parts]
+        parts = [p if ratio == 1. or len(p.faces) < 400 else reduce(p, max(200, int(len(p.faces) * ratio))) for p in parts]
         trimesh.util.concatenate(parts).export(out / 'meshes' / f'v_{l}.stl')
         geoms[l] = names
         table[l]['collision_hulls'] = len(names)

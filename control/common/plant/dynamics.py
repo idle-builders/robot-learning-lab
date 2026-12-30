@@ -39,13 +39,15 @@ ALLOCATIONS = {
 # knee, ankle pitch and shoulder pitch, the groups that gain most in the per-joint check (agility/allocation.py tier3-rs05-*).
 ALLOCATIONS["tier3-rs05-legs-shoulder"] = dict(ALLOCATIONS["tier3-st3025-sts3250-c047"],
     **{g: "rs05" for g in ("hip_pitch", "knee", "ankle_pitch", "shoulder_pitch")})
-# The RS05 body (rs05-rebuild, robot/body/rs05): RS05 at hip pitch, knee, ankle pitch and shoulder pitch, the elbow's RS05
+# The RS05 body (rs05-rebuild, robot/body/rs05 in Git at 5e6acc4ea): RS05 at hip pitch, knee, ankle pitch and shoulder pitch, the elbow's RS05
 # through its 1:1 bevel pair (rs05-bevel-elbow, backlash as a range); the rest as the three-tier set. For the generated
 # model (robot/model/ape0/build.py), which already carries these motors' masses.
 ALLOCATIONS["ape0-rs05"] = dict(ALLOCATIONS["tier3-rs05-legs-shoulder"], elbow="rs05-bevel-elbow")
 # The chimp-proportioned model (robot/model/chimp/build.py): the oversized probe motor on every joint group, to measure
 # what the chimp clips use (sidecar revision 7). The neck keeps the XM335 law.
 ALLOCATIONS["chimp-oversized"] = {g: "oversized" for g in GROUPS}
+# The body with RS05 legs only (leg set rs05, 2026-12-27): RS05 at hip pitch, knee and ankle pitch, main's servos everywhere else.
+ALLOCATIONS["ape0-rs05-legs"] = dict(ALLOCATIONS["tier3-st3025-sts3250-c047"], **{g: "rs05" for g in ("hip_pitch", "knee", "ankle_pitch")})
 
 
 def resolve(body="c047", levels=None):

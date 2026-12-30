@@ -1,0 +1,422 @@
+{
+ "schema": "ape0.power.rs05-fit.v2",
+ "task": "T-6857fs, T-areh8f",
+ "decision": "M-radak2 (10S1P P50B, one pack)",
+ "method": "Measured on today's body (.cache/work/body/manifest.json) with main's two carriers out (OUT) and, once they are in the body, the RS05\ncarriers and their hardware in: mesh overlaps and sampled distances of every board, plug and the cell to the fixed torso parts, to the moving\nparts at every pose of the hips, shoulders and neck over their declared ranges, and to each other; and what stands in the straight way of\neach from the open side (front shell off, or back shell off). The three boards in the head the same way, against the head's own parts and the\nneck, seen from the head; they go in on the fan unit, on the bench.",
+ "layout": "robot/body/rs05-torso/power_layout.py",
+ "clearance_aimed_mm": {
+  "fixed": 1.0,
+  "moving": 2.0
+ },
+ "limitations": [
+  "Boards are boxes: the PCB over its outline, its parts in from the edge and out of the corners; wires and plugs' mates are not modelled.",
+  "Sampled joint angles; the shells' own way on is not checked here."
+ ],
+ "check": {
+  "Distribution_board": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Distribution_board_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.32,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_front_board_Distribution_board_0_M2x6": {
+      "mm3": 5.025220068037541
+     },
+     "power_carrier_front_board_Distribution_board_1_M2x6": {
+      "mm3": 5.025221963279435
+     },
+     "power_carrier_front_board_Distribution_board_2_M2x6": {
+      "mm3": 5.025220068037541
+     },
+     "power_carrier_front_board_Distribution_board_3_M2x6": {
+      "mm3": 5.0252219632794315
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Supervisor_board": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Supervisor_board_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.51,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_front_board_Supervisor_board_0_M2x6": {
+      "mm3": 5.025233324672471
+     },
+     "power_carrier_front_board_Supervisor_board_1_M2x6": {
+      "mm3": 5.025231428685527
+     },
+     "power_carrier_front_board_Supervisor_board_2_M2x6": {
+      "mm3": 5.025233324672473
+     },
+     "power_carrier_front_board_Supervisor_board_3_M2x6": {
+      "mm3": 5.025231428685531
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "TTL_L_Waveshare_adapter": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_TTL_L_Waveshare_adapter_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.32,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_front_board_TTL_L_Waveshare_adapter_0_M2x6": {
+      "mm3": 5.02522553080453
+     },
+     "power_carrier_front_board_TTL_L_Waveshare_adapter_1_M2x6": {
+      "mm3": 5.025227426418947
+     },
+     "power_carrier_front_board_TTL_L_Waveshare_adapter_2_M2x6": {
+      "mm3": 5.025225530804532
+     },
+     "power_carrier_front_board_TTL_L_Waveshare_adapter_3_M2x6": {
+      "mm3": 5.025227426418944
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Reg_12V_R_D42V110F12": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_front_board_Reg_12V_R_D42V110F12_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.51,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_front": {
+      "mm3": 1.339206523454095e-15
+     },
+     "power_carrier_front_board_Reg_12V_R_D42V110F12_0_M2x6": {
+      "mm3": 5.025232150646963
+     },
+     "power_carrier_front_board_Reg_12V_R_D42V110F12_1_M2x6": {
+      "mm3": 5.025231428685527
+     },
+     "power_carrier_front_board_Reg_12V_R_D42V110F12_2_M2x6": {
+      "mm3": 5.025220789626445
+     },
+     "power_carrier_front_board_Reg_12V_R_D42V110F12_3_M2x6": {
+      "mm3": 5.025220068037538
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Reg_12V_L_D42V110F12": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_board_Reg_12V_L_D42V110F12_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.6,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear_board_Reg_12V_L_D42V110F12_0_M2x6": {
+      "mm3": 5.025225326106284
+     },
+     "power_carrier_rear_board_Reg_12V_L_D42V110F12_1_M2x6": {
+      "mm3": 5.025225958322377
+     },
+     "power_carrier_rear_board_Reg_12V_L_D42V110F12_2_M2x6": {
+      "mm3": 5.02521396519243
+     },
+     "power_carrier_rear_board_Reg_12V_L_D42V110F12_3_M2x6": {
+      "mm3": 5.025214597484181
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Brake_clamp_board": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_board_Brake_clamp_board_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.5,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear_board_Brake_clamp_board_0_M2x6": {
+      "mm3": 5.02522586172102
+     },
+     "power_carrier_rear_board_Brake_clamp_board_1_M2x6": {
+      "mm3": 5.0252254381443
+     },
+     "power_carrier_rear_board_Brake_clamp_board_2_M2x6": {
+      "mm3": 5.025225861721021
+     },
+     "power_carrier_rear_board_Brake_clamp_board_3_M2x6": {
+      "mm3": 5.025225438144293
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Reg_12V_H_D42V110F12": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_board_Reg_12V_H_D42V110F12_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.28,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear_board_Reg_12V_H_D42V110F12_0_M2x6": {
+      "mm3": 5.025226780155014
+     },
+     "power_carrier_rear_board_Reg_12V_H_D42V110F12_1_M2x6": {
+      "mm3": 5.0252265692738165
+     },
+     "power_carrier_rear_board_Reg_12V_H_D42V110F12_2_M2x6": {
+      "mm3": 5.025238141189094
+     },
+     "power_carrier_rear_board_Reg_12V_H_D42V110F12_3_M2x6": {
+      "mm3": 5.025237930134365
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "BMS_10S_board": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_board_BMS_10S_board_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.68,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_rear": {
+      "mm3": 1.5216994331268552e-14
+     },
+     "power_carrier_rear_board_BMS_10S_board_0_M2x6": {
+      "mm3": 5.025237903631641
+     },
+     "power_carrier_rear_board_BMS_10S_board_1_M2x6": {
+      "mm3": 5.025238141189096
+     },
+     "power_carrier_rear_board_BMS_10S_board_2_M2x6": {
+      "mm3": 5.025237903631649
+     },
+     "power_carrier_rear_board_BMS_10S_board_3_M2x6": {
+      "mm3": 5.025238141189094
+     }
+    }
+   },
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "XT60_service_disconnect": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.1
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 1.5,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "XT30PW_charge_port": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.1
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "Cell_10_P50B": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_front_cell_strap_0",
+    "mm": 0.25
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 6.75,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "body_IMU_4517": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear_inserts",
+    "mm": 0.02
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.0,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {},
+     "combined__stage1_center_torso_spine_chassis_steel_sleeves": {},
+     "pelvis_core_back": {},
+     "pelvis_core_back_steel_sleeves": {},
+     "power_carrier_rear": {},
+     "power_carrier_rear_board_body_IMU_4517_0_M2x6": {},
+     "power_carrier_rear_board_body_IMU_4517_1_M2x6": {},
+     "power_carrier_rear_board_body_IMU_4517_2_M2x6": {},
+     "power_carrier_rear_board_body_IMU_4517_3_M2x6": {},
+     "power_carrier_rear_board_tubes": {},
+     "power_carrier_rear_inserts": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "foot_ADC_6494": {
+   "overlap_fixed_mm3": null,
+   "nearest_fixed": {
+    "part": "power_carrier_rear",
+    "mm": 0.02
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.93,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {
+    "fixed": {
+     "combined__stage1_center_torso_spine_chassis": {}
+    }
+   },
+   "in_its_way": {}
+  },
+  "TTL_R_Waveshare_adapter": {
+   "overlap_fixed_mm3": 20.1,
+   "nearest_fixed": {
+    "part": "power_carrier_head_board_TTL_R_Waveshare_adapter_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.94,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_head_board_TTL_R_Waveshare_adapter_0_M2x6": {
+      "mm3": 5.02522543814428
+     },
+     "power_carrier_head_board_TTL_R_Waveshare_adapter_1_M2x6": {
+      "mm3": 5.025225438144278
+     },
+     "power_carrier_head_board_TTL_R_Waveshare_adapter_2_M2x6": {
+      "mm3": 5.025225438144273
+     },
+     "power_carrier_head_board_TTL_R_Waveshare_adapter_3_M2x6": {
+      "mm3": 5.025225438144273
+     }
+    }
+   },
+   "overlap_unmeasured": {}
+  },
+  "CAN_CANable2": {
+   "overlap_fixed_mm3": 0,
+   "nearest_fixed": {
+    "part": "power_carrier_head",
+    "mm": 0.1
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 7.1,
+   "overlap_by_part": {},
+   "overlap_unmeasured": {}
+  },
+  "Reg_5V_head_D24V50F5": {
+   "overlap_fixed_mm3": 10.05,
+   "nearest_fixed": {
+    "part": "power_carrier_head_board_Reg_5V_head_D24V50F5_0_M2x6",
+    "mm": 0.0
+   },
+   "nearest_moving": null,
+   "nearest_placed_mm": 2.94,
+   "overlap_by_part": {
+    "fixed": {
+     "power_carrier_head": {
+      "mm3": 2.1510571102112408e-15
+     },
+     "power_carrier_head_board_Reg_5V_head_D24V50F5_0_M2x6": {
+      "mm3": 5.02522082173379
+     },
+     "power_carrier_head_board_Reg_5V_head_D24V50F5_1_M2x6": {
+      "mm3": 5.025220516582961
+     }
+    }
+   },
+   "overlap_unmeasured": {}
+  }
+ },
+ "seconds": 124
+}

@@ -25,6 +25,49 @@
   "doc": {
    "type": "string"
   },
+  "legs": {
+   "type": "string",
+   "description": "The leg set this definition belongs to (body.legs / APE0_LEGS); left out of the body with the other set. Without it: part of every body."
+  },
+  "replaces": {
+   "type": "object",
+   "additionalProperties": false,
+   "description": "What this definition stands in for in the other definitions of the body (a section redesigned on a parallel body): parts: name globs taken out of their entries; steps: {their step id: the step here that takes its place in every `after`}, taken out of their assembly.",
+   "properties": {
+    "parts": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
+    "steps": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    },
+    "joins": {
+     "type": "object",
+     "description": "{another definition's step id, where a bench unit goes in: parts of this definition that are on the unit}",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "after": {
+     "type": "object",
+     "description": "{another definition's step id: steps it now also comes after}",
+     "additionalProperties": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
   "joints": {
    "type": "array",
    "description": "The joints this definition owns and their ranges: the single source of every joint range of the body (owner 2026-11-23). Builders write manifest joints[].range_deg / controls[].range_deg from it, the checks sweep it and the design dashboard moves the CAD over it (robot/body/bom/bom_config.py). Each joint is declared in exactly one definition; the BOM tool reports a joint declared twice, an empty range, a manifest joint without a declaration and a manifest range that differs. Guide: robot/body/bom/README.md 'Configured values'.",
@@ -228,6 +271,11 @@
     "manifest": {
      "type": "string",
      "description": "Repository path of the body manifest: written by robot/body/components/body_manifest.py."
+    },
+    "legs": {
+     "type": "string",
+     "enum": ["st3025", "rs05"],
+     "description": "APE0_LEGS overrides this default for one command. ST3025 uses the declared manifest directory and RS05 uses its sibling <folder>-rs05."
     },
     "study": {
      "type": "string",

@@ -203,7 +203,9 @@ OPTION_KEYS = ("poses", "search_mm", "exact_press", "include_shells", "fem_varia
 
 
 def options_of(a):
-    return {k: getattr(a, k, None) for k in OPTION_KEYS}
+    from bom import definitions
+    # An explicit --manifest can be checked against either set of definitions.
+    return dict(legs=definitions.legs(), **{k: getattr(a, k, None) for k in OPTION_KEYS})
 
 
 def key(manifest_rel, check, scope, options):

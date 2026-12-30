@@ -389,7 +389,7 @@ def make_plan(a, man, split):
                definitions={n: dict(file=ctx.definition(n)[0], entry=ctx.definition(n)[1], settings_source=ctx.settings_source.get(n, {})) for n in ctx.body.parts},
                out_dir=str(out_dir),
                fem_parts=[n for n in names if FC.merged_setup(ctx, n, a.fem_variant)] if "fem" in run else [],
-               keys={n: S.part_key(ctx.body.parts[n]) for n in names + nbs}, last_file=str(S.LAST / (man.stem + ".json")))
+               keys={n: S.part_key(ctx.body.parts[n]) for n in names + nbs}, last_file=str(S.last_file(man)))
     plan["estimate"] = estimate(run, len(names), a.poses)
     plan["manifest_freshness"] = manifest_freshness(man)
     from checks import registry

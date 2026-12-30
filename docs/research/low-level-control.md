@@ -90,6 +90,21 @@ Jump height follows motor speed more than torque: the 7 N m, 19 rad/s AK45-10 ju
 
 **Why no jump: the training.** Our tracking terminates on 5 cm torso height error (`anchor_tolerance` 0.05) and 10 cm end-effector error. ASAP (arxiv.org/abs/2502.01143) reports jump policies staying on the ground to avoid landing penalties and tightens its tolerance from 1.5 to 0.3 m over training; AdaMimic (arxiv.org/abs/2510.14454) reports that strict terminations block the dynamic parts of a motion. The published fixes are loose or height-only termination early (BeyondMimic, arxiv.org/abs/2508.08241: 0.25 m), ballistic flight phases in the reference (KungfuAthleteBot), assistive-wrench or termination curricula (ZEST, arxiv.org/abs/2602.00401), and a takeoff-velocity reward (Mini Cheetah, arxiv.org/abs/2404.15096). Flips and jumps took about 7,000–30,000 PPO iterations per motion there (ZEST about 10 h on one L4); ours were 300-update continuations. These are research-agent summaries of the papers, not rechecked line by line.
 
+## 1d. RS05 legs under main's upper body: training check (2026-12-27, Idle `T-k7vwne`)
+
+The redesigned legs (RS05 at hip pitch, knee, ankle pitch; model `ape0-rs05-legs`, 5.14 kg with 1.00 kg estimated) continued the t1 tier-3 teacher for 300 PPO rounds (6,000 optimizer steps) in 2,048 worlds on a Colab T4, one seed. The model predates the change of the RS05 output sleeves from 4.5 to 5 mm (about 2 g in all).
+
+The table summarizes 49 nominal segments. Each segment contributes one mean absolute joint-angle error per limb group, averaged over time, 16 worlds and all 12 leg or 8 arm joints.
+
+| Segments | Legs, rad: median (p10-p90) | Arms, rad: median (p10-p90) |
+|---|---|---|
+| 42 single motions | 0.0174 (0.0137-0.0237) | 0.0250 (0.0212-0.0711) |
+| 7 chained windows | 0.0159 (0.0149-0.0172) | 0.0338 (0.0213-0.0473) |
+
+- No termination flag in 784 episodes.
+- For each joint, we took RMS torque over time and worlds, divided by rated torque and kept the largest ratio across sides and the 42 single motions. Hip pitch reached 0.76x (2.5 Hz knee bounce), knee 0.47x, ankle pitch 0.74x and hip roll 0.64x. Right ankle roll (ST3215) had the highest ratio among the 20 arm and leg joints at 0.88x during walk-stop. These ratios do not measure temperature. RS05's rating of 1.6 N m assumes a heat sink.
+- The pilot shows tracking in nominal simulation only. The owner cancelled the paired main-body run (`legs-check-main-20261227`) on 2026-12-27. Section 1b used different tapes, so neither result establishes a performance difference against main.
+
 ## 2. What the WBC work taught (2026-11-01 to 11-12)
 
 Reward and reference (detail and checks in `reward-design.md`):

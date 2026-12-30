@@ -221,20 +221,76 @@ That means a second battery voltage, or a 12 V converter for the Feetech arms.
 **Bus load:** 12 joints × command + reply ≈ 24 frames × about 0.13 ms ≈ 3 ms per cycle at 1 Mbps. That's fine for
 50 Hz policies. One bus per leg leaves headroom for 300 Hz or more.
 
-**CAD for studies.** The RS05 is a candidate entry in `robot/actuators/interfaces/standard_parts.py` (`CANDIDATES`).
-`standard_parts.py --candidates` writes `candidate-parts.json`, which has the same fields as `standard-parts.json`.
-- **STEP:** pinned by URL and sha256; `fetch_sources()` downloads it again if missing.
-- **Frame:** output axis +z through the origin; output flange face at z 30.5 with the Ø19 spigot up to z 33.5; back
-  face at z −13.5.
-- **Mount holes read from the B-rep,** matching the maker drawing:
-  - 6 × M4 on Ø24 on the output flange (`horn`), 3.5 deep.
-  - 8 × M3 on Ø41.5 on the front housing, 7 deep.
-  - 4 × M3 on Ø38.5 on the back, 10 deep.
-- **Mass:** `mass_g` is 191. The STEP is solid inside, so never take mass from volume × density.
-- **Limits:** the STEP is one fused solid, so the rotating flange is not a separate body; a clearance study must model
-  the output member itself.
-- **Not wired into the body:** the body generators and the mount check read only `standard-parts.json`, so the RS05
-  is not in the selected body or the motor map.
+**CAD.** A standard part of `robot/actuators/interfaces/standard_parts.py`, split there into case and output flange; terminals and traps in
+`docs/design/design-kit-rs05.md` section 1.
+
+**Re-read 2026-12-19 for the power layout** (CAN 2.0 manual v1.0 2025-11-25; spec document 2025-06-26; README):
+- Rated phase current 2.4 Apk at 1.6 N·m, no-load 0.14 Arms, 17 W rated output, inductance 0.813 mH, driver standby
+  ≤ 18 mA. RobStride gives phase currents only, never a DC supply current.
+- Faults: undervoltage below 12 V, overvoltage above 60 V, board over 135 °C. `canTimeout` stops a motor whose host goes
+  quiet (20000 = 1 s; off by default). `limit_cur` 0-11 A is writable.
+- Connector: AMASS XT30PB(2+2)-M on the board, XT30(2+2)-F on the lead. The 120 Ω DIP terminator the manual names sits
+  on RobStride's USB-CAN tool, not on the motor.
+- Back-driven in damping mode the motor generates power and "requires power supply to prevent overvoltage".
+- The README (figures from the 2026-07-13 spec) now lists 1.8 N·m rated; the manual keeps 1.6 N·m.
+
+**The RS05 body's power set** (RS05 in the legs, ST3x elsewhere; T-areh8f, 2026-12-27). Nothing is bought, built or measured.
+- Electrical layout and budget: `robot/electronics/power/rs05_layout.py`. 10S1P P50B (owner M-radak2), 36 V, 180 Wh; two fused leg branches of
+  three drums; three 12 V regulators (D42V110F12) for right, left, and head with neck; one brake clamp for the motor bus (M-m9wj6t).
+  - One CAN line for the six drums, ankle to ankle through the head's adapter: 38 % of the bus at 200 Hz.
+  - The arms are back on 12 V, so each side rail carries eight servos: 4.5 A over the target tape, 7.9 A with every joint on its hardest motion at
+    once, against the regulator's 9 A; every servo stalled asks 29 A, which it cannot give.
+  - 182-218 W with every joint at its tape load: 0.66-0.79 h on 80 % of the pack. The 12 V servos draw most of it, the six drums 0.2-1.2 A.
+  - Nine cells (main's, all in series) would run the drums too, on 10 % less energy and voltage: the knee's 26 rad/s peak leaves about 2 N·m of
+    peak torque at 32 V against 3 at 36 V (from the 36 V speed law; an estimate). Kept at ten.
+- Boards sized from their parts (`rs05_boards.py`, not routed): BMS 52 x 32 mm, distribution 46 x 38, supervisor 44 x 40, brake clamp 38 x 20.
+- Places: `robot/body/rs05-torso/power_layout.py`, one flat layer on two printed carriers in place of main's, on the same chassis inserts;
+  measured on the body by `rs05_fit.py`: no overlap, 0.75 mm or more to every fixed part but the carriers, over 6 mm to every moving one, each
+  with a straight way in. The tenth cell stands in the middle of the front.
+  - Two automatic packings (a beam search, then 370 random restarts) left one or two boards out, or stacked them two deep.
+  - In the head, behind the ROCK 4D's fan: the CAN adapter, the right servo adapter and the ROCK 4D's 5 V regulator (D24V50F5), on a bracket that
+    takes the fan's three M3 screws in inserts instead of nuts. The servo adapter sits 9.4 mm behind the fan; the air there is unverified.
+- XT60 service plug and XT30 charge port lie on the rear carrier, reached with the back shell off (owner M-m3b5bp).
+- Assumed: the hole places of the Pololu and Waveshare boards, the CANable's size (tied down, no holes used), heights of parts on the custom boards.
+  Measure the bought boards before printing the carriers. Wires and mated plugs are not modelled.
+
+### Deal survey for the RS05 set (2026-12-06)
+
+Shop pages read in a browser (product page or the store's Shopify variant JSON), no purchase, no sign-in; prices
+before shipping and duty unless stated. Amazon, Alibaba, Waveshare and RobotShop could not be read (blocked, CAPTCHA,
+bot check); none of RobStride, Damiao or Feetech runs a priced web store.
+
+| Motor | Best page price | Next offers |
+|---|---|---|
+| RobStride RS05 | AIFitLab $103 at 5+ ($110 at 1), ships DDU from China | Seeed $110 (US/DE stock); AliExpress CHF 89.32 + CHF 25.61 to CH; OpenELAB EU EUR 131.38 incl. VAT (Munich stock) |
+| Damiao DM-J3507 48 V | AIFitLab / TorqueMicro $130 | OpenELAB US $160.99 (duties and US shipping included); cheaper listings are the 24 V version |
+| Feetech STS3250 | WowRobo C002 $43 (far under the others: unconfirmed) | AliExpress 2-packs CHF 54.15 each, free to CH; resellers $85-89 |
+| Feetech ST3215-C047 12 V | Seeed $22 (exact SKU 108090003) | Bot'n Roll EUR 19.43; Tinytronics EUR 23 incl. VAT; C018 listings are a different servo |
+
+
+### RS05-class alternatives, bought and DIY (2026-12-06)
+
+Bought (complete actuators; reseller pages unless marked maker): nothing is both shorter than the RS05 and at least
+4 N·m within Ø50.
+- **SteadyWin GIM4305-10:** Ø53 × 26 mm, 150 g, 3.82 N·m stall / 1.05 rated, 10:1, about 63 rad/s at 36 V (16.75 rpm/V),
+  12-40 V (a full 10S pack is 42 V), CAN / RS-485, $70 backordered (roboticscenter.ai). The one short option.
+- **CubeMars AK40-10:** Ø53 × 37 mm, 185 g, 4.1 / 1.3 N·m, 24 V rated (maker page).
+- **RobStride EduLite 05:** the RS05's Ø46 × 44 mm body, 242 g, 6 / 1.8 N·m, 9:1, 15-60 V, speed not published, $80
+  (Seeed). A cheaper stand-in at RS05 joints if its speed holds.
+- Too slow, heavy or driverless: HighTorque HTDW-4438-30 (8 rad/s), CubeMars AK45-10 (19 rad/s), SteadyWin GIM3510-8
+  (Ø46 × 51.5, 260 g), MyActuator RMD-X2 (28:1), Unitree GO-M8010, Encos EC-A4310, CubeMars AKE (no driver).
+
+DIY (gaps of §3b): no open design has measured numbers inside 3-7 N·m, 220 g, Ø55 × 45 mm.
+- **YHorizon-JM** is the closest measured one: Ø58 × 58 mm, 360 g, 5 N·m held over 5 minutes at 32 V, 5 arcmin, CNC gears,
+  24 V design, CERN-OHL-S / GPLv3. A template (two MT6701 vernier encoders, firmware), not a fit.
+- **Drivers on 36 V behind a Ø40-50 motor:** moteus-c1 (10-51 V, 20 A, 38 × 38 × 9 mm, encoder on board, $69, open
+  KiCad) and probably KRC FOC v2.6 (60 V parts, tested at 25.2 V, $26 at JLC, MIT). ODrive Micro (31 V max) and
+  B-G431B-ESC1 (6S) do not run on 36 V.
+- **Shortest motor:** WK4310 frameless Ø49 × 13.5 mm, 78 g; its gimbal winding is too slow, a lower-turn winding (WK4310H,
+  specs not found) is needed. A one-stage printed planetary or cycloid adds about 12-16 mm.
+- **Estimate for a 4310 short joint** (WK4310H, printed 8:1, moteus-c1): Ø52-55 × 36-42 mm, 170-210 g, about 5 N·m
+  peak, $118 a unit at qty 10 ($75 with a KRC board), plus 40-80 h of design and about 3 h of build per unit.
+  Shorter than the RS05 but wider, not lighter, and cheaper only with a self-made board.
 
 ## 3b. DIY and open actuator census (2026-11-25)
 

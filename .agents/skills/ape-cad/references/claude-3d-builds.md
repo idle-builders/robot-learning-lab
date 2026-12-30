@@ -35,6 +35,9 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 
 ## Update the owner's pages
 
+The RS05 leg set has two pages of its own ([whole robot](https://claude.ai/artifact/5MgRJVs4bybcHscvED24yK),
+[right leg](https://claude.ai/artifact/YEbG2V6s3xGQfqqwiqNmhJ)): `legs: rs05` in the list, updated with `APE0_LEGS=rs05` before both commands.
+
 The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) always show the current design: whoever changes the body updates them in the
 same piece of work, before landing (owner 2026-12-24: no separate step or routine afterwards).
 

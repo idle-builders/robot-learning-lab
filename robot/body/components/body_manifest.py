@@ -31,6 +31,7 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT / p) for p in ("robot/body", "robot/body/bom", "robot/body/fastening", "robot/body/components", "robot/body/standard-hardware")]
+import bom_config  # noqa: E402
 import hardware_set as HS  # noqa: E402
 import interfaces as I  # noqa: E402
 import mount_check as MC  # noqa: E402
@@ -39,7 +40,7 @@ import screw_plan as SP  # noqa: E402
 from checks import bodylib as BL  # noqa: E402
 
 LAYOUT = ROOT / "robot/body/skeleton/body-layout.json"
-OUT = ROOT / ".cache/work/body/manifest.json"
+OUT = ROOT / bom_config.body_manifest()             # of the chosen leg set (body.legs, APE0_LEGS)
 TUBE_RAY = {"M2": 1.4, "M2.5": 1.6, "M3": 1.9}      # mm: a radius inside the set tube's wall
 MOVED = 0.05                                        # mm: a tube end that moved less stays
 
@@ -111,6 +112,8 @@ def inputs_state():
 def compose(log=print):
     folder = OUT.parent / "meshes"; folder.mkdir(parents=True, exist_ok=True)
     base = json.loads(LAYOUT.read_text())
+    for m in PARTS.MODULES.values():                                       # a section that changes the layout (its REPLACES' stand-in)
+        base = getattr(m, "overlay", lambda b: b)(base)
     rows = {p["name"]: p for p in base["parts"]}
     lost = sorted({p[k] for p in rows.values() for k in ("mesh", "native_step") if p.get(k) and not (ROOT / p[k]).is_file()})
     if lost:

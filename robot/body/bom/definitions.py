@@ -19,11 +19,36 @@ SCHEMA_FILE = HERE / "schema.json"
 SEARCH = ["robot"]                       # definitions live next to their builders
 SKIP_DIRS = {"__pycache__", ".git", "node_modules"}
 DEFAULTS = dict(max_mm=60.0, step_mm=1.0)
+BODY_FILE, LEGS_ENV = ROOT / "robot/body/complete_body.bom.yaml", "APE0_LEGS"
 
 
 def rel(p):
     p = Path(p)
     return str(p.relative_to(ROOT)) if p.is_absolute() and p.is_relative_to(ROOT) else str(p)
+
+
+def legs(paths=None):
+    """The leg set of the body: APE0_LEGS (one command), else `body.legs` of complete_body.bom.yaml. A definition that names a leg set
+    (`legs:`) and a component section that does (LEGS) take part in that body only."""
+    import yaml
+    got = os.environ.get(LEGS_ENV)
+    if not got:
+        # A snapshot may carry its own default. Partial loads inherit the checkout's.
+        source = next((Path(p) for p in paths or () if Path(p).name == BODY_FILE.name), BODY_FILE)
+        got = yaml.safe_load(source.read_text())["body"]["legs"]
+    known = json.loads(SCHEMA_FILE.read_text())["properties"]["body"]["properties"]["legs"]["enum"]
+    if got not in known:
+        raise SystemExit(f"no leg set {got!r} ({LEGS_ENV} or body.legs); there are: {', '.join(known)}")
+    return got
+
+
+def manifest_for(chosen, path=None):
+    """Keep each body's directory stable even when the YAML default changes."""
+    if path is None:
+        import yaml
+        path = yaml.safe_load(BODY_FILE.read_text())["body"]["manifest"]
+    m = Path(path)
+    return str(m if chosen == "st3025" else m.parent.with_name(f"{m.parent.name}-{chosen}") / m.name)
 
 
 def discover(root=None):
@@ -65,7 +90,9 @@ class Definitions:
         self.joints = {}                 # joint name -> dict(range_deg, doc, decision, file, definition): declared joint ranges
         self.config = {}                 # definition id -> {NAME: dict(value, unit, doc, decision, file)}: configured values
         self.body = None                 # dict(manifest, study, doc, file): the robot body, declared once (bom_config.body)
-        for rank, p in enumerate(paths if paths is not None else discover()):
+        paths = list(paths) if paths is not None else discover()
+        chosen = legs(paths)
+        for rank, p in enumerate(paths):
             f = rel(p)
             if strip and f.startswith(strip):
                 f = f[len(strip):].lstrip("/")      # a snapshot copy is named by the repository path it came from
@@ -77,6 +104,8 @@ class Definitions:
             for e in errs[:20]:
                 self.find("schema", f, "/".join(str(x) for x in e.path) or None, e.message[:300])
             if errs:
+                continue
+            if doc.get("legs", chosen) != chosen:
                 continue
             self.files.append(dict(file=f, rank=rank, definition=doc["definition"], owner=doc.get("owner"), doc=doc))
             for i, e in enumerate(doc.get("parts", [])):
@@ -117,17 +146,49 @@ class Definitions:
                     self.find("body_declared_twice", f, "body", f"also declared in {self.body['file']}")
                 else:
                     self.body = dict(doc["body"], file=f)
+                    self.body.update(legs=chosen, manifest=manifest_for(chosen, self.body["manifest"]))
             if doc.get("study"):
                 sid = doc["study"]["study_id"]
                 if sid in self.studies:
                     self.find("study_declared_twice", f, sid, f"also declared in {self.studies[sid]['file']}")
                 else:
                     self.studies[sid] = dict(doc["study"], file=f, definition=doc["definition"])
+        self._replace()
         seen = {}
         for st in self.steps:
             if st["id"] in seen:
                 self.find("step_declared_twice", st["file"], st["id"], f"also in {seen[st['id']]}")
             seen.setdefault(st["id"], st["file"])
+
+    def _replace(self):
+        """Take out what a definition's `replaces` names from the other files: part patterns, steps (and point their followers here)."""
+        for f in self.files:
+            r = f["doc"].get("replaces")
+            if not r:
+                continue
+            globs, steps = r.get("parts", []), r.get("steps", {})
+            out = []
+            for e in self.entries:
+                if e["file"] != f["file"]:
+                    keep = [m for m in names_of(e["match"]) if not any(fnmatch.fnmatchcase(m, g) for g in globs)]
+                    if not keep:
+                        continue
+                    gone = len(names_of(e["match"])) - len(keep)
+                    e = dict(e, match=keep, **({"quantity": e["quantity"] - gone} if gone and e.get("quantity") == len(names_of(e["match"])) else {}))
+                out.append(e)
+            self.entries = out
+            self.steps = [st for st in self.steps if st["file"] == f["file"] or st["id"] not in steps]
+            for st in self.steps:
+                if st["file"] != f["file"]:
+                    for k in ("part", "with"):                    # a bench unit's step names its parts: without the ones that left, with the ones that joined
+                        if isinstance(st.get(k), list):
+                            st[k] = [q for q in st[k] if not any(fnmatch.fnmatchcase(q, g) for g in globs)]
+                    if st["id"] in r.get("joins", {}):
+                        st["with"] = [*(st.get("with") or []), *r["joins"][st["id"]]]
+                if st.get("after") and st["file"] != f["file"]:
+                    st["after"] = list(dict.fromkeys(steps.get(a, a) for a in st["after"]))
+                if st["id"] in r.get("after", {}):
+                    st["after"] = [*(st.get("after") or []), *r["after"][st["id"]]]
 
     def find(self, kind, file, entry, what, **kw):
         self.findings.append(dict(kind=kind, file=file, entry=entry, what=what, **kw))
@@ -277,7 +338,7 @@ def load(paths=None):
     times or more per process at about 1.5 s each (2026-11-22). Each caller gets its own copy."""
     import copy
     files = [Path(p) for p in (paths if paths is not None else discover())]
-    key = tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
+    key = (legs(files),) + tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
     if key not in _LOADED:
         _LOADED.clear()
         _LOADED[key] = Definitions(files)

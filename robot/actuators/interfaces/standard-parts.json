@@ -62,6 +62,18 @@
     5.5,
     5.7
    ]
+  },
+  "M4": {
+   "major_dia_mm": 4.0,
+   "tap_dia_mm": 3.3,
+   "clearance_dia_mm": [
+    4.3,
+    4.5
+   ],
+   "head_dia_mm": [
+    7.0,
+    7.6
+   ]
   }
  },
  "engagement_reference_x_major_dia": {
@@ -2872,7 +2884,735 @@
    "identified_by": [
     "XM335"
    ]
+  },
+  "RS05": {
+   "maker": "RobStride 05 (RS05) quasi-direct-drive joint module, CAN 2.0",
+   "tiers": [
+    "quasi-direct drive: hip pitch, knee, ankle pitch (leg set rs05)"
+   ],
+   "frame": "output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's dia 19); back face z -13.5; body dia 46, 44 long + 3 dowels (maker drawing). The maker's one fused solid is split into case and output flange (split_rs05)",
+   "step": "artifacts/robot/actuators/interfaces/derived/RS05-case-output.step",
+   "step_sha256": "aaf43defb8f1fcb6cfaaa17e8a278399920d471b279a10c6b96ce423700077e0",
+   "members": {
+    "horn": [
+     1
+    ]
+   },
+   "case_exterior": [
+    0
+   ],
+   "case_material": "aluminium",
+   "drawing": "RobStride RS05 User Manual 260713 p8 (outline and mounting dimensions): back 4-M3 depth 10 on dia 38.5; front housing 8-M3 depth 7 on dia 41.5; output 6-M4 depth 3.5 on dia 24, spigot dia 19; 'screw depth should not exceed the depth of the casing thread'. The STEP models each M3 with a dia 3.2 entry counterbore (front 2.5, back 1.8 + 0.5 deep), so its M3 openings sit at the counterbore floor; the M4 holes are modelled 6.25 deep against the drawing's 3.5",
+   "mount_holes": [
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -19.171,
+      -7.941,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.1",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -19.171,
+      7.941,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.2",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -7.941,
+      -19.171,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.3",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -7.941,
+      19.171,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.4",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      7.941,
+      -19.171,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.5",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      7.941,
+      19.171,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.6",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      19.171,
+      -7.941,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.7",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      19.171,
+      7.941,
+      28.0
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 5.5,
+     "thread": "M3",
+     "through": true,
+     "hole_id": "RS05.case+z.8",
+     "drawing_max_tap_depth_mm": 7.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      -15.374,
+      -11.585,
+      -11.6
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 9.6,
+     "thread": "M3",
+     "through": false,
+     "hole_id": "RS05.case-z.1",
+     "drawing_max_tap_depth_mm": 10.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      -11.585,
+      15.374,
+      -11.6
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 9.6,
+     "thread": "M3",
+     "through": false,
+     "hole_id": "RS05.case-z.2",
+     "drawing_max_tap_depth_mm": 10.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      11.585,
+      -15.374,
+      -11.6
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 9.6,
+     "thread": "M3",
+     "through": false,
+     "hole_id": "RS05.case-z.3",
+     "drawing_max_tap_depth_mm": 10.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      15.374,
+      11.585,
+      -11.6
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 2.5,
+     "modelled_depth_mm": 9.6,
+     "thread": "M3",
+     "through": false,
+     "hole_id": "RS05.case-z.4",
+     "drawing_max_tap_depth_mm": 10.0,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 4.5,
+     "reference_engagement_mm": 4.5,
+     "reference_basis": "1.5 x major dia (aluminium)"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      -12.0,
+      0.0,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.1",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      -6.0,
+      -10.392,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.2",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      -6.0,
+      10.392,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.3",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      6.0,
+      -10.392,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.4",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      6.0,
+      10.392,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.5",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    },
+    {
+     "member": "horn",
+     "solid": 1,
+     "face": "+z",
+     "opening_mm": [
+      12.0,
+      0.0,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.3,
+     "modelled_depth_mm": 6.25,
+     "thread": "M4",
+     "through": false,
+     "hole_id": "RS05.horn+z.6",
+     "drawing_max_tap_depth_mm": 3.5,
+     "terminal_material": "aluminium",
+     "material_reference_engagement_mm": 6.0,
+     "reference_engagement_mm": 3.5,
+     "reference_basis": "drawing tap depth"
+    }
+   ],
+   "case_screw_holes": [],
+   "other_holes": [
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      7.941,
+      -19.171,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -7.941,
+      19.171,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      7.941,
+      19.171,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      19.171,
+      7.941,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      19.171,
+      -7.941,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -7.941,
+      -19.171,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -19.171,
+      -7.941,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "+z",
+     "opening_mm": [
+      -19.171,
+      7.941,
+      30.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 2.5,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      11.585,
+      -15.374,
+      -13.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 1.8,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      15.374,
+      11.585,
+      -13.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 1.8,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      -15.374,
+      -11.585,
+      -13.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 1.8,
+     "thread": null,
+     "through": true
+    },
+    {
+     "member": "case",
+     "solid": 0,
+     "face": "-z",
+     "opening_mm": [
+      -11.585,
+      15.374,
+      -13.5
+     ],
+     "axis_out": [
+      0.0,
+      0.0,
+      -1.0
+     ],
+     "tap_dia_mm": 3.2,
+     "modelled_depth_mm": 1.8,
+     "thread": null,
+     "through": true
+    }
+   ],
+   "summary": {
+    "case+z": 8,
+    "case-z": 4,
+    "horn+z": 6
+   },
+   "output_axis": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "mass_g": 191.0,
+   "mass_source": "RS05 User Manual 260713 1.4 (191 g +- 3 g)",
+   "mass_note": "the STEP is solid inside (71034 mm3, 2.69 g/cm3 at 191 g): take mass from mass_g, never from volume x density",
+   "connector": "XT30(2+2) power + CAN, board end XT30PB(2+2)-M.G.B (manual 2.3)",
+   "electrical": "48 V rated, 15-60 V; 5.5 N m peak, 1.6 N m rated; see docs/research/actuators-power-and-electronics.md (RS05 detail)",
+   "identified_by": [
+    "RS05",
+    "RobStride 05"
+   ]
   }
  },
- "identity_note": "identified_by: tokens of a servo part's body definition (part_number, spec) or manifest motor text that name this standard part (fastening/interfaces.py model_of; exactly one standard part must match). shares_case_cad_with: standard parts with the same case frame and hole pattern, so a body may model one with the other's CAD (the registration tries both). Added by hand 2026-11-23: standard_parts.py does not write them yet."
+ "identity_note": "identified_by: tokens of a servo part's body definition (part_number, spec) or manifest motor text that name this standard part (fastening/interfaces.py model_of; exactly one standard part must match). shares_case_cad_with: standard parts with the same case frame and hole pattern, so a body may model one with the other's CAD (the registration tries both)."
 }

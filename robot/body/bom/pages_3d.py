@@ -19,10 +19,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path[:0] = [str(ROOT / "infra/tools"), str(HERE)]
 import build_3d_page as PAGE  # noqa: E402
+import definitions as DEF  # noqa: E402
 import worktree as WT  # noqa: E402
 
 STATE = WT.MAIN / ".bookkeeping/3d-pages.json"
@@ -105,7 +108,8 @@ def update(out, only, cad):
         sys.exit(f"the body here is not current ({old} out of date): build it (robot/body/components/README.md, The whole body)")
     if not cad.exists():
         sys.exit(f"no 3D Builds command at {cad}: .agents/skills/ape-cad/references/claude-3d-builds.md, Make a page, step 1")
-    listed = json.loads((HERE / "pages_3d.json").read_text())["pages"]
+    default = yaml.safe_load(DEF.BODY_FILE.read_text())["body"]["legs"]
+    listed = [p for p in json.loads((HERE / "pages_3d.json").read_text())["pages"] if p.get("legs", default) == DEF.legs()]     # of the leg set built here
     if (bad := set(only) - {p["name"] for p in listed}):
         sys.exit(f"no page {sorted(bad)}; pages: {[p['name'] for p in listed]}")
     man = json.loads(PAGE.BL.src(Path(PAGE.bom_config.body_manifest())).read_text())

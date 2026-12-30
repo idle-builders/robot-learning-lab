@@ -519,3 +519,73 @@ Print setup, material limits and printability results are in `design-checks.md`.
 3. Simulation model of the current body: hip shift, roll-flip and ape proportions are not in the WBC plant.
 4. Hip-roll, knee and ankle duty on a real servo: catalogue ratings only.
 5. Continuous swept clearance; thermal and harness routing; the geared hand on a real cube.
+
+## 15. RS05 fit study (2026-12-04 / 05)
+
+The owner asked which joints gain agility from the RobStride RS05 (Ø46 × 47 mm drum, 191 g, 5.5 N·m, about 50 rad/s at
+48 V; `actuators-power-and-electronics.md`), and for a CAD body that keeps today's size and look with the RS05 where it
+helps. How the polished and the small humanoids package round actuators is in `landscape-and-references.md` section 12.
+
+### 15.1 Which joints gain: per-joint inverse dynamics
+
+`robot/actuators/rs05-fit/per_joint.py` reads `control/wbc/agility/allocation.py` runs: the locked three-tier set, and the
+same set with the RS05 on one joint group at a time (actuator-dynamics revision 5: RS05 law at 36 V, rotor about
+200 g cm² × 7.75², 191 g at the joint), on the 59 target motions and 41 stress tempos (agility catalogue: hops, 0.2 s
+crouch, 0.33 s march, 3.5 Hz bounce, faster arm play), long-arm body. Measures are exact per frame: share of frames past
+the actuator's torque-speed line, RMS torque over rated. Grades 0-5 as the tier pick (2.5 at 2 % past the line, 0.7 ×
+rated over the tape, 1.6 × rated in the hardest motion). Inverse dynamics of existing references, a lower bound for a
+perfect controller; summary in `robot/actuators/rs05-fit/per-joint.json`.
+
+| Joint (today) | Grade today → RS05 | Target motions > 2 % past the line | Stress motions > 2 % | What the RS05 frees |
+|---|---|---|---|---|
+| Hip pitch (ST3025) | 3.63 → 3.89 | 1 → 0 | 6 → 0 | 3.5 Hz bounce (16 % today), hops 1-4 cm, 0.2 s crouch, 0.33 s march, 0.27 s crouch |
+| Knee (ST3025) | 3.92 → 4.15 | 2 → 0 | 5 → 0 | 0.5 s march, 0.4 s shuffle; hops (6-8 %), 0.33 s march (9 %) |
+| Ankle pitch (ST3025) | 3.86 → 4.07 | 0 → 0 | 2 → 0 | hops 2-4 cm (3 %) |
+| Shoulder pitch (STS3250) | 3.77 → 4.43 | 0 → 0 | 1 → 0 | 2 Hz arm display (25 % today) |
+| Hip yaw (C047) | 3.56 → 4.58 | 1 → 0 | 2 → 0 | walk at 1.1-1.5 × tempo |
+| Elbow, shoulder roll / yaw (STS3250) | 3.74-3.75 → 4.49-4.81 | 0-1 → 0 | 1 → 0 | one fast arm beat each; the grade gain is mostly heat headroom |
+| Ankle roll (C047) | 3.78 → 4.19 | 0 → 0 | 1 → 0 | 2.5 Hz sway |
+| Hip roll (STS3250) | 3.40 → 3.37 | 0 → 0 | 1 → 0 | 2.5 Hz sway, but its tape heat stays at 0.39 × rated: low-speed torque, where the 1:345 brick is as good |
+
+- The locked set already carries the target tape: every joint grades 3.4-3.9 and at most two target motions per joint
+  run more than 2 % of their frames past the line. The RS05's gain is headroom: the faster stress tempos and hops, which
+  are stress tests and never targets.
+- A heavier RS05 costs the other joints little: the worst knock-on is +0.01 to +0.03 × rated RMS (hip roll after a leg
+  swap, hip pitch after a shoulder swap).
+- With the four joints together (`tier3-rs05-legs-shoulder`): hip pitch 3.82, knee 4.05, ankle pitch 4.01, shoulder
+  pitch 4.44; hip roll 3.27 (from 3.40, the added mass); model mass 4.58 → 5.21 kg (+0.64 kg).
+- The gain needs the 36 V line: on 6S the RS05 is weaker at low speed than the STS3250 at hip roll and leaves target
+  motions past the line at hip pitch (first screen, `joint_benefit.py` in Git at `5e6acc4ea`). An RS05 body needs a 10S pack, a 12 V converter
+  for the remaining Feetech joints and a CAN bus.
+- Picked for the first CAD: hip pitch, knee, ankle pitch (needed with the other two for hops) and shoulder pitch (dropped
+  2026-12-26). Left on bricks: hip roll (no gain), hip yaw (walk tempo only), ankle roll and the distal arm
+  joints (one stress tempo each, 136 g more at a limb end).
+
+### 15.1b All fours and the elbow (2026-12-05)
+
+The target's 16 all-fours moves were in 15.1, but no faster all-fours tempo was, so the elbow was never pushed the way the
+legs were. `library.py --catalogue knuckle-stress` adds faster versions from the same generators (stress tests, never
+on a training tape): knuckle walk 0.6 / 0.5 / 0.4 s, drop 0.35 / 0.3 s, rock 2.5 / 3 Hz, sway 2 / 2.5 Hz, bounce 3 / 3.5 Hz.
+
+- The elbow limits all-fours walking. On the target tape it is the worst joint of the 0.8 s knuckle walk (4.7 % of frames
+  past its line) and its heat climbs 0.18 → 0.67 × rated from the 2 s to the 0.8 s walk. At 0.6 / 0.5 / 0.4 s it runs
+  8.1 / 8.0 / 7.5 % past the line at 1.1-2.1 × rated; every other joint stays within its line.
+- The four RS05 joints of 15.1 do not change that (elbow still 7.5-8 %). With the elbow as well, the walk stays within 2 %
+  down to 0.5 s; hip yaw is next (1.0-1.9 %, 2.4 % at 0.4 s). Fast drops are limited by shoulder pitch and hip pitch,
+  which the four already fix; those drop references also ask 13-22 % of body weight more than the floor can carry.
+- Cost on the target tape: model mass 5.21 → 5.45 kg; elbow grade 3.83 → 4.58; other joints −0.04 to −0.10 (shoulder roll
+  3.75 → 3.65, shoulder pitch 4.44 → 4.34, hip pitch 3.82 → 3.74, hip roll 3.27 → 3.23).
+
+Owner 2026-12-26: the RS05 goes to the legs only, the upper body keeps main's ST3x servos. In the same runs with the RS05 at
+the three leg pitch joints alone (`tier3-rs05-legs`), the worst target motion loads shoulder pitch to 0.65, shoulder roll and
+yaw to 0.66-0.67 and the elbow to 0.67 x rated; among the arm joints only the elbow
+passes its line (0.8 s knuckle walk, 4.7 % of its frames, as on main). Hip roll is the leg's tightest joint at 0.94 x rated (0.8 s side shuffle; 0.87 without the RS05's mass). These runs used
+the lighter R3 base (4.58 kg; 4.98 kg in `tier3-rs05-legs` with the six leg RS05s); the first RS05 body, 5.57 kg, ran its hip pitch at 1.07 x rated in training
+(`low-level-control.md`, 1b).
+
+### 15.2 The RS05 body
+
+The first RS05 body (shoulder and elbow drums too, shells of the then selected body pushed out where a drum needed room) is in Git at
+`5e6acc4ea`. What it taught is in `docs/design/design-kit-rs05.md`; the legs restart from there as components in main's build
+system. Movement at each set's top tempo, from kinematic playback (RS05 at the leg pitch joints and shoulder pitch): knee bounce
+2.5 -> 3.5 Hz, quick crouch 0.35 -> 0.2 s, march none -> 0.33 s, side shuffle 0.5 -> 0.4 s, hop none -> 4 cm.
