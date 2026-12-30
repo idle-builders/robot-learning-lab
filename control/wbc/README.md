@@ -1223,3 +1223,19 @@ Pilots `rs05-check-ape0-20261219` and `rs05-check-r3-20261219` (300 PPO updates 
 bundle each body’s `train/` and `eval/` tapes from the paths above. Compute measures with `agility/run_measures.py`
 and render clips with `agility/compare_clip.py`. Results:
 `docs/research/low-level-control.md` section 1b and dashboard record `ape0-rs05-training-check-20261219`.
+
+## Step 25: RS05 legs under main's upper body, against main's own legs (`T-k7vwne`)
+
+Same method as Step 24, but both bodies are current and share their joint ranges, so both do the same 29 target and 13
+held-out motions (49 evaluation segments with the chained windows). The plant allocation is `ape0-rs05-legs`.
+
+```sh
+W=.cache/work/rs05-legs-check
+APE0_MODEL_DIR=artifacts/robot/model/ape0-rs05-legs .venv-control/bin/python -B control/wbc/agility/target_tapes.py --output $W/tapes-rs05-legs
+APE0_MODEL_DIR=artifacts/robot/model/ape0-main-20261227 .venv-control/bin/python -B control/wbc/agility/target_tapes.py --like $W/tapes-rs05-legs --output $W/tapes-main
+.venv-colab/bin/python -B control/wbc/compute/launch.py --pilot legs-check-rs05-legs-20261227 bundle --work $W/job-rs05-legs
+.venv-colab/bin/python -B control/wbc/compute/launch.py --pilot legs-check-rs05-legs-20261227 submit --work $W/job-rs05-legs
+```
+
+The baseline pilot is `legs-check-main-20261227`, not run (owner 2026-12-27); its model `ape0-main-20261227` is generated from main's body at `e7f031d93`
+(`robot/model/ape0/build.py --manifest` and `--body-root` of a main worktree with the body built).

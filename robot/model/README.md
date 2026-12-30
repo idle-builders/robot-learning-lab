@@ -12,7 +12,13 @@
 | `motor-map/` | Tier-3 motor map (which servo drives which joint) |
 | `ape0/` | A model generated from a body manifest (`build.py`): `ape0-rigid.xml`, `ape0.urdf`, the contract files and `model.json`, in one folder; not selected |
 
-For RS05, use the manifest and mesh root from the same `rs05-rebuild` checkout. In WBC, select the generated model with `APE0_MODEL_DIR` and use the `ape0-rs05` actuator allocation with r4 dynamics. The RS05 Colab pilot sets both in its plan.
+The RS05 body (RS05 at hip pitch, knee and ankle pitch, main's servos elsewhere) is `artifacts/robot/model/ape0-rs05-legs`: 5.14 kg, 22 axes, main's joint ranges, no overlap at rest. Build it from this branch's body and select it with `APE0_MODEL_DIR` and the `ape0-rs05-legs` actuator allocation (r4 dynamics); the Colab pilot `legs-check-rs05-legs-20261227` sets both.
+
+```sh
+.venv/bin/python -B robot/model/ape0/build.py --manifest .cache/work/body/manifest.json --out artifacts/robot/model/ape0-rs05-legs --name ape0_rs05_legs
+```
+
+The earlier RS05 body, with RS05 at the shoulder and elbow too, is `ape0-rs05` (allocation of the same name).
 
 **Generated models (`ape0/build.py`).** `build.py --manifest PATH [--body-root DIR] --out artifacts/robot/model/NAME` reads a body manifest (its parts' meshes and masses, its joints' frames, axes and ranges) and today's controller interface (R3's actuated joints, their order, motor slots and sensor names), and writes a model with the same names and order. Masses are the manifest's own; a part without one gets a listed estimate (catalogue figure where the repository has one, else R3's material-density rule), per link in `model.json`. Collision is V-HACD per link as R3. Set `APE0_MODEL_DIR=artifacts/robot/model/NAME` and the plant (`control/common/plant`) and local WBC tools use that folder instead of R3; the folder's `model.json` hashes are its contract. First built for the RS05 body (`artifacts/robot/model/ape0-rs05`, from rs05-rebuild's `assembly-parts-rs05.json`, Idle `T-bp96kx`): 22 axes, 5.57 kg: 4.36 kg declared in the manifest plus 1.21 kg estimated (0.64 kg of it the nine battery cells, the rest torso electronics and the head computer). `current-model.json` still names R3.
 

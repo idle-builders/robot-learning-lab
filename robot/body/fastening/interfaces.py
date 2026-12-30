@@ -362,7 +362,7 @@ def cached_fit(defs, key, member, body, n):
     z = cachefs.read_json(f) if f.exists() else None
     if z is not None:
         z["T"] = np.array(z["T"]); return z
-    tries = ("output", "horn", "idler") if member == "output" else (member,)
+    tries = ("output", *(m for m in ("horn", "idler") if m in defs["motors"][key]["members"])) if member == "output" else (member,)     # a drum has no idler
     # standard parts that share one case frame and hole pattern (standard-parts.json shares_case_cad_with): the body may model one with the other's CAD
     shapes = (key, *defs["motors"][key].get("shares_case_cad_with", []))
     fits = []

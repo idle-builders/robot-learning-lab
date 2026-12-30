@@ -35,6 +35,9 @@ on the wrist block), or anything that needs hardware data (screws, sleeves, pres
 
 ## Update the owner's pages
 
+On `parallel/rs05` the list holds the RS05 body's own two pages ([whole robot](https://claude.ai/artifact/5MgRJVs4bybcHscvED24yK),
+[right leg](https://claude.ai/artifact/YEbG2V6s3xGQfqqwiqNmhJ)); main's seven are never updated from there.
+
 The seven pages on the body map ([pages_3d.json](../../../../robot/body/bom/pages_3d.json)) always show the current design: whoever changes the body updates them in the
 same piece of work, before landing (owner 2026-12-24: no separate step or routine afterwards).
 

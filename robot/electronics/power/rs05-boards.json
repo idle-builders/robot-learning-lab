@@ -1,0 +1,985 @@
+{
+ "schema": "ape0.power.rs05-boards.v1",
+ "task": "T-qkhhnx",
+ "fit": "robot/electronics/power/rs05-fit.json",
+ "method": "The torso fit (rs05_fit.py, T-6857fs) placed the ten cells and every bought board, but not the custom parts at their\nr33 planning sizes. This script designs those parts as boards from real component sizes and checks the outline\neach fits on, so the fit can place them:\n\n  * every component is a rectangle at its datasheet size (source per part; a part without a published size is marked\n    planning and says why);\n  * the parts are packed on a candidate outline (maxrects, best short side) with 1.0 mm between courtyards, 1.5 mm to the\n    board edge and a 6 x 6 mm keep-out at each corner for the carrier's M2 screw and spacer;\n  * an outline passes when everything goes on and the parts cover at most COVER of the board (the rest is copper,\n    vias and silkscreen: a planning allowance, not a routed board);\n  * the board envelope is the outline x (PCB + tallest part + 1 mm).",
+ "architecture": "Architecture against the T-56bwsw layout (shared clamp in place of local clamps):\n  * BMS: the BQ76952 drives high-side N-FETs, so its CHG / DSG FETs are also the main switch, and its PCHG / PDSG\n    P-FETs with a resistor are the precharge: r33's main/precharge board goes.\n  * Distribution: one main fuse and one fuse per branch (2 RS05 legs, the 3 regulator inputs, the supervisor feed) on one\n    small board with the motor bulk capacitors. No reverse blockers: regenerated energy flows back into the pack through\n    the closed CHG FET, so one central brake clamp replaces four.\n  * Brake clamp: comparator + N-FET + a 50 W TO-220 resistor on a heatsink plate across the motor bus, always\n    connected (it also works when the BMS opens on a full pack or the e-stop drops the main).\n  * Supervisor: an RP2040-Zero next to its always-on 5 V regulator (D36V28F5, fed before the main switch): e-stop (hard-wired\n    to BQ76952 DFETOFF and the limb regulators' EN), rail sequencing, I2C to the BQ76952, UART to the ROCK 4D.\n  * The torso has no 5 V compute rail: the ROCK 4D makes its 5 V in the head from the 12 V head feed (D24V50F5, the\n    head the owner accepted, M-f78pta), so r33's D42V110F5 and its fuse go (2026-12-21).\n  * Service disconnect: an XT60 cable pair (r33 XT90 target); charge port: XT30PW on the rear bracket (r33 target).",
+ "rules": {
+  "pcb_mm": 1.6,
+  "gap_mm": 1.0,
+  "edge_mm": 1.5,
+  "corner_keepout_mm": 6.0,
+  "hole_diameter_mm": 2.2,
+  "max_cover": 0.6
+ },
+ "components": {
+  "BQ76952": {
+   "size_mm": [
+    9.0,
+    9.0,
+    1.2
+   ],
+   "source": "TI BQ76952 datasheet SLUSE13B, www.ti.com/lit/ds/symlink/bq76952.pdf: TQFP-48 PFB, 9.0 across the leads"
+  },
+  "NFET_100V": {
+   "size_mm": [
+    5.1,
+    6.1,
+    1.1
+   ],
+   "source": "Infineon BSC027N10NS5 datasheet, www.infineon.com/part/BSC027N10NS5: SuperSO8 5 x 6, 100 V, 2.7 mOhm"
+  },
+  "PFET_PCHG": {
+   "size_mm": [
+    3.04,
+    2.64,
+    1.12
+   ],
+   "source": "Vishay SI2325DS-T1-E3 (SOT-23, -150 V, the PCHG/PDSG FET on TI's BQ76952EVM, SLUUC33A), www.vishay.com/docs/73238/73238.pdf; the precharge resistor limits its current"
+  },
+  "R2512": {
+   "size_mm": [
+    6.4,
+    3.2,
+    0.7
+   ],
+   "source": "planning size (no maker part chosen yet): 2512 chip resistor (sense 1 mOhm / precharge)"
+  },
+  "R1206": {
+   "size_mm": [
+    3.2,
+    1.6,
+    0.6
+   ],
+   "source": "planning size (no maker part chosen yet): 1206 chip resistor (cell balancing)"
+  },
+  "RC0603": {
+   "size_mm": [
+    3.4,
+    0.9,
+    0.9
+   ],
+   "source": "planning size (no maker part chosen yet): one 0603 resistor and one 0603 capacitor side by side (cell filter, divider)"
+  },
+  "XH_11": {
+   "size_mm": [
+    29.9,
+    5.75,
+    7.0
+   ],
+   "source": "JST XH datasheet p.5 (2.5 mm pitch, 5.75 deep, 7.0 above the board), www.jst-mfg.com/product/pdf/eng/eXH.pdf: B11B-XH-A, cell taps"
+  },
+  "XH_2": {
+   "size_mm": [
+    7.4,
+    5.75,
+    7.0
+   ],
+   "source": "JST XH datasheet p.5 (2.5 mm pitch, 5.75 deep, 7.0 above the board), www.jst-mfg.com/product/pdf/eng/eXH.pdf: B2B-XH-A, NTC"
+  },
+  "PH_4": {
+   "size_mm": [
+    9.9,
+    4.5,
+    6.0
+   ],
+   "source": "JST PH datasheet p.3 (2.0 mm pitch, 4.5 deep, 6.0 above the board; B2B 5.9 and B6B 13.9 long, so 2.0 per circuit + 1.9), www.jst-mfg.com/product/pdf/eng/ePH.pdf: B4B-PH-K-S, I2C, ALERT, DFETOFF"
+  },
+  "PH_6": {
+   "size_mm": [
+    13.9,
+    4.5,
+    6.0
+   ],
+   "source": "JST PH datasheet p.3 (2.0 mm pitch, 4.5 deep, 6.0 above the board; B2B 5.9 and B6B 13.9 long, so 2.0 per circuit + 1.9), www.jst-mfg.com/product/pdf/eng/ePH.pdf: B6B-PH-K-S, regulator EN lines"
+  },
+  "PH_3": {
+   "size_mm": [
+    7.9,
+    4.5,
+    6.0
+   ],
+   "source": "JST PH datasheet p.3 (2.0 mm pitch, 4.5 deep, 6.0 above the board; B2B 5.9 and B6B 13.9 long, so 2.0 per circuit + 1.9), www.jst-mfg.com/product/pdf/eng/ePH.pdf: B3B-PH-K-S, UART to the ROCK 4D"
+  },
+  "PH_2": {
+   "size_mm": [
+    5.9,
+    4.5,
+    6.0
+   ],
+   "source": "JST PH datasheet p.3 (2.0 mm pitch, 4.5 deep, 6.0 above the board; B2B 5.9 and B6B 13.9 long, so 2.0 per circuit + 1.9), www.jst-mfg.com/product/pdf/eng/ePH.pdf: B2B-PH-K-S, e-stop"
+  },
+  "PAD_12AWG": {
+   "size_mm": [
+    8.0,
+    5.0,
+    2.0
+   ],
+   "source": "planning size (no maker part chosen yet): solder pad and strain hole for a 12 AWG lead"
+  },
+  "PAD_18AWG": {
+   "size_mm": [
+    5.0,
+    3.5,
+    1.5
+   ],
+   "source": "planning size (no maker part chosen yet): solder pad for an 18 AWG lead"
+  },
+  "FUSE_40A": {
+   "size_mm": [
+    12.4,
+    4.5,
+    2.7
+   ],
+   "source": "Eaton Bussmann 1025HC datasheet 10572 (20-40 A 72 VDC, 40-50 A body 12.4 x 4.5 x 2.7), www.farnell.com/datasheets/4810323.pdf: 1025HC40"
+  },
+  "FUSE_0679L": {
+   "size_mm": [
+    6.1,
+    2.54,
+    2.54
+   ],
+   "source": "Bel Fuse 0679L datasheet (125 VDC, 250 mA-20 A, 6.10 x 2.54 x 2.54), www.belfuse.com/media/datasheets/products/circuit-protection/ds-cp-0679l-series.pdf"
+  },
+  "CAP_470U_63V": {
+   "size_mm": [
+    25.0,
+    12.5,
+    12.5
+   ],
+   "source": "Nichicon UPW catalogue (63 V 470 uF 12.5 x 25), www.nichicon.co.jp/english/series_items/catalog_pdf/e-upw.pdf, laid flat"
+  },
+  "LTO50": {
+   "size_mm": [
+    22.0,
+    10.4,
+    3.2
+   ],
+   "source": "Vishay LTO50 datasheet (50 W on heatsink, body 10.4 x 16.2 x 3.2, leads 12.7), www.vishay.com/docs/50050/lto50.pdf; footprint with the leads bent down 5.8 mm from the body"
+  },
+  "TLV3012": {
+   "size_mm": [
+    2.9,
+    2.8,
+    1.45
+   ],
+   "source": "TI TLV3012 datasheet (SOT-23-6 2.90 x 1.60 body), www.ti.com/lit/ds/symlink/tlv3012.pdf, with leads"
+  },
+  "D36V28F5": {
+   "size_mm": [
+    20.3,
+    17.8,
+    8.8
+   ],
+   "source": "Pololu D36V28F5 (3782) 0.7 x 0.8 x 0.345 in, www.pololu.com/product/3782/specs, soldered flat on the supervisor board"
+  },
+  "RP2040_ZERO": {
+   "size_mm": [
+    23.5,
+    18.0,
+    4.5
+   ],
+   "source": "Waveshare RP2040-Zero 23.5 x 18 mm, www.waveshare.com/rp2040-zero.htm (thickness not stated: 4.5 mm planning)"
+  },
+  "SUPPORT": {
+   "size_mm": [
+    6.0,
+    4.0,
+    1.0
+   ],
+   "source": "planning size (no maker part chosen yet): a cluster of small passives (decoupling, gate resistors, pull-ups)"
+  }
+ },
+ "boards": [
+  {
+   "name": "BMS_10S_board",
+   "function": "10S monitor and protection (cell OV/UV, OC, temperature), CHG/DSG high-side FETs as the main switch (2 + 2 in parallel), PCHG/PDSG precharge, sense resistor, cell balancing",
+   "outline_mm": [
+    52,
+    32
+   ],
+   "envelope_mm": [
+    52.0,
+    32.0,
+    9.6
+   ],
+   "parts": [
+    {
+     "part": "BQ76952",
+     "qty": 1
+    },
+    {
+     "part": "NFET_100V",
+     "qty": 4
+    },
+    {
+     "part": "PFET_PCHG",
+     "qty": 2
+    },
+    {
+     "part": "R2512",
+     "qty": 2
+    },
+    {
+     "part": "R1206",
+     "qty": 10
+    },
+    {
+     "part": "RC0603",
+     "qty": 11
+    },
+    {
+     "part": "XH_11",
+     "qty": 1
+    },
+    {
+     "part": "XH_2",
+     "qty": 2
+    },
+    {
+     "part": "PH_4",
+     "qty": 1
+    },
+    {
+     "part": "PAD_12AWG",
+     "qty": 3
+    },
+    {
+     "part": "SUPPORT",
+     "qty": 4
+    }
+   ],
+   "parts_cover": 0.52,
+   "planning_parts": [
+    "PAD_12AWG",
+    "R1206",
+    "R2512",
+    "RC0603",
+    "SUPPORT"
+   ],
+   "placement": [
+    {
+     "part": "XH_11#0",
+     "x": 6.5,
+     "y": 1.5,
+     "w": 29.9,
+     "h": 5.8
+    },
+    {
+     "part": "BQ76952#0",
+     "x": 37.4,
+     "y": 6.5,
+     "w": 9.0,
+     "h": 9.0
+    },
+    {
+     "part": "PH_4#0",
+     "x": 6.5,
+     "y": 16.5,
+     "w": 4.5,
+     "h": 9.9
+    },
+    {
+     "part": "XH_2#0",
+     "x": 1.5,
+     "y": 8.2,
+     "w": 7.4,
+     "h": 5.8
+    },
+    {
+     "part": "XH_2#1",
+     "x": 9.9,
+     "y": 8.2,
+     "w": 7.4,
+     "h": 5.8
+    },
+    {
+     "part": "PAD_12AWG#0",
+     "x": 12.0,
+     "y": 16.5,
+     "w": 5.0,
+     "h": 8.0
+    },
+    {
+     "part": "PAD_12AWG#1",
+     "x": 12.0,
+     "y": 25.5,
+     "w": 8.0,
+     "h": 5.0
+    },
+    {
+     "part": "PAD_12AWG#2",
+     "x": 18.0,
+     "y": 16.5,
+     "w": 5.0,
+     "h": 8.0
+    },
+    {
+     "part": "NFET_100V#0",
+     "x": 18.3,
+     "y": 8.2,
+     "w": 5.1,
+     "h": 6.1
+    },
+    {
+     "part": "NFET_100V#1",
+     "x": 24.0,
+     "y": 16.5,
+     "w": 5.1,
+     "h": 6.1
+    },
+    {
+     "part": "NFET_100V#2",
+     "x": 30.1,
+     "y": 8.2,
+     "w": 6.1,
+     "h": 5.1
+    },
+    {
+     "part": "NFET_100V#3",
+     "x": 30.1,
+     "y": 14.3,
+     "w": 6.1,
+     "h": 5.1
+    },
+    {
+     "part": "SUPPORT#0",
+     "x": 37.4,
+     "y": 1.5,
+     "w": 6.0,
+     "h": 4.0
+    },
+    {
+     "part": "SUPPORT#1",
+     "x": 1.5,
+     "y": 15.0,
+     "w": 4.0,
+     "h": 6.0
+    },
+    {
+     "part": "SUPPORT#2",
+     "x": 24.4,
+     "y": 8.2,
+     "w": 4.0,
+     "h": 6.0
+    },
+    {
+     "part": "SUPPORT#3",
+     "x": 24.0,
+     "y": 23.6,
+     "w": 4.0,
+     "h": 6.0
+    },
+    {
+     "part": "R2512#0",
+     "x": 29.0,
+     "y": 23.6,
+     "w": 3.2,
+     "h": 6.4
+    },
+    {
+     "part": "R2512#1",
+     "x": 33.2,
+     "y": 20.4,
+     "w": 6.4,
+     "h": 3.2
+    },
+    {
+     "part": "PFET_PCHG#0",
+     "x": 6.5,
+     "y": 27.4,
+     "w": 2.6,
+     "h": 3.0
+    },
+    {
+     "part": "PFET_PCHG#1",
+     "x": 47.4,
+     "y": 6.5,
+     "w": 3.0,
+     "h": 2.6
+    },
+    {
+     "part": "R1206#0",
+     "x": 1.5,
+     "y": 22.0,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "R1206#1",
+     "x": 21.0,
+     "y": 25.5,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "R1206#2",
+     "x": 37.2,
+     "y": 16.5,
+     "w": 3.2,
+     "h": 1.6
+    },
+    {
+     "part": "R1206#3",
+     "x": 41.4,
+     "y": 16.5,
+     "w": 3.2,
+     "h": 1.6
+    },
+    {
+     "part": "R1206#4",
+     "x": 47.4,
+     "y": 10.1,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "R1206#5",
+     "x": 47.4,
+     "y": 14.3,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "R1206#6",
+     "x": 45.6,
+     "y": 18.5,
+     "w": 3.2,
+     "h": 1.6
+    },
+    {
+     "part": "R1206#7",
+     "x": 40.6,
+     "y": 19.1,
+     "w": 3.2,
+     "h": 1.6
+    },
+    {
+     "part": "R1206#8",
+     "x": 40.6,
+     "y": 21.7,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "R1206#9",
+     "x": 43.2,
+     "y": 21.7,
+     "w": 1.6,
+     "h": 3.2
+    },
+    {
+     "part": "RC0603#0",
+     "x": 4.1,
+     "y": 22.0,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#1",
+     "x": 44.4,
+     "y": 1.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#2",
+     "x": 45.8,
+     "y": 21.1,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#3",
+     "x": 47.7,
+     "y": 21.1,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#4",
+     "x": 49.6,
+     "y": 21.1,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#5",
+     "x": 33.2,
+     "y": 25.9,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#6",
+     "x": 35.1,
+     "y": 24.6,
+     "w": 3.4,
+     "h": 0.9
+    },
+    {
+     "part": "RC0603#7",
+     "x": 35.1,
+     "y": 26.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#8",
+     "x": 37.0,
+     "y": 26.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#9",
+     "x": 38.9,
+     "y": 26.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#10",
+     "x": 40.8,
+     "y": 25.9,
+     "w": 0.9,
+     "h": 3.4
+    }
+   ]
+  },
+  {
+   "name": "Distribution_board",
+   "function": "main fuse 40 A; branch fuses 20 A x 2 (RS05 R / L leg), 10 A x 3 (the three D42V110F12), 1 A x 1 (supervisor feed); motor bulk capacitance 2 x 470 uF 63 V",
+   "outline_mm": [
+    46,
+    38
+   ],
+   "envelope_mm": [
+    46.0,
+    38.0,
+    15.1
+   ],
+   "parts": [
+    {
+     "part": "FUSE_40A",
+     "qty": 1
+    },
+    {
+     "part": "FUSE_0679L",
+     "qty": 6
+    },
+    {
+     "part": "CAP_470U_63V",
+     "qty": 2
+    },
+    {
+     "part": "PAD_12AWG",
+     "qty": 4
+    },
+    {
+     "part": "PAD_18AWG",
+     "qty": 5
+    },
+    {
+     "part": "SUPPORT",
+     "qty": 1
+    }
+   ],
+   "parts_cover": 0.6,
+   "planning_parts": [
+    "PAD_12AWG",
+    "PAD_18AWG",
+    "SUPPORT"
+   ],
+   "placement": [
+    {
+     "part": "CAP_470U_63V#0",
+     "x": 1.5,
+     "y": 6.5,
+     "w": 12.5,
+     "h": 25.0
+    },
+    {
+     "part": "CAP_470U_63V#1",
+     "x": 15.0,
+     "y": 6.5,
+     "w": 12.5,
+     "h": 25.0
+    },
+    {
+     "part": "FUSE_40A#0",
+     "x": 28.5,
+     "y": 6.5,
+     "w": 12.4,
+     "h": 4.5
+    },
+    {
+     "part": "PAD_12AWG#0",
+     "x": 28.5,
+     "y": 12.0,
+     "w": 8.0,
+     "h": 5.0
+    },
+    {
+     "part": "PAD_12AWG#1",
+     "x": 37.5,
+     "y": 12.0,
+     "w": 5.0,
+     "h": 8.0
+    },
+    {
+     "part": "PAD_12AWG#2",
+     "x": 28.5,
+     "y": 18.0,
+     "w": 8.0,
+     "h": 5.0
+    },
+    {
+     "part": "PAD_12AWG#3",
+     "x": 37.5,
+     "y": 21.0,
+     "w": 5.0,
+     "h": 8.0
+    },
+    {
+     "part": "SUPPORT#0",
+     "x": 6.5,
+     "y": 1.5,
+     "w": 6.0,
+     "h": 4.0
+    },
+    {
+     "part": "PAD_18AWG#0",
+     "x": 13.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "PAD_18AWG#1",
+     "x": 19.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "PAD_18AWG#2",
+     "x": 25.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "PAD_18AWG#3",
+     "x": 31.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "PAD_18AWG#4",
+     "x": 6.5,
+     "y": 32.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "FUSE_0679L#0",
+     "x": 28.5,
+     "y": 30.0,
+     "w": 2.5,
+     "h": 6.1
+    },
+    {
+     "part": "FUSE_0679L#1",
+     "x": 32.0,
+     "y": 30.0,
+     "w": 2.5,
+     "h": 6.1
+    },
+    {
+     "part": "FUSE_0679L#2",
+     "x": 35.6,
+     "y": 30.0,
+     "w": 2.5,
+     "h": 6.1
+    },
+    {
+     "part": "FUSE_0679L#3",
+     "x": 12.5,
+     "y": 32.5,
+     "w": 6.1,
+     "h": 2.5
+    },
+    {
+     "part": "FUSE_0679L#4",
+     "x": 19.6,
+     "y": 32.5,
+     "w": 6.1,
+     "h": 2.5
+    },
+    {
+     "part": "FUSE_0679L#5",
+     "x": 28.5,
+     "y": 24.0,
+     "w": 6.1,
+     "h": 2.5
+    }
+   ]
+  },
+  {
+   "name": "Brake_clamp_board",
+   "function": "motor-bus brake clamp (turn-on above 42 V, below 60 V) into a 50 W resistor on a 3 mm aluminium plate",
+   "outline_mm": [
+    38,
+    20
+   ],
+   "envelope_mm": [
+    38.0,
+    20.0,
+    8.8
+   ],
+   "parts": [
+    {
+     "part": "LTO50",
+     "qty": 1
+    },
+    {
+     "part": "NFET_100V",
+     "qty": 1
+    },
+    {
+     "part": "TLV3012",
+     "qty": 1
+    },
+    {
+     "part": "RC0603",
+     "qty": 4
+    },
+    {
+     "part": "PAD_12AWG",
+     "qty": 2
+    },
+    {
+     "part": "SUPPORT",
+     "qty": 1
+    }
+   ],
+   "parts_cover": 0.51,
+   "planning_parts": [
+    "PAD_12AWG",
+    "RC0603",
+    "SUPPORT"
+   ],
+   "placement": [
+    {
+     "part": "LTO50#0",
+     "x": 6.5,
+     "y": 1.5,
+     "w": 22.0,
+     "h": 10.4
+    },
+    {
+     "part": "PAD_12AWG#0",
+     "x": 6.5,
+     "y": 12.9,
+     "w": 8.0,
+     "h": 5.0
+    },
+    {
+     "part": "PAD_12AWG#1",
+     "x": 15.5,
+     "y": 12.9,
+     "w": 8.0,
+     "h": 5.0
+    },
+    {
+     "part": "NFET_100V#0",
+     "x": 24.5,
+     "y": 12.9,
+     "w": 6.1,
+     "h": 5.1
+    },
+    {
+     "part": "SUPPORT#0",
+     "x": 1.5,
+     "y": 6.5,
+     "w": 4.0,
+     "h": 6.0
+    },
+    {
+     "part": "TLV3012#0",
+     "x": 31.6,
+     "y": 6.5,
+     "w": 2.9,
+     "h": 2.8
+    },
+    {
+     "part": "RC0603#0",
+     "x": 35.5,
+     "y": 6.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#1",
+     "x": 29.5,
+     "y": 10.9,
+     "w": 3.4,
+     "h": 0.9
+    },
+    {
+     "part": "RC0603#2",
+     "x": 29.5,
+     "y": 1.5,
+     "w": 0.9,
+     "h": 3.4
+    },
+    {
+     "part": "RC0603#3",
+     "x": 29.5,
+     "y": 5.9,
+     "w": 0.9,
+     "h": 3.4
+    }
+   ]
+  },
+  {
+   "name": "Supervisor_board",
+   "function": "RP2040 supervisor (e-stop, rail sequencing: EN of the three 12 V regulators, I2C to the BQ76952, UART to the ROCK 4D) and its always-on 5 V regulator",
+   "outline_mm": [
+    44,
+    40
+   ],
+   "envelope_mm": [
+    44.0,
+    40.0,
+    11.4
+   ],
+   "parts": [
+    {
+     "part": "D36V28F5",
+     "qty": 1
+    },
+    {
+     "part": "PAD_18AWG",
+     "qty": 2
+    },
+    {
+     "part": "RP2040_ZERO",
+     "qty": 1
+    },
+    {
+     "part": "PH_2",
+     "qty": 1
+    },
+    {
+     "part": "PH_4",
+     "qty": 1
+    },
+    {
+     "part": "PH_3",
+     "qty": 1
+    },
+    {
+     "part": "PH_6",
+     "qty": 1
+    },
+    {
+     "part": "SUPPORT",
+     "qty": 1
+    }
+   ],
+   "parts_cover": 0.58,
+   "planning_parts": [
+    "PAD_18AWG",
+    "SUPPORT"
+   ],
+   "placement": [
+    {
+     "part": "RP2040_ZERO#0",
+     "x": 1.5,
+     "y": 6.5,
+     "w": 18.0,
+     "h": 23.5
+    },
+    {
+     "part": "D36V28F5#0",
+     "x": 20.5,
+     "y": 6.5,
+     "w": 20.3,
+     "h": 17.8
+    },
+    {
+     "part": "PH_6#0",
+     "x": 6.5,
+     "y": 31.0,
+     "w": 13.9,
+     "h": 4.5
+    },
+    {
+     "part": "PH_4#0",
+     "x": 20.5,
+     "y": 25.3,
+     "w": 9.9,
+     "h": 4.5
+    },
+    {
+     "part": "PH_3#0",
+     "x": 31.4,
+     "y": 25.3,
+     "w": 4.5,
+     "h": 7.9
+    },
+    {
+     "part": "PH_2#0",
+     "x": 36.9,
+     "y": 25.3,
+     "w": 4.5,
+     "h": 5.9
+    },
+    {
+     "part": "SUPPORT#0",
+     "x": 6.5,
+     "y": 1.5,
+     "w": 6.0,
+     "h": 4.0
+    },
+    {
+     "part": "PAD_18AWG#0",
+     "x": 13.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    },
+    {
+     "part": "PAD_18AWG#1",
+     "x": 19.5,
+     "y": 1.5,
+     "w": 5.0,
+     "h": 3.5
+    }
+   ]
+  }
+ ],
+ "cable_items": [
+  {
+   "name": "XT60_service_disconnect",
+   "size_mm": [
+    40.7,
+    15.5,
+    8.1
+   ],
+   "source": "AMASS XT60-M 20.50 + XT60-F 20.20 long, 15.50 x 8.10 (catalogue p.8, datasheet.lcsc.com/datasheet/pdf/266fd4de8ced439ab8f3a91fc5a49212.pdf); mated length taken as the sum (engagement not stated): conservative"
+  },
+  {
+   "name": "XT30PW_charge_port",
+   "size_mm": [
+    14.9,
+    13.3,
+    6.0
+   ],
+   "source": "AMASS XT30PW-M 14.90 x 13.30 x 6.00 (same catalogue p.8), on the rear bracket, reached with the back shell off (owner 2026-12-21, M-m3b5bp)"
+  }
+ ]
+}

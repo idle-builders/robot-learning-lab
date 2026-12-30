@@ -691,9 +691,9 @@ _RS05_WORK = ROOT / '.cache/work/rs05-check'
 RS05_UPDATES = 300
 
 
-def _rs05_segments():
+def _rs05_segments(work=_RS05_WORK, base='r3-matched', body='rs05'):
     """Evaluation segments both bodies' tapes hold; the chained windows only when both tapes chain the same motions."""
-    tapes = {b: _RS05_WORK / f'tapes-{d}/eval/motions.json' for b, d in (('r3', 'r3-matched'), ('rs05', 'rs05'))}
+    tapes = {b: work / f'tapes-{d}/eval/motions.json' for b, d in (('r3', base), ('rs05', body))}
     if not all(p.exists() for p in tapes.values()):
         return [], False
     segs = {b: json.loads(p.read_text())['motions'][0]['segments'] for b, p in tapes.items()}
@@ -726,6 +726,18 @@ if _restored_teacher('t1-tier3-longarm-20261108'):
         model_dir='artifacts/robot/model/ape0-rs05', actuator='ape0-rs05', feet_scale=None, arm_scale=None, fist=None,
         question='Does the WBC train on the RS05 body (its generated model and RS05 actuators), and how do its tracking, '
             f'contacts and joint current compare with today\'s model after the same {RS05_UPDATES} PPO updates from the same teacher?')
+    # RS05 legs under main's upper body (T-k7vwne, 2026-12-27): the same check on the leg set rs05 (5.14 kg, RS05 at hip
+    # pitch, knee, ankle pitch) and on main's body of the same day (built at e7f031d93: 4.49 kg, ST3025 there), whose joint ranges and arms are the same.
+    _LEGS_WORK = ROOT / '.cache/work/rs05-legs-check'
+    _segs, _windows = _rs05_segments(_LEGS_WORK, 'main', 'rs05-legs')
+    _LEGS = dict(_RS05, idle_task='T-k7vwne', eval_segments=_segs, feet_scale=None, arm_scale=None, fist=None,
+        decision='Whether RS05 legs under main\'s upper body go ahead as a training body, and which joint limits them.',
+        cheaper_check='Local, no physics: the generated model compiles, has main\'s joint ranges and no overlap at rest; both tapes from one script.',
+        value=f'At most 2.4 GPU-h per body: the only comparison of the two leg motor sets on the current bodies, same teacher, {len(_segs)} shared segments.')
+    for _name, _dir, _act in (('rs05-legs', 'ape0-rs05-legs', 'ape0-rs05-legs'), ('main', 'ape0-main-20261227', 'tier3-st3025-sts3250-c047')):
+        PILOTS[f'legs-check-{_name}-20261227'] = dict(_LEGS, train_source=f'.cache/work/rs05-legs-check/tapes-{_name}/train',
+            eval_source=f'.cache/work/rs05-legs-check/tapes-{_name}/eval', model_dir=f'artifacts/robot/model/{_dir}', actuator=_act,
+            question=f'How does the {_name} body track the target and held-out motions, and how warm do its joints run, after {RS05_UPDATES} PPO updates?')
 # Fresh play moves (T-d2fb3f, 2026-12-21): the agility/play.py set built inside each body's declared stops (36 moves on
 # both), replayed open loop through each body's servo plant (evaluate --modes reference: the reference joint angles as
 # targets, no controller), 16 worlds, nominal. Shows per joint how far each body's motors follow the same moves, their

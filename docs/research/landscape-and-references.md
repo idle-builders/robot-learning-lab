@@ -212,3 +212,45 @@ An audit of earlier study notes against primary sources left these corrections:
 - Five versus six leg axes, a waist hinge or wheel feet at 0.4-0.5 m with grippers: no published comparison.
 - Safe hand-contact force limits on hardware: unknown.
 - Real sim-to-real transfer for any of these small bodies is unverified here.
+
+## 12. Round actuators in small and sleek humanoids (2026-12-05, RS05 fit study)
+
+Web reading for the RS05 fit study (`mechanical-design.md` section 15). Sources are linked once; anything read off an
+image or inferred from a URDF says so.
+
+**Packaging at our scale.**
+- HighTorque Mini π: 54 cm, 7 kg, 12 DOF on 50 × 50 × 47 mm, 321 g joint motors (HTDW-5047), so the same scale and a
+  slightly bigger drum. Hip order pitch → roll → yaw; the URDF thigh weighs 0.11 kg, so the knee and ankle motors sit in
+  the calf (inferred). Skeletal aluminium plates, motors exposed: functional, not pretty.
+  https://www.cnx-software.com/2024/07/11/high-torque-robotics-mini-pi-bipedal-robot-orange-pi-5-sbc/,
+  https://github.com/kigland/robot_urdf (`pi_12dof`). Mini Pi+ (68 cm) puts matte closed shells over the same family,
+  with the round motor ends showing (https://www.hightorquerobotics.com/mini-pi).
+- Hugging Face LeRobot biped (about 1 m): 3D printed on RobStride, with 4 RS05 in the shins driving a 2-DOF ankle by rods
+  (inferred from the BOM). Public Onshape CAD. https://github.com/Virgileboat/lerobot-humanoid-hardware
+- Booster K1 (95 cm, 19.5 kg): smooth dark shells; the URDF masses put the knee motor high in the thigh and both ankle
+  motors high in the shin over a parallel ankle (inferred). https://github.com/BoosterRobotics/booster_assets
+- ToddlerBot (56 cm): knee motor placed higher "to reduce rotational inertia", parallel linkage
+  (https://arxiv.org/html/2502.00893). Unitree G1, Booster T1, K-Bot: hip pitch first, in the pelvis.
+- No robot of about 50 cm publishes limb widths against motor diameter.
+
+**How the polished robots hide round actuators.** None of the well-designed 2024-2026 robots styles the actuator housing
+itself. They hide the drums in a continuous outer volume and spend the design on silhouette, colour and a few
+anatomical details:
+- 1X NEO: a lattice polymer layer under a seamless knit suit; its designer avoided broad shoulders and aimed for "a
+  little cartoonish" (https://www.1x.tech/neo, https://www.dezeen.com/2026/04/23/1x-neo-servant-robot-factory/).
+- Figure 02/03: flexible covers over joints usually left bare, soft stops behind the knees, textiles and foam on 03
+  (https://spectrum.ieee.org/figure-new-humanoid-robot, https://figure.ai/news/introducing-figure-03).
+- Fourier GR-3, XPeng IRON: soft-touch or flexible skins over lattice "muscles"
+  (https://www.xpeng.com/au/technology/AI_Robot_Iron).
+- Unitree G1 leaves anodised drums visible; its exposed ankle was criticised in a teardown
+  (https://humanoid.guide/unitree-g1-teardown-reveals-actuator-and-cooling-tradeoffs/).
+- Red Dot 2025 concept humanoid (Recesky): hard grey shells on the segments, black skin-textured rubber at the moving
+  joints (https://www.red-dot.org/de/project/embodied-intelligent-bipedal-humanoid-robot-83581).
+
+**What transfers to APE0** (matches the design kit's calm closed shell):
+1. Bury each drum in a fuller limb volume; never let the shell trace the drum's outline.
+2. Hard shells on the segments; at a joint, a seam about the joint axis (kit) or a soft band, not an exposed motor.
+3. Volume high on each segment (hip, knee, shoulder), tapering toward the next joint.
+4. Keep the silhouette neutral and a little cartoonish: no broader shoulders than today.
+5. Ankle motors high in the shin with rods would slim the ankle, but our 62 mm shank has no room above the ankle for a
+   drum (section 15 of `mechanical-design.md`).

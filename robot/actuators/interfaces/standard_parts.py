@@ -39,6 +39,7 @@ SCREW_FAMILIES = {
                 note="thread-forming screw for plastics; terminal is a 1.6-1.7 mm pilot hole in plastic, no nut"),
     "M2.5": dict(major_dia_mm=2.5, tap_dia_mm=2.05, clearance_dia_mm=[2.7, 2.9], head_dia_mm=[4.5, 5.0]),
     "M3": dict(major_dia_mm=3.0, tap_dia_mm=2.5, clearance_dia_mm=[3.2, 3.4], head_dia_mm=[5.5, 5.7]),
+    "M4": dict(major_dia_mm=4.0, tap_dia_mm=3.3, clearance_dia_mm=[4.3, 4.5], head_dia_mm=[7.0, 7.6]),
 }
 # reference thread engagement (mm) by the material of the terminal, as a multiple of the major diameter
 ENGAGEMENT_REF = {"aluminium": 1.5, "steel": 1.0, "plastic": 2.0, "brass": 1.5}
@@ -94,32 +95,20 @@ MOTORS = {
                             "side/back/bottom M2 TAP DP2; 2-M1.7 TAP DP3 front and rear",
                      max_tap_depth_mm={"horn": 4.5, "idler": 2.0, "case:M2": 2.0, "case:M1.7": 3.0}),
     ),
-}
-
-# Candidate motors for CAD studies (not in the selected body). Same reader as MOTORS, written to candidate-parts.json so
-# standard-parts.json, which the body generators read, stays unchanged. Extra spec keys, used only here:
-#   taps / screw_families   thread table and families beyond the global ones (e.g. M4)
-#   min_depth_mm            skip holes modelled shallower than this (cosmetic or internal features, not threads)
-#   extra                   catalogue facts copied into the entry as they are (mass, connector, ...)
-#   member_regions          for a STEP fused into one solid: (member, face, max distance from the output axis) of the
-#                           hole openings that belong to a moving member
-#   max_tap_depth_mm keys   may be "<member><face>:<thread>" (e.g. "case+z:M3") where faces differ
-CANDIDATES = {
     "RS05": dict(
         maker="RobStride 05 (RS05) quasi-direct-drive joint module, CAN 2.0",
-        tiers=["candidate (torque survey 2026-11-25): leg joints; not in the motor map"],
-        step="artifacts/robot/actuators/interfaces/sources/RobStride_RS05-20261109.stp",
-        case_exterior=[0], members={}, case_material="aluminium", horn_material="aluminium",
-        frame="output axis along +z through (0, 0); output flange face z 30.5 with the dia 19 spigot to z 33.5; back "
-              "face z -13.5; body dia 46, 44 long + 3 spigot (maker drawing). One fused solid: the rotating output "
-              "flange is not a separate body",
+        tiers=["quasi-direct drive: hip pitch, knee, ankle pitch (parallel/rs05)"],
+        step="artifacts/robot/actuators/interfaces/derived/RS05-case-output.step",
+        case_exterior=[0], members={"horn": [1]}, case_material="aluminium", horn_material="aluminium",
+        frame="output axis along +z through (0, 0); output flange face z 30.5 with three dia 4 dowel pins on dia 19 to z 33.5 (the STEP; the maker drawing's "
+              "dia 19); back face z -13.5; body dia 46, 44 long + 3 dowels (maker drawing). The maker's "
+              "one fused solid is split into case and output flange (split_rs05)",
         output_axis=((0.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
         case_screws=[],
         taps=TAP + [(3.25, 3.4, "M4")],
         min_depth_mm=1.0,
         screw_families={"M4": dict(major_dia_mm=4.0, tap_dia_mm=3.3, clearance_dia_mm=[4.3, 4.5],
                                    head_dia_mm=[7.0, 7.6])},
-        member_regions=[("horn", "+z", 13.0)],
         extra=dict(mass_g=191.0, mass_source="RS05 User Manual 260713 1.4 (191 g +- 3 g)",
                    mass_note="the STEP is solid inside (71034 mm3, 2.69 g/cm3 at 191 g): take mass from mass_g, "
                              "never from volume x density",
@@ -135,6 +124,28 @@ CANDIDATES = {
                      max_tap_depth_mm={"horn": 3.5, "case+z:M3": 7.0, "case-z:M3": 10.0}),
     ),
 }
+
+# What names a servo part of the body as this standard part (fastening/interfaces.py model_of), and which parts share a case CAD.
+IDENTITY = {
+    "ST3025": dict(identified_by=["ST3025", "ST-3025"]),
+    "ST3215": dict(identified_by=["ST3215", "ST-3215"], shares_case_cad_with=["STS3250"]),
+    "STS3250": dict(identified_by=["STS3250", "ST-3250"], shares_case_cad_with=["ST3215"]),
+    "XM335": dict(identified_by=["XM335"]),
+    "RS05": dict(identified_by=["RS05", "RobStride 05"]),
+}
+IDENTITY_NOTE = ("identified_by: tokens of a servo part's body definition (part_number, spec) or manifest motor text that name this "
+                 "standard part (fastening/interfaces.py model_of; exactly one standard part must match). shares_case_cad_with: standard "
+                 "parts with the same case frame and hole pattern, so a body may model one with the other's CAD (the registration tries both).")
+
+# Candidate motors for CAD studies (not in the selected body). Same reader as MOTORS, written to candidate-parts.json so
+# standard-parts.json, which the body generators read, stays unchanged. Extra spec keys, used only here:
+#   taps / screw_families   thread table and families beyond the global ones (e.g. M4)
+#   min_depth_mm            skip holes modelled shallower than this (cosmetic or internal features, not threads)
+#   extra                   catalogue facts copied into the entry as they are (mass, connector, ...)
+#   member_regions          for a STEP fused into one solid: (member, face, max distance from the output axis) of the
+#                           hole openings that belong to a moving member
+#   max_tap_depth_mm keys   may be "<member><face>:<thread>" (e.g. "case+z:M3") where faces differ
+CANDIDATES = {}
 
 
 # Official sources (owner-approved downloads 2026-11-18); fetched again by URL and sha256 when missing.
@@ -182,6 +193,30 @@ def fetch_sources():
             raise RuntimeError(f"{tmp.name}: sha256 {sha(tmp)} != recorded {want}")
         if s.get("archive"):
             zipfile.ZipFile(tmp).extractall(dst.parent)
+
+
+def split_rs05():
+    """The maker's RS05 STEP is one fused solid. The body needs its two moving members, so the output flange (r 16, z 29 to the
+    dowel tops, with the material round its six M4 holes) is cut out of the case along the groove between flange and housing ring."""
+    from build123d import Align, Compound, Cylinder, Pos, export_step, import_step
+    out = ROOT / MOTORS["RS05"]["step"]
+    if out.exists():
+        return out
+    solid = import_step(str(SRC / "RobStride_RS05-20261109.stp")).solids()[0]
+    low = (Align.CENTER, Align.CENTER, Align.MIN)
+    plug = Pos(0, 0, 28.8) * Cylinder(16.9, 6.0, align=low) + Pos(0, 0, 24.05) * Cylinder(14.2, 6.0, align=low)     # beside the groove's own faces
+    # four dimples of the back face (r 21, no mount holes) do not survive the STEP export of the cut solid: filled flush
+    dimples = [(-16.172, 13.361), (13.361, 16.172), (16.172, -13.361), (-13.361, -16.172)]
+    solid = (solid + [Pos(x, y, -13.5) * Cylinder(2.2, 2.6, align=low) for x, y in dimples]).solids()[0]
+    parts = [max((solid - plug).solids(), key=lambda q: q.volume), max((solid & plug).solids(), key=lambda q: q.volume)]
+    if abs(sum(q.volume for q in parts) - solid.volume) > 1.0:
+        raise RuntimeError("RS05 split lost material")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    export_step(Compound(children=parts, label="RS05"), str(out), timestamp="2026-11-09T00:00:00")
+    if not all(q.is_valid for q in import_step(str(out)).solids()):
+        out.unlink()
+        raise RuntimeError("RS05 split does not survive its STEP export")
+    return out
 
 
 def thread_of(d, taps=None):
@@ -302,6 +337,7 @@ def build_motor(key, spec):
 def main():
     import sys
     fetch_sources()
+    split_rs05()
     if "--candidates" in sys.argv:
         # candidate motors only; standard-parts.json (read by the body generators) is left untouched
         cand = dict(schema="robot-learning-lab.standard-parts.v1",
@@ -318,7 +354,7 @@ def main():
                note="Built by standard_parts.py from each maker's official STEP and drawing; edit the script, not this "
                     "file. Frames are the STEP files' own; the mount check registers each instance to them.",
                screw_families=SCREW_FAMILIES, engagement_reference_x_major_dia=ENGAGEMENT_REF, sleeve=SLEEVE,
-               motors={k: build_motor(k, v) for k, v in MOTORS.items()})
+               motors={k: dict(build_motor(k, v), **IDENTITY[k]) for k, v in MOTORS.items()}, identity_note=IDENTITY_NOTE)
     OUT.write_text(json.dumps(out, indent=1))
     for k, m in out["motors"].items():
         print(k, m["summary"], "case screws", len(m["case_screw_holes"]), "other", len(m["other_holes"]))
