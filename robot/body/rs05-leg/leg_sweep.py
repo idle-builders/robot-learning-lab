@@ -92,7 +92,8 @@ def scene(level):
 
 def torso():
     import json
-    m = json.loads((ROOT / ".cache/work/body-rs05/manifest.json").read_text())
+    from bom import definitions
+    m = json.loads((ROOT / definitions.manifest_for("rs05")).read_text())
     from checks import bodylib as BL
     keep = ("pelvis_core_front", "pelvis_core_back", "combined__stage1_center_torso_spine_chassis", "combined__stage2_lower_pelvis_battery_cradle",
             "Honeycomb_Cell_08_Lower_Pelvis_L", "Honeycomb_Cell_09_Lower_Pelvis_R")

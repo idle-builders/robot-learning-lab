@@ -27,15 +27,28 @@ def rel(p):
     return str(p.relative_to(ROOT)) if p.is_absolute() and p.is_relative_to(ROOT) else str(p)
 
 
-def legs():
+def legs(paths=None):
     """The leg set of the body: APE0_LEGS (one command), else `body.legs` of complete_body.bom.yaml. A definition that names a leg set
     (`legs:`) and a component section that does (LEGS) take part in that body only."""
     import yaml
-    got = os.environ.get(LEGS_ENV) or yaml.safe_load(BODY_FILE.read_text())["body"]["legs"]
+    got = os.environ.get(LEGS_ENV)
+    if not got:
+        # A snapshot may carry its own default. Partial loads inherit the checkout's.
+        source = next((Path(p) for p in paths or () if Path(p).name == BODY_FILE.name), BODY_FILE)
+        got = yaml.safe_load(source.read_text())["body"]["legs"]
     known = json.loads(SCHEMA_FILE.read_text())["properties"]["body"]["properties"]["legs"]["enum"]
     if got not in known:
         raise SystemExit(f"no leg set {got!r} ({LEGS_ENV} or body.legs); there are: {', '.join(known)}")
     return got
+
+
+def manifest_for(chosen, path=None):
+    """Keep each body's directory stable even when the YAML default changes."""
+    if path is None:
+        import yaml
+        path = yaml.safe_load(BODY_FILE.read_text())["body"]["manifest"]
+    m = Path(path)
+    return str(m if chosen == "st3025" else m.parent.with_name(f"{m.parent.name}-{chosen}") / m.name)
 
 
 def discover(root=None):
@@ -77,8 +90,9 @@ class Definitions:
         self.joints = {}                 # joint name -> dict(range_deg, doc, decision, file, definition): declared joint ranges
         self.config = {}                 # definition id -> {NAME: dict(value, unit, doc, decision, file)}: configured values
         self.body = None                 # dict(manifest, study, doc, file): the robot body, declared once (bom_config.body)
-        chosen = legs()
-        for rank, p in enumerate(paths if paths is not None else discover()):
+        paths = list(paths) if paths is not None else discover()
+        chosen = legs(paths)
+        for rank, p in enumerate(paths):
             f = rel(p)
             if strip and f.startswith(strip):
                 f = f[len(strip):].lstrip("/")      # a snapshot copy is named by the repository path it came from
@@ -132,9 +146,7 @@ class Definitions:
                     self.find("body_declared_twice", f, "body", f"also declared in {self.body['file']}")
                 else:
                     self.body = dict(doc["body"], file=f)
-                    if chosen != self.body.get("legs", chosen):          # the other leg set's body lies beside the default one
-                        m = Path(self.body["manifest"])
-                        self.body.update(legs=chosen, manifest=str(m.parent.with_name(f"{m.parent.name}-{chosen}") / m.name))
+                    self.body.update(legs=chosen, manifest=manifest_for(chosen, self.body["manifest"]))
             if doc.get("study"):
                 sid = doc["study"]["study_id"]
                 if sid in self.studies:
@@ -326,7 +338,7 @@ def load(paths=None):
     times or more per process at about 1.5 s each (2026-11-22). Each caller gets its own copy."""
     import copy
     files = [Path(p) for p in (paths if paths is not None else discover())]
-    key = (legs(),) + tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
+    key = (legs(files),) + tuple((str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in files if p.exists()) + ((SCHEMA_FILE.stat().st_mtime_ns,) if SCHEMA_FILE.exists() else ())
     if key not in _LOADED:
         _LOADED.clear()
         _LOADED[key] = Definitions(files)

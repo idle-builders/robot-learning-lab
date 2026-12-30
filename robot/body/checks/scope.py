@@ -69,12 +69,18 @@ def changed_since_rev(body, rev, names=None):
     return out
 
 
+def last_file(manifest):
+    # Both leg sets use the filename manifest.json.
+    key = hashlib.sha256(str(manifest.resolve()).encode()).hexdigest()[:16]
+    return LAST / f"{manifest.stem}-{key}.json"
+
+
 def changed_since_last_run(body, manifest, cands, neighbours_of):
     """(why, missing): candidates selected since the last run on this manifest, each with its reason: source_missing (own source
     file not on disk), never_recorded (no key from an earlier run), changed (own key differs), neighbour_changed: <name> (a neighbour's key
     differs from the recorded one), neighbour_never_recorded: <name> (a neighbour has no recorded key; only when none changed). Only candidates and their neighbours are hashed. missing = number of hashed parts whose
     source file is not on disk."""
-    f = LAST / (manifest.stem + ".json")
+    f = last_file(manifest)
     prev = json.loads(f.read_text()) if f.exists() else {}
     keys = {}
 
@@ -103,7 +109,7 @@ def changed_since_last_run(body, manifest, cands, neighbours_of):
 
 def save_last_run(body, manifest, names):
     """Record the keys of names (scope and neighbours)."""
-    f = LAST / (manifest.stem + ".json")
+    f = last_file(manifest)
     prev = json.loads(f.read_text()) if f.exists() else {}
     prev.update({n: part_key(body.parts[n]) for n in names})
     f.parent.mkdir(parents=True, exist_ok=True)

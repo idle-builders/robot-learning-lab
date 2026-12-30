@@ -22,7 +22,9 @@ sys.path[:0] = [str(ROOT / p) for p in ("robot/body/checks", "robot/body", "robo
 import bodylib as BL  # noqa: E402
 import power_layout as PL  # noqa: E402
 
-MANIFEST = ".cache/work/body-rs05/manifest.json"
+import definitions  # noqa: E402
+
+MANIFEST = definitions.manifest_for("rs05")
 RECORD = ROOT / "robot/electronics/power/rs05-fit.json"
 SHELLS = ("pelvis_core_front", "pelvis_core_back")
 # what comes off with each half of the core shell: out of the way of everything that goes in from that side

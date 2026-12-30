@@ -275,7 +275,7 @@
     "legs": {
      "type": "string",
      "enum": ["st3025", "rs05"],
-     "description": "The leg set every tool builds by default; APE0_LEGS=<set> chooses the other for one command, whose manifest lies in <folder>-<set>."
+     "description": "APE0_LEGS overrides this default for one command. ST3025 uses the declared manifest directory and RS05 uses its sibling <folder>-rs05."
     },
     "study": {
      "type": "string",

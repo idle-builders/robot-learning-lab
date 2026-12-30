@@ -77,7 +77,7 @@ def values_state(root: Path, rel: str) -> str:
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     files = mod.discover(root)
-    key = tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files)
+    key = (os.environ.get("APE0_LEGS"),) + tuple((str(f), f.stat().st_mtime_ns, f.stat().st_size) for f in files)
     if key not in _VALUES_CACHE:
         _VALUES_CACHE[key] = mod.Definitions(files)
     D = _VALUES_CACHE[key]
