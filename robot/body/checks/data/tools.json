@@ -173,7 +173,7 @@
      25
     ],
     "azimuth_steps": 8,
-    "what": "a ball-end L-key (ISO 2936 bar, the l_key diameter) drives a hex socket up to max_tilt_deg off the screw axis: driver_access sweeps that cone (tilt_steps_deg x azimuth_steps directions) for every screw whose straight path is obstructed within path.min_length_mm and reports the least obstructed direction",
+    "what": "a ball-end L-key (ISO 2936 bar, the l_key diameter) drives a hex socket up to max_tilt_deg off the screw axis: driver_access sweeps that cone (tilt_steps_deg x azimuth_steps directions) for every screw whose straight blade is obstructed, over path.min_length_mm, and reports the least obstructed direction",
     "source": "Bondhus ball-end hex keys: 25 deg angle of entry, sizes 1.5-10 mm (https://docs.rs-online.com/efc1/A700000015447143.pdf; https://www.mcmaster.com/products/ball-end-driver-sets)"
    }
   },

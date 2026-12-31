@@ -994,23 +994,26 @@ assembly:
     - Main_precharge_H1_rear_washer
     direction: screw axis
     after:
-    - torso:p045
-    status: seeded
+    - torso:s052
+    status: designer
+    notes: 'Last of the front boards'' screws: its tip (y -25.42) stands 0.94 mm into the depth of the parts on the power supervisor''s left edge
+      (y -26.36), which pass it as that board slides in (the hardware in `with` and the screws are not in the check''s path). Hold the nut with a
+      flat 4 mm spanner from above: it sits 8 mm below the frame''s top edge.'
     derived: 1 screw(s) whose joined parts are all placed after Main_precharge_source_board; driver path vs placed parts
   - id: torso:p048
     subassembly: torso
     part: Power_supervisor_source_board
     direction:
-    - 0.0
-    - 0.0
     - -1.0
+    - 0.0
+    - 0.0
     after:
     - torso:s047
-    status: seeded
-    derived: 'graph order, fastened distance 11 from what is present (via combined__stage3_front_power_electronics_carrier); direction: mean screw
-      direction of 4 screw(s) joining it to placed parts (Power_supervisor_H1_M2x12, Power_supervisor_H2_M2x12, Power_supervisor_H3_M2x12, Power_supervisor_H4_M2x12),
-      head to tip when the part carries the head, else reversed; direction searched (six axes vs the seeded [0.0, 1.0, -0.0]): path contact 22.5
-      -> 0.0 mm out, seat released True -> True, max overlap 3241.7 -> 0.0 mm3'
+    status: designer
+    notes: 'Slide the board in from the robot''s right, between the front carrier''s plate and its frame, with the carrier already screwed to
+      the chassis (the board covers the top-right joint screw) and the pre-charge board on, held by its lower-right screw (torso:s047) only.'
+    derived: 'designer 2026-12-31: from above (0, 0, -1) the board''s top-right corner ran into the chassis'' R front-top post (138 mm3 exact,
+      over its last 105 mm); the carrier''s right columns moved under the board to open this side (torso_carriers.COLUMNS)'
   - id: torso:s051
     subassembly: torso
     screw: Power_supervisor_H3_M2x12

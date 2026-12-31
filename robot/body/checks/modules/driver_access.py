@@ -17,7 +17,7 @@ obstructing part with its distance along the path from the head top. A body shel
 any part; in the finished-body context shells are reported apart (shell_obstruction_mm3). A screw whose head
 cannot be reached shows as a large obstruction at a short distance, not as a verdict. Other screws' heads are not in the path
 solids. Parts on another limb than the screw's are left out (posed away or not attached while it is driven). Where the
-straight path is obstructed within the tool length, a ball-end L-key is swept over its cone (tools.hex_key.ball_end, 0-25 deg
+straight blade is obstructed, a ball-end L-key is swept over its cone (tools.hex_key.ball_end, 0-25 deg
 x 8 azimuths): least obstructed direction and the smallest tilt with a free path (tilt_sweep). Generalises the arm / roll-flip insertion rays of the earlier per-study scripts and the disc rays of mount_check."""
 from __future__ import annotations
 
@@ -143,8 +143,10 @@ def measure_screw(ctx, name, info, T, nodes, WB, box, tdata, tilt=True, shells_a
                candidates=len(cand), other_limb_parts_left_out=sorted(other_limb), **res,
                shell_obstruction_mm3=sh["obstruction_mm3"], shell_first_distance_mm=sh["first_distance_mm"],
                covered_later_by=[b["part"] for b in sh["by_part"]], shell_by_part=sh["by_part"])
-    if tilt and kind == "hex_key" and near["obstruction_mm3"] > 0:
-        # a ball-end key tilted in the cone: only where the straight path is obstructed within the hand's reach (cost)
+    if tilt and kind == "hex_key" and res["obstruction_mm3"] > 0:
+        # the short ball-end key, straight (tilt 0) or tilted in the cone: only where the straight long blade is obstructed (cost).
+        # A part further out than the key reaches (the far chassis wall, 79 mm from the shoulder pitch screws' heads) stops the
+        # long blade, not the key; the sweep was left out there and the screw read as blocked
         row["tilt_sweep"] = tilt_sweep(ctx, head, out, size, lambda m: placed(near_axis(m, pc["min_length_mm"])[0])[0], tdata)
     return row
 
@@ -281,4 +283,4 @@ def run(ctx):
                       "parts on another limb than the screw's left out (other_limb_parts_left_out); "
                       "obstruction = sum of exact booleans against each part's coarse screening solid (a voxel-filled open shell can be off in volume, see solid_volume_off_over_5pct); "
                       "other screw heads not in the path; tool data and its sources in data/tools.json (hex_key `use`: precision_driver or l_key; per run with LAB_CHECKS_DATA); "
-                      "tilt_sweep: a ball-end L-key over the 0-25 deg cone where the straight path is obstructed within the tool length (best direction, smallest free tilt)")
+                      "tilt_sweep: a ball-end L-key over the 0-25 deg cone where the straight blade is obstructed (best direction, smallest free tilt)")

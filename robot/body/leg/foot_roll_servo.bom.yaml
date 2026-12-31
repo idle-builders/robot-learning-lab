@@ -34,6 +34,8 @@ parts:
   - R_foot_roll_ST3215_idler
   kind: included
   line: servo-horns-idlers
+  spec:
+    servo_of_joint: R_ankle_roll       # case, horn, shaft and idler of one bought servo (the shaft's role is no output horn, so it was read as a part of its own)
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
   quantity: 3
@@ -51,6 +53,8 @@ parts:
   - L_foot_roll_ST3215_idler
   kind: included
   line: servo-horns-idlers
+  spec:
+    servo_of_joint: L_ankle_roll       # case, horn, shaft and idler of one bought servo (the shaft's role is no output horn, so it was read as a part of its own)
   name: Servo horns and idlers (supplied with each servo)
   make_buy: included
   quantity: 3

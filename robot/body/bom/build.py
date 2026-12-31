@@ -223,6 +223,8 @@ def build(manifest_path, hardware_json=None, assembly_report_path=None, definiti
             D.find(kind, file, f"{location} line {line}", what, line=line)
 
     def add_line(lid, e, file, qty_declared, kinds):
+        if "servo_of_joint" in (e.get("spec") or {}):           # which joint this piece sits at, not what is bought
+            e = dict(e, spec={k: v for k, v in e["spec"].items() if k != "servo_of_joint"} or None)
         l = lines.get(lid)
         if l is None:
             l = lines[lid] = dict(id=lid, name=e.get("name", lid), kinds=set(), make_buy=e.get("make_buy", "unknown"), quantity=0, quantity_declared=0,

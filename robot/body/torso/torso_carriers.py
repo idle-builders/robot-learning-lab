@@ -9,7 +9,7 @@ body has them. Rounded by construction as the chassis: each piece rounded alone,
 - Front carrier: a framed back plate behind the power supervisor (y -16.2 .. -13.55: the supervisor's rear components reach
   y -16.6, its sleeve stack ends at -13.55 where the rear washers sit), its flat back seated on the chassis' front faces
   (M3 into the chassis' heat-set inserts at x +-20; the back is its bed); a front frame behind the precharge board (y -31.7 .. -28.7, its stack
-  -33.7 .. -28.7) on 4 columns that pass the supervisor board on both sides. Notched round the front-low core posts and their
+  -33.7 .. -28.7) on 4 columns, two left of the supervisor board and two under it (the board slides in from the right). Notched round the front-low core posts and their
   landing noses.
   .venv/bin/python -B robot/body/torso/torso_carriers.py      writes both STEPs to .cache/work/torso/carriers and prints measures
 """
@@ -65,13 +65,17 @@ SUPERVISOR_HOLES = ((48.5, 280.8), (-11.5, 280.8), (48.0, 364.0), (-11.0, 364.0)
 SUPERVISOR_STACK_Y = (-20.515, -13.515)                  # its sleeve span (7.0, a shop length): PCB rear (-20.515 in the board's STEP;
                                                          # -20.52 sat 0.005 in it, 0.12 mm3 exact) .. rear washer, 0.035 proud of the bed
 FRAME_Y = (-31.7, -28.7)
-FRAME_OUTLINE = dict(x=(-25.5, 62.0), z=(293.0, 340.0), r=4.0)
-FRAME_WINDOW = dict(x=(-14.0, 47.0), z=(309.0, 324.0))   # 2.7 off the precharge flanges (r 5.3)
+FRAME_OUTLINE = dict(x=(-25.5, 45.0), z=(293.0, 340.0), r=4.0)
+FRAME_LEG = dict(x=(-7.5, 15.0), z=(268.0, 297.0), r=4.0)   # down to the lower columns, between the drivers of the supervisor's low screw
+                                                         # (x -11.5) and of the joint at x 20
+FRAME_WINDOW = dict(x=(-14.0, 33.0), z=(309.0, 324.0))   # 2.7 off the precharge flanges (r 5.3)
 PRECHARGE_HOLES = ((-7.0, 332.0), (37.0, 301.0))
 PRECHARGE_STACK_Y = (-33.68, -28.68)                     # 5.0 (PCB rear .. rear washer, as the meshes)
-COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (56.0, 300.0), (56.0, 336.0))   # outside the supervisor board (x -15.5 .. 52.5); the upper
-                                                         # left one 3.45 under the top-left joint boss (x -20, z 335.45; at z 336 it buried
-                                                         # the joint's bore and screw head)
+COLUMNS = ((-21.0, 300.0), (-21.0, 322.0), (-3.5, 272.5), (9.5, 272.5))   # two left of the supervisor board (x -15.5 .. 52.5), two under
+                                                         # it (z 278): its right side stays open, the board slides in from there (two columns at
+                                                         # x 56 closed it, and from above the chassis' R front-top post stands over the board's
+                                                         # corner). The upper left one 3.45 under the top-left joint boss (x -20, z 335.45; at
+                                                         # z 336 it buried the joint's bore and screw head); right of x 45 the core's front shell
 FRAME_DRIVER_R = 3.1                                     # holes in the frame on the top joints' axes (the frame stood across them): the
                                                          # M3 button head (5.7) passes with the driver; 1.65 to the frame's top (2.5
                                                          # passed the M2 heads only, Codex review of T-j4yf5h)
@@ -181,7 +185,10 @@ def front_carrier():
     plate = SC._round_piece(SC._ext_y(face, *PLATE_Y), 0.75, 1.0, "front carrier plate")
     f = FRAME_OUTLINE
     fw = FRAME_WINDOW
-    fface = _face_xz(f["x"][0], f["x"][1], f["z"][0], f["z"][1], f["r"]) - _face_xz(fw["x"][0], fw["x"][1], fw["z"][0], fw["z"][1], 3.0)
+    g = FRAME_LEG
+    fface = (_face_xz(f["x"][0], f["x"][1], f["z"][0], f["z"][1], f["r"]) + _face_xz(g["x"][0], g["x"][1], g["z"][0], g["z"][1], g["r"])).faces()[0]
+    fface = bd.offset(bd.offset(fface, g["r"], kind=bd.Kind.ARC).faces()[0], -g["r"], kind=bd.Kind.ARC).faces()[0]     # the leg's inner corners
+    fface = fface - _face_xz(fw["x"][0], fw["x"][1], fw["z"][0], fw["z"][1], 3.0)
     for q in SC.front_joint_sites():
         if f["z"][0] < q["p_in"][2] < f["z"][1]:
             fface = fface - bd.Pos(q["p_in"][0], q["p_in"][2]) * bd.Circle(FRAME_DRIVER_R)
