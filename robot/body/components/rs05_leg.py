@@ -74,7 +74,12 @@ def _motors() -> dict:
     import numpy as np
     from build123d import import_step
     from design_kit import connector as KC
-    case, flange = import_step(str(ROOT / L.rs05()["step"])).solids()
+    step = ROOT / L.rs05()["step"]
+    if not step.exists():                       # derived from the maker's STEP: a fresh checkout has only the source
+        sys.path.insert(0, str(ROOT / "robot/actuators/interfaces"))
+        import standard_parts
+        standard_parts.split_rs05()
+    case, flange = import_step(str(step)).solids()
     out = {}
     for j in L.DRUMS:
         for s in "RL":

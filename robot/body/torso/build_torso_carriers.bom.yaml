@@ -259,7 +259,7 @@ assembly:
     - Main_precharge_H2_rear_washer
     direction: screw axis
     after:
-    - torso:s046
+    - torso:p045
     status: seeded
     derived: 1 screw(s) whose joined parts are all placed after Main_precharge_source_board; driver path vs placed parts
   - id: torso:s049
