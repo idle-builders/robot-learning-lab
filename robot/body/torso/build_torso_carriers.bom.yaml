@@ -260,7 +260,10 @@ assembly:
     direction: screw axis
     after:
     - torso:p045
-    status: seeded
+    status: designer
+    notes: 'Hold the precharge board aligned while tightening H2. Leave H1 empty. During the next slide keep the supervisor level and
+      guide its left edge under the H2 tip. The component at z 299.875 clears the bottom of the screw at z 300 by only 0.125 mm nominal.
+      If it catches, lower the supervisor slightly during the slide and align its holes once past the tip.'
     derived: 1 screw(s) whose joined parts are all placed after Main_precharge_source_board; driver path vs placed parts
   - id: torso:s049
     subassembly: torso
